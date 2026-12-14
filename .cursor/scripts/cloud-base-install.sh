@@ -45,8 +45,10 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   libsm6 \
   libgbm1 \
   libgl1 \
+  libgl1-mesa-dri \
   libvulkan1 \
   mesa-vulkan-drivers \
+  mesa-utils \
   xvfb \
   libicu74 \
   libssl3t64 \
@@ -169,6 +171,17 @@ fi
 exec "${EDITOR}" "${args[@]+"${args[@]}"}"
 EOF
 sudo chmod 755 /usr/local/bin/unity
+
+sudo tee /etc/profile.d/unity-cloud.sh >/dev/null <<'EOF'
+# voting-sim Cloud Agent defaults (software GL / headed Editor)
+export UNITY_THISISABUILDMACHINE="${UNITY_THISISABUILDMACHINE:-1}"
+export UNITY_FORCE_SOFTWARE_GL="${UNITY_FORCE_SOFTWARE_GL:-1}"
+# DISPLAY is set by the desktop session; do not hardcode here if unset.
+export LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-1}"
+export GALLIUM_DRIVER="${GALLIUM_DRIVER:-llvmpipe}"
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
+EOF
+sudo chmod 644 /etc/profile.d/unity-cloud.sh
 
 if ! /usr/local/bin/dotnet --list-sdks 2>/dev/null | grep -q "^${DOTNET_VERSION} "; then
   if [[ ! -f "${CACHE}/dotnet-sdk.tar.gz" ]]; then
