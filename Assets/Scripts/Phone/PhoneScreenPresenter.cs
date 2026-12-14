@@ -148,10 +148,22 @@ public class PhoneScreenPresenter : MonoBehaviour
         _quadFilter.sharedMesh = mesh;
 
         var quadRenderer = _displayQuad.AddComponent<MeshRenderer>();
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (shader == null)
-            shader = Shader.Find("Unlit/Texture");
-        _runtimeMaterial = new Material(shader) { name = "PhoneScreenRT_Runtime" };
+        // Clone shared off-screen mat (or a fresh Unlit) so RT binds never touch the asset.
+        if (screenRenderer != null && screenRenderer.sharedMaterial != null)
+        {
+            _runtimeMaterial = new Material(screenRenderer.sharedMaterial)
+            {
+                name = "PhoneScreenRT_Runtime"
+            };
+        }
+        else
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+                shader = Shader.Find("Unlit/Texture");
+            _runtimeMaterial = new Material(shader) { name = "PhoneScreenRT_Runtime" };
+        }
+
         if (_runtimeMaterial.HasProperty(BaseColorId))
             _runtimeMaterial.SetColor(BaseColorId, Color.white);
         quadRenderer.sharedMaterial = _runtimeMaterial;
