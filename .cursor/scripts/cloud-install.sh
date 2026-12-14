@@ -2,6 +2,11 @@
 # Project bootstrap: Git LFS checkout and one Unity batchmode import so Library/ exists.
 # .cursor/environment.json inlines this file; regenerate it after edits.
 # Library/ is gitignored. A missing Unity license fails this script with setup instructions.
+# Profiles (workers):
+#   batchmode  — this script: xvfb-run unity -batchmode -nographics -quit …
+#   headed     — DISPLAY=:1 + software GL + -force-glcore (Scene Unlit / GUI). See unity-cloud-agent skill.
+# License: Access token unavailable warnings are OK when log shows Unity Personal / Successfully updated license.
+# Treat as hard fail only: No valid Unity Editor license / Licensing initialization failed / Failed to activate.
 set -euo pipefail
 
 export UNITY_THISISABUILDMACHINE=1
