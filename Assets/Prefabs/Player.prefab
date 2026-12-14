@@ -63,9 +63,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.32
-  m_Height: 1.75
+  m_Height: 1.6
   m_Direction: 1
-  m_Center: {x: 0, y: 0.875, z: 0}
+  m_Center: {x: 0, y: 0.8, z: 0}
 --- !u!143 &4357123935197669026
 CharacterController:
   m_ObjectHideFlags: 0
@@ -84,13 +84,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 1.75
+  m_Height: 1.6
   m_Radius: 0.32
   m_SlopeLimit: 45
   m_StepOffset: 0.25
   m_SkinWidth: 0.06
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.875, z: 0}
+  m_Center: {x: 0, y: 0.8, z: 0}
 --- !u!114 &4151688678648269289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -131,6 +131,7 @@ MonoBehaviour:
   dropAction: {fileID: -1313368200609467504, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   pickAction: {fileID: 8896741546356719291, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   interactAction: {fileID: -4369263749239813703, guid: 38386854fdec7ad4689249033a95354c, type: 3}
+  useAction: {fileID: -5687186363795808980, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   freeHandsAction: {fileID: -2156603713095941146, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   closeAction: {fileID: 5454007976325319149, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   mainCamera: {fileID: 0}

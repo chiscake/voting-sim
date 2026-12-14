@@ -12,7 +12,8 @@ public class PlayerInventoryHandler
     private Transform inventorySlotsParent;
     private List<GameObject> spawnedSlots = new List<GameObject>();
 
-    private GameObject currentHandItemModel; // Текущая 3D модель в руке
+    private GameObject currentHandItemModel;       // Текущая 3D модель в руке
+    private HandItemAction currentHandItemAction;  // Компонент действия предмета в руке
 
     public class InventorySlot
     {
@@ -85,6 +86,20 @@ public class PlayerInventoryHandler
         {
             DropFromInventory();
         }
+
+        // 5. Использование предмета в руке (useAction)
+        if (owner.useAction != null && owner.useAction.action.WasPressedThisFrame())
+        {
+            if (currentHandItemAction != null)
+            {
+                currentHandItemAction.Use(owner);
+            }
+        }
+    }
+
+    public string GetHandItemPrompt()
+    {
+        return currentHandItemAction != null ? currentHandItemAction.GetUsePrompt() : "";
     }
 
     public bool TryAddItem(ItemData item)
@@ -141,6 +156,7 @@ public class PlayerInventoryHandler
             Object.Destroy(currentHandItemModel);
             currentHandItemModel = null;
         }
+        currentHandItemAction = null;
 
         // 2. Если слот не выбран (-1) или он пустой — рука остается пустой
         if (selectedSlotIndex < 0 || selectedSlotIndex >= inventory.Length) return;
@@ -154,6 +170,9 @@ public class PlayerInventoryHandler
             currentHandItemModel = Object.Instantiate(slot.itemData.prefabInHand, owner.handSocket);
             currentHandItemModel.transform.localPosition = Vector3.zero;
             currentHandItemModel.transform.localRotation = Quaternion.identity;
+
+            // Ищем компонент HandItemAction на заспавненной модели
+            currentHandItemAction = currentHandItemModel.GetComponentInChildren<HandItemAction>();
         }
     }
 

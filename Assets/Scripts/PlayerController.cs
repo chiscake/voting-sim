@@ -23,17 +23,14 @@ public class PlayerController : MonoBehaviour
     public float maxLookAngle = 80f;
 
     [Header("Inventory & Hand Stats")]
-    public Transform handSocket;
+    public Transform handSocket; // Точка (косточка) в руке персонажа для модели предмета
     public float pickUpRange = 4.0f;
     [HideInInspector] public int inventorySize = 3;
     public Transform itemDropPoint;
 
-    [Header("UI & Phone References")]
-    [SerializeField] private GameObject worldDimPanel;
-    [SerializeField] private GameObject phoneView;
-    [SerializeField] private PhoneUIController phoneUiController;
+    [Header("UI & Pause References")]
+    [SerializeField] private GameObject pauseMenuPanel;
     [SerializeField] private InputActionReference pauseActionReference;
-    [SerializeField] private InputActionReference openBrowserActionReference;
     public TextMeshProUGUI interactionPromptText;
 
     [Header("Input References")]
@@ -41,12 +38,14 @@ public class PlayerController : MonoBehaviour
     public InputActionReference sprintAction;
     public InputActionReference jumpAction;
     public InputActionReference lookAction;
-    public InputActionReference dropAction;
-    public InputActionReference pickAction;
-    public InputActionReference interactAction;
-    public InputActionReference freeHandsAction;
+    public InputActionReference dropAction;        // G - выбросить из инвентаря
+    public InputActionReference pickAction;        // F - подобрать в инвентарь
+    public InputActionReference interactAction;    // E - взаимодействие (двери, столы)
+    public InputActionReference useAction;         // ЛКМ - использовать предмет в руке
+    public InputActionReference freeHandsAction;   // Действие освободить руки
+
     [Header("Input References - UI")]
-    public InputActionReference closeAction;
+    public InputActionReference closeAction;       // Действие Close (например, ПКМ или Esc)
 
     [HideInInspector] public Camera mainCamera;
     [HideInInspector] public CharacterController characterController;
@@ -65,13 +64,6 @@ public class PlayerController : MonoBehaviour
         mainCamera = GetComponentInChildren<Camera>();
         characterController = GetComponent<CharacterController>();
 
-        if (phoneUiController == null)
-            phoneUiController = GetComponent<PhoneUIController>();
-
-        // Editor can keep timeScale=0 after exiting Play while the phone pause was open.
-        isPaused = false;
-        Time.timeScale = 1f;
-
         LockCursor();
 
         movementHandler = new PlayerMovementHandler(this);
@@ -79,9 +71,7 @@ public class PlayerController : MonoBehaviour
         inventoryHandler = new PlayerInventoryHandler(this);
         interactionHandler = new PlayerInteractionHandler(this);
 
-        if (worldDimPanel != null) worldDimPanel.SetActive(false);
-        if (phoneView != null) phoneView.SetActive(false);
-        phoneUiController?.Hide();
+        if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
         if (interactionPromptText != null) interactionPromptText.text = "";
     }
 
@@ -94,10 +84,10 @@ public class PlayerController : MonoBehaviour
         dropAction?.action.Enable();
         pickAction?.action.Enable();
         interactAction?.action.Enable();
+        useAction?.action.Enable();
         freeHandsAction?.action.Enable();
         closeAction?.action.Enable();
         pauseActionReference?.action.Enable();
-        openBrowserActionReference?.action.Enable();
     }
 
     private void OnDisable()
@@ -109,15 +99,15 @@ public class PlayerController : MonoBehaviour
         dropAction?.action.Disable();
         pickAction?.action.Disable();
         interactAction?.action.Disable();
+        useAction?.action.Disable();
         freeHandsAction?.action.Disable();
         closeAction?.action.Disable();
         pauseActionReference?.action.Disable();
-        openBrowserActionReference?.action.Disable();
     }
 
     private void Update()
     {
-        HandlePhoneInput();
+        HandlePauseInput();
 
         if (isPaused || isDrawingMode) return;
 
@@ -134,88 +124,31 @@ public class PlayerController : MonoBehaviour
         movementHandler.LateUpdate();
     }
 
-    private void HandlePhoneInput()
+    private void HandlePauseInput()
     {
-        if (isDrawingMode)
-            return;
-
         if (pauseActionReference != null && pauseActionReference.action.WasPressedThisFrame())
         {
-            if (isPaused && phoneUiController != null && phoneUiController.ActiveScreen == PhoneScreenId.Pause)
-                ClosePhoneModal();
-            else
-                OpenPhoneModal(PhoneScreenId.Pause);
-            return;
-        }
-
-        if (openBrowserActionReference != null && openBrowserActionReference.action.WasPressedThisFrame())
-        {
-            if (isPaused && phoneUiController != null && phoneUiController.ActiveScreen == PhoneScreenId.BrowserFeed)
-                ClosePhoneModal();
-            else
-                OpenPhoneModal(PhoneScreenId.BrowserFeed);
+            if (!isDrawingMode) TogglePause();
         }
     }
 
-    public void OpenPhoneModal(PhoneScreenId screenId)
-    {
-        isPaused = true;
-        Time.timeScale = 0f;
-        UnlockCursor();
-
-        if (interactionPromptText != null)
-            interactionPromptText.text = "";
-
-        SetCrosshairVisible(false);
-
-        if (phoneUiController != null)
-            phoneUiController.Show(screenId);
-        else
-        {
-            if (phoneView != null) phoneView.SetActive(true);
-            if (worldDimPanel != null) worldDimPanel.SetActive(true);
-        }
-    }
-
-    public void ClosePhoneModal()
-    {
-        isPaused = false;
-        Time.timeScale = 1f;
-        LockCursor();
-
-        if (phoneUiController != null)
-            phoneUiController.Hide();
-        else
-        {
-            if (phoneView != null) phoneView.SetActive(false);
-            if (worldDimPanel != null) worldDimPanel.SetActive(false);
-        }
-
-        SetCrosshairVisible(true);
-    }
-
-    private void SetCrosshairVisible(bool visible)
-    {
-        if (phoneUiController != null)
-        {
-            phoneUiController.SetCrosshairVisible(visible);
-            return;
-        }
-
-        foreach (var t in GetComponentsInChildren<Transform>(true))
-        {
-            if (t.name == "Crosshair")
-                t.gameObject.SetActive(visible);
-        }
-    }
-
-    /// <summary>Legacy entry used by older pause UI hooks.</summary>
     public void TogglePause()
     {
+        isPaused = !isPaused;
+
         if (isPaused)
-            ClosePhoneModal();
+        {
+            Time.timeScale = 0f;
+            UnlockCursor();
+            if (pauseMenuPanel != null) pauseMenuPanel.SetActive(true);
+            if (interactionPromptText != null) interactionPromptText.text = "";
+        }
         else
-            OpenPhoneModal(PhoneScreenId.Pause);
+        {
+            Time.timeScale = 1f;
+            LockCursor();
+            if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
+        }
     }
 
     public void LockCursor()
