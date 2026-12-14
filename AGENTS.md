@@ -72,6 +72,7 @@ Agent skills live under the user's installed skills roots (e.g. `.agents/skills/
 | Canvas / RectTransform / uGUI                         | `ui-ugui`                                                                                                                          |
 | Colliders, triggers, raycasts miss                    | `physics-3d-collision`                                                                                                             |
 | Drive Editor / scenes / batch / tests                 | `unity-cli` (+ `unity-pipeline` if Editor is open)                                                                                 |
+| Cloud Agent Unity launch / Scene Unlit / Safe Mode    | `unity-cloud-agent` (`.cursor/skills/`) — prefer over bare `unity-cli` help on this env                                            |
 | URP Volume / post-processing                          | `urp-postprocessing`                                                                                                               |
 | Add/remove/upgrade UPM packages                       | `unity-package-management`                                                                                                         |
 | TMP fonts / atlas / performance                       | `optimize-text-mesh-pro`                                                                                                           |
@@ -89,6 +90,15 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 - First open generates `Library/` (gitignored). Wait for import + script compile.
 - CLI (if installed): `unity` / Unity Editor batchmode against this project path.
 - Do not commit `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `obj/`, Builds.
+
+## Cloud Agents (voting-sim Unity environment)
+
+- Env branch / config: `cursor/unity-cloud-env-5057`, `.cursor/environment.json` (sourced from `.cursor/scripts/`).
+- Wrapper: `/usr/local/bin/unity` → Editor. **Never** run `unity --help` against an unpatched wrapper (hangs). Prefer `unity --version` or read the wrapper. Official `unity-cli` skill assumes a different `unity` binary — on this env follow `unity-cloud-agent` first.
+- Batchmode import/tests: already done in env `install` with `xvfb-run` + `-nographics`.
+- Headed Scene work: `DISPLAY=:1`, `LIBGL_ALWAYS_SOFTWARE=1`, `GALLIUM_DRIVER=llvmpipe`, `-force-glcore`. Read skill `unity-cloud-agent`.
+- Personal license is activated via Cloud secrets; ignore Hub access-token noise unless license-missing greps match.
+- Before relaunch after kills: `pkill` Editor tree + `rm -f Temp/UnityLockfile` (start script clears lockfile if no PID).
 
 ## Development workflow
 

@@ -27,6 +27,7 @@ Read `AGENTS.md` at the repo root for layout, roadmap stage, and cleanup policy.
 | Canvas / uGUI                           | `ui-ugui`                                       |
 | Physics / triggers / raycasts           | `physics-3d-collision`                          |
 | Editor automation / scene edits via CLI | `unity-cli` (+ `unity-pipeline` if Editor open) |
+| Cloud Agent / Scene Unlit / Safe Mode   | `unity-cloud-agent` (`.cursor/skills/`)         |
 | URP Volume / post-fx                    | `urp-postprocessing`                            |
 | UPM packages                            | `unity-package-management`                      |
 | Blender procedural / node assembly      | `blender-shader-assembly` (`.cursor/skills/`)   |
