@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Shows the phone RT on a copy of the Screen mesh with planar 0..1 UVs over the AABB.
-/// Geometry keeps the phone's rounded silhouette so rectangular UI corners are clipped by the mesh.
+/// Shows the phone RT on a runtime display mesh with planar 0..1 UVs over the Screen AABB.
+/// Geometry is built from <see cref="Mesh.bounds"/> only — never reads imported mesh vertices
+/// (Phone.fbx Screen keeps Read/Write off).
 /// UV space is shared with PhoneScreenInputBridge (origin bottom-left, V up).
 /// </summary>
 [DisallowMultipleComponent]
@@ -38,6 +39,9 @@ public class PhoneScreenPresenter : MonoBehaviour
             screenRenderer = GetComponent<Renderer>();
         if (screenMeshFilter == null)
             screenMeshFilter = GetComponent<MeshFilter>();
+
+        // Bounds come from the imported mesh AABB (no CPU vertex access required).
+        CacheDisplayBoundsFromSource();
 
         if (_displayQuad == null)
             BuildDisplayMesh();
@@ -93,49 +97,24 @@ public class PhoneScreenPresenter : MonoBehaviour
         return true;
     }
 
+    private void CacheDisplayBoundsFromSource()
+    {
+        if (screenMeshFilter == null || screenMeshFilter.sharedMesh == null)
+            return;
+
+        DisplayLocalBounds = screenMeshFilter.sharedMesh.bounds;
+    }
+
     private void BuildDisplayMesh()
     {
         if (screenMeshFilter == null || screenMeshFilter.sharedMesh == null)
             return;
 
-        Mesh source = screenMeshFilter.sharedMesh;
-        Bounds b = source.bounds;
-        DisplayLocalBounds = b;
+        CacheDisplayBoundsFromSource();
+        Bounds b = DisplayLocalBounds;
 
-        Vector3[] srcVerts = source.vertices;
-        Vector3[] verts = new Vector3[srcVerts.Length];
-        Vector2[] uvs = new Vector2[srcVerts.Length];
-
-        // Slight forward bias avoids z-fighting with the disabled original Screen renderer.
-        float forward = Mathf.Max(b.extents.y, 0.0005f) * 0.05f + 0.0005f;
-        Vector3 bias = new Vector3(0f, forward, 0f);
-
-        for (int i = 0; i < srcVerts.Length; i++)
-        {
-            Vector3 v = srcVerts[i] + bias;
-            verts[i] = v;
-            // Planar UVs over the full AABB — RT corners map past the rounded silhouette and are clipped.
-            float u = Mathf.InverseLerp(b.min.x, b.max.x, srcVerts[i].x);
-            float vv = Mathf.InverseLerp(b.min.z, b.max.z, srcVerts[i].z);
-            if (b.size.z < 1e-5f)
-                vv = Mathf.InverseLerp(b.min.y, b.max.y, srcVerts[i].y);
-            uvs[i] = new Vector2(u, vv);
-        }
-
-        var mesh = new Mesh { name = "PhoneScreenDisplayMesh" };
-        mesh.vertices = verts;
-        mesh.triangles = source.triangles;
-        mesh.uv = uvs;
-        if (source.normals != null && source.normals.Length == srcVerts.Length)
-        {
-            mesh.normals = source.normals;
-        }
-        else
-        {
-            mesh.RecalculateNormals();
-        }
-
-        mesh.RecalculateBounds();
+        // Runtime mesh from AABB only — imported Screen is non-readable (isReadable false).
+        Mesh mesh = CreatePlanarDisplayMesh(b);
 
         if (_displayQuad != null)
             Destroy(_displayQuad);
@@ -177,5 +156,52 @@ public class PhoneScreenPresenter : MonoBehaviour
         var originalCol = GetComponent<MeshCollider>();
         if (originalCol != null)
             originalCol.enabled = false;
+    }
+
+    /// <summary>
+    /// Builds a readable runtime quad matching the Screen AABB with planar 0..1 UVs.
+    /// Default plane is XZ (phone Screen); thin-in-Z meshes fall back to XY — same as UV mapping.
+    /// </summary>
+    private static Mesh CreatePlanarDisplayMesh(Bounds b)
+    {
+        // Slight forward bias avoids z-fighting with the disabled original Screen renderer.
+        float forward = Mathf.Max(b.extents.y, 0.0005f) * 0.05f + 0.0005f;
+        bool useXy = b.size.z < 1e-5f;
+
+        Vector3 v0, v1, v2, v3;
+        if (useXy)
+        {
+            // Thin-in-Z: span XY; bias along +Z (matches TryWorldPointToUv Y→V mapping).
+            Vector3 bias = new Vector3(0f, 0f, forward);
+            v0 = new Vector3(b.min.x, b.min.y, b.center.z) + bias;
+            v1 = new Vector3(b.max.x, b.min.y, b.center.z) + bias;
+            v2 = new Vector3(b.max.x, b.max.y, b.center.z) + bias;
+            v3 = new Vector3(b.min.x, b.max.y, b.center.z) + bias;
+        }
+        else
+        {
+            // XZ plane with small Y thickness; bias along +Y (same as previous vertex copy path).
+            float y = b.center.y + forward;
+            v0 = new Vector3(b.min.x, y, b.min.z);
+            v1 = new Vector3(b.max.x, y, b.min.z);
+            v2 = new Vector3(b.max.x, y, b.max.z);
+            v3 = new Vector3(b.min.x, y, b.max.z);
+        }
+
+        var mesh = new Mesh { name = "PhoneScreenDisplayMesh" };
+        mesh.vertices = new[] { v0, v1, v2, v3 };
+        // UVs: origin bottom-left (U←X, V←Z or Y).
+        mesh.uv = new[]
+        {
+            new Vector2(0f, 0f),
+            new Vector2(1f, 0f),
+            new Vector2(1f, 1f),
+            new Vector2(0f, 1f)
+        };
+        // Winding so normals face the bias / “front” side of the display.
+        mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 }
