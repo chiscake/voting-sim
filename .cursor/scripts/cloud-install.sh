@@ -6,6 +6,18 @@ set -euo pipefail
 
 export UNITY_THISISABUILDMACHINE=1
 
+# Unity's asset database asks for 1 GiB of /dev/shm and aborts when the mount is smaller.
+ensure_shared_memory() {
+  local need=$((2 * 1024 * 1024 * 1024))
+  local have
+  have="$(df -B1 --output=size /dev/shm | tail -n 1 | tr -d ' ')"
+  if [[ "${have}" -lt "${need}" ]]; then
+    sudo mount -o remount,size=2G /dev/shm
+  fi
+}
+
+ensure_shared_memory
+
 git lfs install --skip-repo
 env -u GIT_LFS_SKIP_SMUDGE git lfs pull
 
@@ -40,11 +52,19 @@ activate_license() {
     xvfb-run -a unity -batchmode -nographics -quit -manualLicenseFile "${lic}" -logFile "${log}"
     code=$?
     set -e
-  elif [[ -n "${UNITY_SERIAL:-}" || -n "${UNITY_EMAIL:-}" || -n "${UNITY_PASSWORD:-}" ]]; then
-    if [[ -z "${UNITY_SERIAL:-}" || -z "${UNITY_EMAIL:-}" || -z "${UNITY_PASSWORD:-}" ]]; then
-      echo "Set all of UNITY_SERIAL, UNITY_EMAIL, and UNITY_PASSWORD, or set UNITY_LICENSE instead." >&2
+  elif [[ -n "${UNITY_EMAIL:-}" && -n "${UNITY_PASSWORD:-}" && -z "${UNITY_SERIAL:-}" ]]; then
+    local client="/opt/unity/6000.6.6f1/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client"
+    if [[ ! -x "${client}" ]]; then
+      echo "Unity Licensing Client is missing at ${client}" >&2
       exit 1
     fi
+    set +e
+    "${client}" --activate-all --include-personal \
+      --username "${UNITY_EMAIL}" \
+      --password "${UNITY_PASSWORD}" >"${log}" 2>&1
+    code=$?
+    set -e
+  elif [[ -n "${UNITY_SERIAL:-}" && -n "${UNITY_EMAIL:-}" && -n "${UNITY_PASSWORD:-}" ]]; then
     set +e
     xvfb-run -a unity -batchmode -nographics -quit \
       -serial "${UNITY_SERIAL}" \
@@ -53,6 +73,9 @@ activate_license() {
       -logFile "${log}"
     code=$?
     set -e
+  elif [[ -n "${UNITY_SERIAL:-}" || -n "${UNITY_EMAIL:-}" || -n "${UNITY_PASSWORD:-}" ]]; then
+    echo "Personal activation needs both UNITY_EMAIL and UNITY_PASSWORD. A serial activation needs UNITY_SERIAL as well." >&2
+    exit 1
   else
     return 0
   fi
@@ -70,18 +93,19 @@ license_missing() {
 
 explain_license() {
   cat >&2 <<'EOF'
-Unity batchmode needs an activated Editor license. Add one Cloud Agent secret, then rerun the environment install:
+Unity batchmode needs an activated Editor license. Add Cloud Agent secrets, then rerun the environment install:
 
-  UNITY_LICENSE   Contents of a Unity .ulf file, either raw XML or base64.
-                  Create it with: unity -batchmode -createManualActivationFile -quit
-                  Upload the .alf at https://license.unity3d.com/manual and download the .ulf.
+  UNITY_EMAIL and UNITY_PASSWORD
+      Unity ID for a Personal seat. The install calls Unity.Licensing.Client
+      --activate-all --include-personal. No serial is required.
 
-  or all three:
-  UNITY_SERIAL    Unity serial key
-  UNITY_EMAIL     Unity ID email
-  UNITY_PASSWORD  Unity ID password
+  UNITY_SERIAL plus the same email and password
+      Named-user or serial activation.
 
-Do not commit the license file. Personal and Professional seats both work in batchmode once activated.
+  UNITY_LICENSE
+      A .ulf file, raw XML or base64.
+
+Do not commit the license file.
 EOF
 }
 
