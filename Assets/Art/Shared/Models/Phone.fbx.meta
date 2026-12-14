@@ -7,11 +7,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: BlackPlastic
-    second: {fileID: 2100000, guid: 9a57dd555ff959e4ea139df88ba61277, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: CoatOfArms
     second: {fileID: 2100000, guid: f3620d1300c77714fb1890c1f1783cd0, type: 2}
   - first:
@@ -204,16 +199,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: PVC
     second: {fileID: 2100000, guid: efac7f59c81244b4dbba3abe7cc4ac07, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: PhoneScreen
-    second: {fileID: 2100000, guid: 39cdbd0c766cd1844b5b91e0468cc853, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: PlasticBlack
-    second: {fileID: 2100000, guid: 9a57dd555ff959e4ea139df88ba61277, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
