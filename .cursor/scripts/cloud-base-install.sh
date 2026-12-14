@@ -125,11 +125,48 @@ if [[ ! -x "${EDITOR}" ]]; then
   echo "Unity Editor is not installed at ${EDITOR}" >&2
   exit 127
 fi
-if [[ "${1:-}" == "--version" || "${1:-}" == "-version" ]]; then
-  cat "${ROOT}/version.txt"
-  exit 0
+
+case "${1:-}" in
+  --version|-version)
+    cat "${ROOT}/version.txt"
+    exit 0
+    ;;
+  --help|-h|help)
+    cat <<'USAGE'
+voting-sim unity wrapper → Unity Editor 6000.6.6f1
+
+This is NOT the Unity Technologies multi-command CLI (unity command / unity projects …).
+Never probe the Editor with bare flags that start the GUI; --help is handled here only.
+
+Quick checks:
+  unity --version
+
+Batchmode (import / tests / -executeMethod after a clean compile):
+  unity -batchmode -nographics -quit -projectPath /agent/repos/voting-sim -logFile /tmp/unity.log
+
+Headed Scene View (software GL on Cloud Agents):
+  export DISPLAY=:1 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe SDL_VIDEODRIVER=x11
+  export UNITY_THISISABUILDMACHINE=1
+  unity -force-glcore -projectPath /agent/repos/voting-sim -logFile /tmp/unity-editor.log
+
+Optional: set UNITY_FORCE_SOFTWARE_GL=1 to auto-prepend -force-glcore when missing.
+USAGE
+    exit 0
+    ;;
+esac
+
+args=("$@")
+if [[ "${UNITY_FORCE_SOFTWARE_GL:-}" == "1" ]]; then
+  has_gl=0
+  for a in "${args[@]+"${args[@]}"}"; do
+    [[ "$a" == "-force-glcore" || "$a" == "-force-opengl" ]] && has_gl=1
+  done
+  if [[ "$has_gl" -eq 0 ]]; then
+    args=(-force-glcore "${args[@]+"${args[@]}"}")
+  fi
 fi
-exec "${EDITOR}" "$@"
+
+exec "${EDITOR}" "${args[@]+"${args[@]}"}"
 EOF
 sudo chmod 755 /usr/local/bin/unity
 
