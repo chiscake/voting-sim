@@ -72,6 +72,7 @@ Agent skills live under the user's installed skills roots (e.g. `.agents/skills/
 | Canvas / RectTransform / uGUI                         | `ui-ugui`                                                                                                                          |
 | Colliders, triggers, raycasts miss                    | `physics-3d-collision`                                                                                                             |
 | Drive Editor / scenes / batch / tests                 | `unity-cli` (+ `unity-pipeline` if Editor is open)                                                                                 |
+| Cloud Agent Unity launch / Scene Unlit / Safe Mode    | `unity-cloud-agent` (`.cursor/skills/`) — prefer over bare `unity-cli` help on this env                                            |
 | URP Volume / post-processing                          | `urp-postprocessing`                                                                                                               |
 | Add/remove/upgrade UPM packages                       | `unity-package-management`                                                                                                         |
 | TMP fonts / atlas / performance                       | `optimize-text-mesh-pro`                                                                                                           |
