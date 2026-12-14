@@ -3096,7 +3096,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: f1a02c5498044e843b9fc7af3c8e30ae, type: 3}
   - {fileID: 21300000, guid: 35f32d1c1d617d94e996b943477c78ea, type: 3}
   modelSpawnPoint: {fileID: 500172340}
-  gameSceneName: PollingStation
+  gameSceneName: Home
 --- !u!4 &1588847619
 Transform:
   m_ObjectHideFlags: 0

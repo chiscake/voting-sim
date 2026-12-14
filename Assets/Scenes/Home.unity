@@ -230,6 +230,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8068073526183931155, guid: 13f363fa78f160149b99b633629cbd86, type: 3}
       insertIndex: -1
       addedObject: {fileID: 316264288}
+    - targetCorrespondingSourceObject: {fileID: -8068073526183931155, guid: 13f363fa78f160149b99b633629cbd86, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 316264292}
     - targetCorrespondingSourceObject: {fileID: 2550463727306718371, guid: 13f363fa78f160149b99b633629cbd86, type: 3}
       insertIndex: -1
       addedObject: {fileID: 316264287}
@@ -428,6 +431,26 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.9999998, y: 2.7, z: 2}
   m_Center: {x: 3.6999998, y: 1.15, z: -4.5}
+--- !u!114 &316264292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 316264283}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb545915c064fd54e9c714ebcef90325, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DoorInteractable
+  changeScene: 1
+  targetSceneName: PollingStation
+  scenePromptText: "[E] \u0412\u043E\u0439\u0442\u0438 \u0432 \u0434\u0432\u0435\u0440\u044C"
+  openPromptText: "[E] \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
+  closePromptText: "[E] \u0417\u0430\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
+  doorAnimator: {fileID: 0}
+  openTriggerName: Open
+  closeTriggerName: Close
 --- !u!1 &635384234
 GameObject:
   m_ObjectHideFlags: 0
@@ -662,6 +685,10 @@ PrefabInstance:
     - target: {fileID: 5494852558348819933, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5607124701324572514, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
+      propertyPath: m_AdditionalShaderChannelsFlag
+      value: 25
       objectReference: {fileID: 0}
     - target: {fileID: 6859236958241079161, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_LocalPosition.x
