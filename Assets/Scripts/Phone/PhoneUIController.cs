@@ -1,5 +1,7 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 /// <summary>
@@ -198,6 +200,9 @@ public class PhoneUIController : MonoBehaviour
 
     private void EnsurePipeline()
     {
+        // PhoneScreenInputBridge needs EventSystem.current (Home was missing one after character creation).
+        EnsureEventSystem();
+
         if (screenPresenter == null && phoneView != null)
             screenPresenter = phoneView.GetComponentInChildren<PhoneScreenPresenter>(true);
 
@@ -307,6 +312,8 @@ public class PhoneUIController : MonoBehaviour
         if (inputBridge == null || phoneCanvas == null || phoneUiCamera == null)
             return;
 
+        EnsureEventSystem();
+
         if (screenPresenter == null && phoneView != null)
             screenPresenter = phoneView.GetComponentInChildren<PhoneScreenPresenter>(true);
 
@@ -321,8 +328,29 @@ public class PhoneUIController : MonoBehaviour
             }
         }
 
+        // Fallback: player camera may not be a child of this object in every scene setup.
+        if (gameplayCam == null && Camera.main != null && Camera.main != phoneUiCamera)
+            gameplayCam = Camera.main;
+
         if (gameplayCam != null && screenPresenter != null)
             inputBridge.Configure(gameplayCam, phoneUiCamera, phoneCanvas, screenPresenter);
+    }
+
+    /// <summary>
+    /// Ensures an EventSystem exists so phone pointer injection can run ExecuteEvents / GraphicRaycaster.
+    /// </summary>
+    private static void EnsureEventSystem()
+    {
+        if (EventSystem.current != null)
+            return;
+
+        var existing = FindFirstObjectByType<EventSystem>();
+        if (existing != null)
+            return;
+
+        var go = new GameObject("EventSystem");
+        go.AddComponent<EventSystem>();
+        go.AddComponent<InputSystemUIInputModule>();
     }
 
     private void ResolveRtSizeFromScreenMesh()
