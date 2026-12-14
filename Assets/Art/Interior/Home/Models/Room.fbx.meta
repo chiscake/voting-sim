@@ -72,6 +72,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_MetalGold
+    second: {fileID: 2100000, guid: 43779e6081cdf88448fef319173933be, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_MetalLightGrayPaint
     second: {fileID: 2100000, guid: f02de3f0e3cbecb4fb7fd57cb04ec49e, type: 2}
   - first:
@@ -92,6 +97,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Ornament
+    second: {fileID: 2100000, guid: f0bc4570d4ef2ee4fab8a1e5e9b83b40, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_PVC
     second: {fileID: 2100000, guid: efac7f59c81244b4dbba3abe7cc4ac07, type: 2}
   - first:
@@ -104,6 +114,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_PlasticDiffuserWhite
     second: {fileID: 2100000, guid: 940ce6510fe652f4c8bbe27f96ae59c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_ScreenOff
+    second: {fileID: 2100000, guid: 39cdbd0c766cd1844b5b91e0468cc853, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
