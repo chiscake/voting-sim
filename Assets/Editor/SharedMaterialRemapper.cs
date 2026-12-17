@@ -6,50 +6,99 @@ using UnityEngine;
 /// <summary>
 /// On Art model import, remaps material slots to assets in
 /// <c>Assets/Art/Shared/Materials</c> when names match exactly (Blender ↔ Unity).
+/// Only touches slots present on the imported model — never the whole Shared library.
 /// </summary>
 public class SharedMaterialRemapper : AssetPostprocessor
 {
     const string SharedMaterialsFolder = "Assets/Art/Shared/Materials";
     const string ArtRoot = "Assets/Art/";
 
-    void OnPreprocessModel()
+    Dictionary<string, Material> _sharedByName;
+
+    /// <summary>
+    /// Legacy ImportStandard path: return a Shared material instead of creating one.
+    /// </summary>
+    Material OnAssignMaterialModel(Material material, Renderer renderer)
     {
-        if (!assetPath.StartsWith(ArtRoot, StringComparison.Ordinal))
+        if (material == null || !IsArtModel())
+            return null;
+
+        Material shared = FindShared(material.name);
+        if (shared == null)
+            return null;
+
+        string sharedPath = AssetDatabase.GetAssetPath(shared);
+        if (!string.IsNullOrEmpty(sharedPath))
+            context.DependsOnSourceAsset(sharedPath);
+
+        return shared;
+    }
+
+    void OnPostprocessModel(GameObject root)
+    {
+        if (!IsArtModel() || assetImporter is not ModelImporter importer)
             return;
 
-        if (assetImporter is not ModelImporter importer)
-            return;
-
-        Dictionary<string, Material> shared = LoadSharedMaterialsByName();
+        Dictionary<string, Material> shared = SharedByName();
         if (shared.Count == 0)
             return;
 
         Dictionary<AssetImporter.SourceAssetIdentifier, UnityEngine.Object> existing =
             importer.GetExternalObjectMap();
 
-        foreach (KeyValuePair<string, Material> pair in shared)
+        foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
         {
-            var identifier = new AssetImporter.SourceAssetIdentifier(typeof(Material), pair.Key);
-            if (existing.TryGetValue(identifier, out UnityEngine.Object mapped) && mapped == pair.Value)
-                continue;
+            Material[] mats = renderer.sharedMaterials;
+            bool changed = false;
 
-            importer.AddRemap(identifier, pair.Value);
+            for (int i = 0; i < mats.Length; i++)
+            {
+                Material mat = mats[i];
+                if (mat == null)
+                    continue;
+
+                if (!shared.TryGetValue(mat.name, out Material replacement))
+                    continue;
+
+                string sharedPath = AssetDatabase.GetAssetPath(replacement);
+                if (!string.IsNullOrEmpty(sharedPath))
+                    context.DependsOnSourceAsset(sharedPath);
+
+                var identifier = new AssetImporter.SourceAssetIdentifier(typeof(Material), mat.name);
+                if (!existing.TryGetValue(identifier, out UnityEngine.Object mapped) || mapped != replacement)
+                {
+                    importer.AddRemap(identifier, replacement);
+                    existing[identifier] = replacement;
+                }
+
+                if (mats[i] != replacement)
+                {
+                    mats[i] = replacement;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+                renderer.sharedMaterials = mats;
         }
     }
 
-    /// <summary>
-    /// Legacy external-materials path: return a Shared material instead of creating one.
-    /// </summary>
-    Material OnAssignMaterialModel(Material material, Renderer renderer)
+    bool IsArtModel() =>
+        assetPath.StartsWith(ArtRoot, StringComparison.Ordinal);
+
+    Material FindShared(string materialName)
     {
-        if (material == null)
-            return null;
+        SharedByName().TryGetValue(materialName, out Material mat);
+        return mat;
+    }
 
-        if (!assetPath.StartsWith(ArtRoot, StringComparison.Ordinal))
-            return null;
+    Dictionary<string, Material> SharedByName()
+    {
+        if (_sharedByName != null)
+            return _sharedByName;
 
-        Dictionary<string, Material> shared = LoadSharedMaterialsByName();
-        return shared.TryGetValue(material.name, out Material replacement) ? replacement : null;
+        _sharedByName = LoadSharedMaterialsByName();
+        return _sharedByName;
     }
 
     static Dictionary<string, Material> LoadSharedMaterialsByName()
