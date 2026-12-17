@@ -96,12 +96,13 @@ public static class BuildHomeFurnitureWrappers
         }, sb);
         CreateWrapper("Chair", ModelsDir + "/Chair.fbx", new List<BoxSpec>
         {
-            new BoxSpec { Name = "Body", Center = new Vector3(0f, 0.438f, -2.158f), Size = new Vector3(0.42f, 0.877f, 0.484f) }
+            // Match monolithic Room Unity bounds (Z was flipped when Chair kept rotZ=180).
+            new BoxSpec { Name = "Body", Center = new Vector3(0f, 0.438f, 2.158f), Size = new Vector3(0.42f, 0.877f, 0.484f) }
         }, sb);
         CreateWrapper("CoffeeTable", ModelsDir + "/CoffeeTable.fbx", new List<BoxSpec>
         {
-            // Room-space AABB (Blender loc x=-0.36 baked into mesh / prior child collider).
-            new BoxSpec { Name = "Body", Center = new Vector3(-0.36f, 0.2f, 0f), Size = new Vector3(0.52f, 0.4f, 1.05f) }
+            // Match monolithic Room Unity bounds (loc -0.36 Blender → +0.36 Unity X).
+            new BoxSpec { Name = "Body", Center = new Vector3(0.36f, 0.2f, 0f), Size = new Vector3(0.52f, 0.4f, 1.05f) }
         }, sb);
         CreateWrapper("Sofa", ModelsDir + "/Sofa.fbx", new List<BoxSpec>
         {
