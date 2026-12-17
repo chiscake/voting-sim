@@ -3097,6 +3097,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 35f32d1c1d617d94e996b943477c78ea, type: 3}
   modelSpawnPoint: {fileID: 500172340}
   gameSceneName: Home
+  candidateCatalog: {fileID: 11400000, guid: f6ceded7ef4cadefdbfaa14fd810e309, type: 2}
 --- !u!4 &1588847619
 Transform:
   m_ObjectHideFlags: 0

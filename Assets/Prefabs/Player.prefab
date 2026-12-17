@@ -1,5 +1,50 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2581794096003969535
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8252550823469676769}
+  - component: {fileID: 220857371782489736}
+  m_Layer: 0
+  m_Name: ElectionSession
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8252550823469676769
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2581794096003969535}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6859236958241079161}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &220857371782489736
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2581794096003969535}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b7304d4f19b9b611a85673f61a7cce6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: VotingSim.Candidates::ElectionSession
+  defaultCatalog: {fileID: 11400000, guid: f6ceded7ef4cadefdbfaa14fd810e309, type: 2}
 --- !u!1 &3295273990304135286
 GameObject:
   m_ObjectHideFlags: 0
@@ -41,6 +86,7 @@ Transform:
   - {fileID: 3289446747327544389}
   - {fileID: 1434975086387548718}
   - {fileID: 6499507001066552328}
+  - {fileID: 8252550823469676769}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &157205189217100722
@@ -151,7 +197,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhoneUIController
   phoneView: {fileID: 940590481065898895}
-  screenPresenter: {fileID: 3232669840751023997}
+  screenPresenter: {fileID: 0}
   phoneCanvas: {fileID: 5607124701324572514}
   phoneUiCamera: {fileID: 258386054218718752}
   inputBridge: {fileID: 9052428374437312451}
@@ -1000,68 +1046,16 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 4628211260397574912, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3232669840751023997}
-    - targetCorrespondingSourceObject: {fileID: 4628211260397574912, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5057571644466660151}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
 --- !u!4 &452179257292728629 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5394289415994181054, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
   m_PrefabInstance: {fileID: 5519771603472231563}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &909901508910643083 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 4628211260397574912, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
-  m_PrefabInstance: {fileID: 5519771603472231563}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &3232669840751023997
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 909901508910643083}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cced12579413462499e218c3a3e4d04e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhoneScreenPresenter
-  screenRenderer: {fileID: 7718167533269920771}
-  screenMeshFilter: {fileID: 0}
---- !u!64 &5057571644466660151
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 909901508910643083}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -1875780437015597444, guid: bdbeaf9235988c149ae65f7189b9c491, type: 3}
 --- !u!1 &940590481065898895 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4726401401013133060, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
-  m_PrefabInstance: {fileID: 5519771603472231563}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &7718167533269920771 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 2848064410474348680, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
   m_PrefabInstance: {fileID: 5519771603472231563}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6355507651401502067

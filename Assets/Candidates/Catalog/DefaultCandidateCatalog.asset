@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b6984571343e9fe0bb264defd2d0763, type: 3}
+  m_Name: DefaultCandidateCatalog
+  m_EditorClassIdentifier: VotingSim.Candidates::CandidateCatalog
+  candidates:
+  - {fileID: 11400000, guid: 647f097870b97f67c87347f3c107d127, type: 2}
+  - {fileID: 11400000, guid: 527ff79fb2e0f2370b2522e18d2b2113, type: 2}
+  - {fileID: 11400000, guid: f25c03ecf1b7a3f058b517047fd8b5d2, type: 2}
+  - {fileID: 11400000, guid: 14512f14e4c1de1e9b7e439272c1720d, type: 2}
+  - {fileID: 11400000, guid: 0932033f86817aaa9a535c97763a5da8, type: 2}
+  - {fileID: 11400000, guid: 2f10102d96c070fa780fdab6ea121db7, type: 2}
+  candidatesPerGame: 3
