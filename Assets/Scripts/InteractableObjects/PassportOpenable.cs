@@ -263,8 +263,10 @@ public class PassportOpenable : MonoBehaviour, IInteractable
             AddQuad(fv, navy, uvs, verts[a + 1], verts[b + 1], verts[b + 3], verts[a + 3], Vector3.forward);
         }
 
+        int gutterStart = fv.Count;
+        Vector3 gutterUp = Vector3.up;
         if (_hasPages)
-            AddGutterRectangles(fv, paper, uvs, alpha, arcLength, half);
+            gutterUp = AddGutterRectangles(fv, paper, uvs, alpha, arcLength, half);
 
         _spineMesh.Clear();
         _spineMesh.subMeshCount = 2;
@@ -273,6 +275,16 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         _spineMesh.SetTriangles(navy, 0);
         _spineMesh.SetTriangles(paper, 1);
         _spineMesh.RecalculateNormals();
+        if (fv.Count > gutterStart)
+        {
+            // The gutter should shade like the flat pages it joins; its geometric tilt would otherwise read as a
+            // dark, SSAO-noisy strip.
+            var normals = _spineMesh.normals;
+            for (int i = gutterStart; i < normals.Length; i++)
+                normals[i] = gutterUp;
+            _spineMesh.normals = normals;
+        }
+
         _spineMesh.RecalculateBounds();
 
         if (spineCollider != null)
@@ -284,7 +296,7 @@ public class PassportOpenable : MonoBehaviour, IInteractable
     /// spine edge of PageRight, the other the spine edge of PageLeft. Closed, both edges coincide and the
     /// rectangles collapse; open, they form the page-coloured gutter between the two page surfaces.
     /// </summary>
-    private void AddGutterRectangles(
+    private Vector3 AddGutterRectangles(
         System.Collections.Generic.List<Vector3> fv,
         System.Collections.Generic.List<int> paper,
         System.Collections.Generic.List<Vector2> uvs,
@@ -302,6 +314,7 @@ public class PassportOpenable : MonoBehaviour, IInteractable
 
         AddFacingQuad(fv, paper, uvs, _pageRightEdge0, m0, m1, _pageRightEdge1, up);
         AddFacingQuad(fv, paper, uvs, m0, l0, l1, m1, up);
+        return up;
     }
 
     private static void AddFacingQuad(
