@@ -228,6 +228,14 @@ public static class BuildSharedPassport
         var bodyFront = AddBox("BodyFront", coverFront);
         FitBox(bodyFront, coverFront, new[] { coverFront, pageLeft }, sb);
 
+        // Same hover pattern as Sphere / inventory items: Outline on the IInteractable root so every Body*
+        // collider resolves to one outline that covers the whole passport.
+        var outline = root.AddComponent<Outline>();
+        outline.OutlineMode = Outline.Mode.OutlineVisible;
+        outline.OutlineColor = Color.white;
+        outline.OutlineWidth = 6f;
+        root.AddComponent<TurnOffOutline>();
+
         var openable = root.AddComponent<PassportOpenable>();
         var so = new SerializedObject(openable);
         so.FindProperty("hinge").objectReferenceValue = coverFront;

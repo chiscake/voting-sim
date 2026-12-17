@@ -263,6 +263,10 @@ public class PassportOpenable : MonoBehaviour, IInteractable
             AddQuad(fv, navy, uvs, verts[a + 1], verts[b + 1], verts[b + 3], verts[a + 3], Vector3.forward);
         }
 
+        // Collider must follow the thin spine shell only. The open-pose gutter rectangles ramp from the
+        // thin PageRight up to the thick PageLeft and would inflate BodySpine into a wall that steals hover.
+        Bounds shellBounds = Encapsulate(fv);
+
         int gutterStart = fv.Count;
         Vector3 gutterUp = Vector3.up;
         if (_hasPages)
@@ -288,7 +292,15 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         _spineMesh.RecalculateBounds();
 
         if (spineCollider != null)
-            FitSpineCollider();
+            FitSpineCollider(shellBounds);
+    }
+
+    private static Bounds Encapsulate(System.Collections.Generic.List<Vector3> verts)
+    {
+        var b = new Bounds(verts[0], Vector3.zero);
+        for (int i = 1; i < verts.Count; i++)
+            b.Encapsulate(verts[i]);
+        return b;
     }
 
     /// <summary>
@@ -374,9 +386,8 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         }
     }
 
-    private void FitSpineCollider()
+    private void FitSpineCollider(Bounds b)
     {
-        Bounds b = _spineMesh.bounds;
         Transform src = spine.transform;
         Transform dst = spineCollider.transform;
         Vector3 min = Vector3.positiveInfinity;

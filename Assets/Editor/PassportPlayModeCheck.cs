@@ -199,6 +199,13 @@ public static class PassportPlayModeCheck
 
         CheckSpineContinuity("open");
         Bounds openBounds = ColliderBounds();
+        var spineBox = BoxNamed("BodySpine");
+        var frontBox = BoxNamed("BodyFront");
+        var backBox = BoxNamed("BodyBack");
+        Out("open BodyFront world size=" + frontBox.bounds.size.ToString("F4") + " center=" + frontBox.bounds.center.ToString("F3"));
+        Out("open BodyBack  world size=" + backBox.bounds.size.ToString("F4") + " center=" + backBox.bounds.center.ToString("F3"));
+        Out("open BodySpine world size=" + spineBox.bounds.size.ToString("F4") + " center=" + spineBox.bounds.center.ToString("F3"));
+        Check(spineBox.bounds.size.y < 0.002f, "open BodySpine is flat (not a closed-pose wall)", "open BodySpine still tall like closed: " + (spineBox.bounds.size.y*1000f).ToString("F2") + " mm");
         Out("open collider union center=" + openBounds.center.ToString("F3") + " size=" + openBounds.size.ToString("F3"));
 
         // 3. Open state: both halves + the gutter are clickable and resolve to PassportOpenable.
@@ -354,8 +361,9 @@ public static class PassportPlayModeCheck
     private static void CheckSpineShading(string label, MeshFilter spine, Mesh m)
     {
         Check(m.subMeshCount == 2, label + ": spine has navy + paper submeshes", label + ": spine submesh count " + m.subMeshCount);
-        Check(spine.GetComponent<MeshRenderer>().sharedMaterials.Length == 2, label + ": spine renderer has 2 materials",
-            label + ": spine renderer materials " + spine.GetComponent<MeshRenderer>().sharedMaterials.Length);
+        int mats = spine.GetComponent<MeshRenderer>().sharedMaterials.Length;
+        Check(mats >= 2, label + ": spine renderer has paper+navy materials (" + mats + ")",
+            label + ": spine renderer materials " + mats);
         if (m.subMeshCount != 2)
             return;
 
