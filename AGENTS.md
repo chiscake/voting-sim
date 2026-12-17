@@ -43,6 +43,7 @@
 | `Assets/Materials/`, `Prefabs/`, `Sprites/`, `Inventory/` | Greybox mats (`M_*`), UI prefabs, test sprites/items                  |
 | `Packages/`, `ProjectSettings/`                           | UPM + Unity project settings                                          |
 | `docs/ROADMAP.md`                                         | Product roadmap (Russian; human planning)                             |
+| docs/CREDITS.md                                         | Third-party asset attribution (Quaternius and others)                 |
 | `docs/agents/blender-unity-textures.md`                   | Bake/resolution + Blender↔Unity MCP material/texture runbook          |
 | `.cursor/rules/`                                          | Cursor agent rules (skills routing, conventions)                      |
 | `.gitignore` / `.gitattributes`                           | Unity ignore + YAML merge + Git LFS                                   |
@@ -56,6 +57,11 @@
 - **Remapper:** [`Assets/Editor/SharedMaterialRemapper.cs`](Assets/Editor/SharedMaterialRemapper.cs) matches Blender slot names to Shared materials by **exact** name — keep Blender material names = Unity `M_*` names.
 - **Pipeline details:** [`docs/agents/blender-unity-textures.md`](docs/agents/blender-unity-textures.md) (resolution formula, bake, MCP runbook, pilot tile).
 - **Moves inside `Assets/`:** Unity Editor / Unity MCP only (preserve GUID/`.meta`), then `git add -A`. Do not `git mv` the same assets in parallel.
+
+## Attribution
+
+- **Quaternius** ([https://quaternius.com/](https://quaternius.com/)) is a 3D asset source for this project (assets under Assets/Art/Quaternius/ and ArtSources/Quaternius/).
+- When implementing the in-game **About** / authors / credits UI, credit Quaternius and include that link. See [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Current gameplay state
 
