@@ -23,11 +23,11 @@ public static class BuildPryanikProps
     // Classic rectangular Tula (meters) — 140×70×18 mm.
     private const float UnwrappedSizeX = 0.140f;
     private const float UnwrappedSizeZ = 0.070f;
-    private const float UnwrappedHeight = 0.019f;
-    // Tight film following cookie silhouette (not a tub).
-    private const float WrappedSizeX = 0.142f;
-    private const float WrappedSizeZ = 0.071f;
-    private const float WrappedHeight = 0.020f;
+    private const float UnwrappedHeight = 0.018f;
+    // Film offset 0.7 mm around the cookie plus short crimped tails (159×71.4×19.4 mm).
+    private const float WrappedSizeX = 0.159f;
+    private const float WrappedSizeZ = 0.0714f;
+    private const float WrappedHeight = 0.0194f;
 
     // Desk tabletop (ChairAndSchoolDesk Unity Y ≈ Blender Z max ~0.76).
     private const float PrizeDeskTopY = 0.76f;
@@ -107,7 +107,6 @@ public static class BuildPryanikProps
     {
         ConfigureAlbedo(TexDir + "/T_PryanikGlaze.png", 1024, TextureWrapMode.Clamp, sb);
         ConfigureAlbedo(TexDir + "/T_PryanikLabel.png", 1024, TextureWrapMode.Clamp, sb);
-        ConfigureNormal(TexDir + "/T_PryanikGlaze_N.png", 1024, sb);
     }
 
     private static void ConfigureAlbedo(string path, int maxSize, TextureWrapMode wrap, StringBuilder sb)
@@ -128,23 +127,6 @@ public static class BuildPryanikProps
         sb.AppendLine("Configured albedo " + path);
     }
 
-    private static void ConfigureNormal(string path, int maxSize, StringBuilder sb)
-    {
-        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-        if (importer == null)
-        {
-            sb.AppendLine("WARN missing normal " + path);
-            return;
-        }
-        importer.textureType = TextureImporterType.NormalMap;
-        importer.wrapMode = TextureWrapMode.Clamp;
-        importer.maxTextureSize = maxSize;
-        importer.anisoLevel = 4;
-        importer.mipmapEnabled = true;
-        importer.SaveAndReimport();
-        sb.AppendLine("Configured normal " + path);
-    }
-
     private static void CreateMaterials(StringBuilder sb)
     {
         var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -157,11 +139,9 @@ public static class BuildPryanikProps
         // Glaze — soft bakery dough + sugar glaze
         Material glaze = LoadOrCreateMat(MatDir + "/M_PryanikGlaze.mat", shader, sb);
         glaze.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/T_PryanikGlaze.png"));
-        // Flat baked normals are skipped — albedo grain carries the bakery look.
         glaze.SetTexture("_BumpMap", null);
         glaze.DisableKeyword("_NORMALMAP");
-        // Matte sugar glaze — avoid plastic sheen / wood-plank specular streak
-        glaze.SetFloat("_Smoothness", 0.28f);
+        glaze.SetFloat("_Smoothness", 0.12f);
         glaze.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(glaze);
 
@@ -174,7 +154,7 @@ public static class BuildPryanikProps
 
         // Cellophane — thin warm film (see dough through wrap; match M_Glass flags)
         Material cello = LoadOrCreateMat(MatDir + "/M_PryanikCellophane.mat", shader, sb);
-        cello.SetColor("_BaseColor", new Color(0.95f, 0.92f, 0.86f, 0.06f));
+        cello.SetColor("_BaseColor", new Color(0.95f, 0.93f, 0.88f, 0.12f));
         cello.SetFloat("_Surface", 1f); // Transparent
         cello.SetFloat("_Blend", 0f);
         cello.SetFloat("_Smoothness", 0.9f);
@@ -219,9 +199,7 @@ public static class BuildPryanikProps
         importer.globalScale = 1f;
         importer.useFileScale = true;
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
-        importer.importNormals = ModelImporterNormals.Calculate;
-        importer.normalCalculationMode = ModelImporterNormalCalculationMode.AreaAndAngleWeighted;
-        importer.normalSmoothingSource = ModelImporterNormalSmoothingSource.PreferSmoothingGroups;
+        importer.importNormals = ModelImporterNormals.Import;
         importer.SaveAndReimport();
         sb.AppendLine("ModelImporter " + path);
     }
