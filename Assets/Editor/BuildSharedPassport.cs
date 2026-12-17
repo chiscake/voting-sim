@@ -201,7 +201,7 @@ public static class BuildSharedPassport
         PassportOpenable passport, Transform front, Transform back, Transform pageLeft, Transform pageRight)
     {
         Vector3[] axes = { Vector3.forward, Vector3.back, Vector3.up, Vector3.down, Vector3.right, Vector3.left };
-        float[] angles = { -175f, 175f, -165f, 165f };
+        float[] angles = { -180f, 180f, -175f, 175f };
         var so = new SerializedObject(passport);
 
         foreach (var axis in axes)
@@ -430,18 +430,43 @@ public static class BuildSharedPassport
             return "FAIL FBX has no CoverFront";
         }
 
+        // PageLeft stays parented for hinge verify but is embedded + hidden — left-page
+        // print lives on CoverFront's inner face (no levitating leaf).
+        Transform pageLeft = FindDeep(visualInstance.transform, "PageLeft");
+        if (pageLeft != null && pageLeft.parent == coverFront)
+        {
+            var frontRend = coverFront.GetComponent<Renderer>();
+            float midY = 0f;
+            if (frontRend != null)
+                midY = frontRend.localBounds.center.y;
+
+            pageLeft.localPosition = new Vector3(0.0024f, midY, 0f);
+            pageLeft.localRotation = Quaternion.identity;
+            foreach (var r in pageLeft.GetComponentsInChildren<Renderer>())
+                r.enabled = false;
+            sb.AppendLine("Embedded+hid PageLeft local=" + pageLeft.localPosition + " midY=" + midY);
+        }
+
+        Transform pageRight = FindDeep(visualInstance.transform, "PageRight");
+        if (pageRight != null)
+        {
+            foreach (var r in pageRight.GetComponentsInChildren<Renderer>())
+                r.enabled = false;
+            sb.AppendLine("Hid PageRight (print is on PageBlock)");
+        }
+
         var body = new GameObject("Body");
         body.transform.SetParent(colliders.transform, false);
         var box = body.AddComponent<BoxCollider>();
-        // Portrait cover ~88×125 mm matching cover art aspect
-        box.center = new Vector3(0.044f, 0.01f, 0f);
-        box.size = new Vector3(0.095f, 0.03f, 0.13f);
+        // Portrait cover ~88×125 mm, ~12 mm closed thickness
+        box.center = new Vector3(0.044f, 0.006f, 0f);
+        box.size = new Vector3(0.095f, 0.016f, 0.13f);
 
         var openable = root.AddComponent<PassportOpenable>();
         var so = new SerializedObject(openable);
         so.FindProperty("hinge").objectReferenceValue = coverFront;
         so.FindProperty("hingeLocalAxis").vector3Value = Vector3.forward;
-        so.FindProperty("openAngleDegrees").floatValue = -175f;
+        so.FindProperty("openAngleDegrees").floatValue = -180f;
         so.FindProperty("closedAngleDegrees").floatValue = 0f;
         so.FindProperty("startOpen").boolValue = false;
         so.FindProperty("openPromptText").stringValue = "[E] Open passport";

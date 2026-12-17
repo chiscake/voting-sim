@@ -9,7 +9,7 @@ public class PassportOpenable : MonoBehaviour, IInteractable
 {
     [SerializeField] private Transform hinge;
     [SerializeField] private float closedAngleDegrees;
-    [SerializeField] [Range(-180f, 180f)] private float openAngleDegrees = -175f;
+    [SerializeField] [Range(-180f, 180f)] private float openAngleDegrees = -180f;
     [SerializeField] private Vector3 hingeLocalAxis = Vector3.forward;
     [SerializeField] private bool startOpen;
     [SerializeField] private string openPromptText = "[E] Open passport";

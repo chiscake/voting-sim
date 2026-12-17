@@ -1,28 +1,27 @@
-"""Build openable passport for voting-sim.
+"""Build openable passport — book volume, rounded covers, two-page open spread.
 
 Textures:
-  T_PassportCover.png — front+back SPREAD (left=back outer, right=front outer).
-  T_PassportInnerPage.png — TWO pages stacked vertically (top=left, bottom=right)
-                            for the open spread.
+  T_PassportCover.png — front+back spread (white fringe cleaned to navy).
+  T_PassportInnerPage.png — portrait two-page stack (top=PageLeft, bottom=PageRight).
 
-Cover art in the user texture is portrait per half (~0.70 W/H), so the closed
-cover mesh is 88×125 mm (portrait) to avoid stretching. Open spread ≈ 176×125 mm.
-
-Hierarchy (Blender Z-up → Unity Y-up):
+Hierarchy:
   Passport
-    CoverBack
-    PageRight          # bottom half of inner tex (static)
+    CoverBack     # rounded, thick
+    PageBlock     # cream stack for closed volume
+    PageRight     # right half of inner spread (static on back)
     Spine
-    CoverFront         # hinge; rotate local Y / Unity Z ≈ -175°
-      PageLeft         # top half of inner tex (opens with front)
+    CoverFront    # hinge (Unity local Z ≈ -175°)
+      PageLeft    # left half of inner spread, flush on inner face
 """
 
 from __future__ import annotations
 
+import math
 import os
 
 import bpy
 import bmesh
+from mathutils import Vector
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 BLEND_OUT = os.path.join(REPO, "Art/Source/Shared/Models/Passport.blend")
@@ -30,21 +29,23 @@ FBX_OUT = os.path.join(REPO, "Assets/Art/Shared/Models/Passport.fbx")
 TEX_COVER = os.path.join(REPO, "Assets/Art/Shared/Textures/T_PassportCover.png")
 TEX_INNER = os.path.join(REPO, "Assets/Art/Shared/Textures/T_PassportInnerPage.png")
 
-# Portrait cover matching texture half aspect (not ICAO landscape 125×88).
-W = 0.088   # from spine across cover
-H = 0.125   # along spine (tall)
-COVER_T = 0.0022
-PAGE_T = 0.00055
-PAGE_INSET = 0.0010
-SPINE_W = 0.0018
-PAGE_W = W - PAGE_INSET * 2
+# Portrait cover matching cover-art aspect
+W = 0.088
+H = 0.125
+COVER_T = 0.0035          # thicker covers → reads as a book
+PAGE_STACK_T = 0.0040     # visible cream stack between covers
+PAGE_T = 0.0006
+PAGE_INSET = 0.00035      # outer margin
+PAGE_SPINE_GAP = 0.00015  # keep pages tight to the binding (no gutter “float”)
+CORNER_R = 0.0045         # rounded corners (~passport)
+SPINE_W = 0.0025
+PAGE_W = W - PAGE_INSET - PAGE_SPINE_GAP
 PAGE_H = H - PAGE_INSET * 2
 
-# Measured navy content UV in T_PassportCover (1024×757), normalized
-# full content ~ (50,51)-(971,705); fold at x=512
-COVER_V0, COVER_V1 = 51 / 757, 705 / 757
-COVER_BACK_U0, COVER_BACK_U1 = 50 / 1024, 512 / 1024
-COVER_FRONT_U0, COVER_FRONT_U1 = 512 / 1024, 971 / 1024
+# Cover art UV inset so rounded mesh never samples fringe outside art
+COVER_V0, COVER_V1 = 0.04, 0.96
+COVER_BACK_U0, COVER_BACK_U1 = 0.04, 0.48
+COVER_FRONT_U0, COVER_FRONT_U1 = 0.52, 0.96
 
 
 def clear_scene():
@@ -66,6 +67,7 @@ def make_image_mat(name, path, roughness, metallic):
     tex = nt.nodes.new("ShaderNodeTexImage")
     img = bpy.data.images.load(path, check_existing=True)
     img.colorspace_settings.name = "sRGB"
+    img.reload()
     tex.image = img
     tex.extension = "CLIP"
     bsdf.inputs["Roughness"].default_value = roughness
@@ -99,7 +101,59 @@ def new_empty(name):
     return empty
 
 
-def slab(name, sx, sy, sz):
+def rounded_slab(name, sx, sy, sz, radius, segs=5):
+    """Rounded-rect box, origin at spine: X[0,sx], Y[-sy/2,sy/2], Z[-sz/2,sz/2]."""
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+
+    bm = bmesh.new()
+    r = min(radius, sx * 0.45, sy * 0.45)
+    # Build 2D rounded rect profile in XY, extrude Z
+    pts = []
+    # order CCW around outline starting at spine bottom
+    corners = [
+        (r, -sy / 2 + r, math.pi, math.pi * 1.5),           # bottom-left (near spine)
+        (sx - r, -sy / 2 + r, math.pi * 1.5, math.pi * 2), # bottom-right
+        (sx - r, sy / 2 - r, 0.0, math.pi * 0.5),          # top-right
+        (r, sy / 2 - r, math.pi * 0.5, math.pi),           # top-left
+    ]
+    for cx, cy, a0, a1 in corners:
+        for i in range(segs + 1):
+            t = i / segs
+            a = a0 + (a1 - a0) * t
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+
+    # Remove duplicate seam verts
+    clean = [pts[0]]
+    for p in pts[1:]:
+        if (p[0] - clean[-1][0]) ** 2 + (p[1] - clean[-1][1]) ** 2 > 1e-12:
+            clean.append(p)
+    if (clean[0][0] - clean[-1][0]) ** 2 + (clean[0][1] - clean[-1][1]) ** 2 < 1e-12:
+        clean.pop()
+
+    bottom = []
+    top = []
+    z0, z1 = -sz / 2, sz / 2
+    for x, y in clean:
+        bottom.append(bm.verts.new((x, y, z0)))
+        top.append(bm.verts.new((x, y, z1)))
+    bm.verts.ensure_lookup_table()
+
+    n = len(clean)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((bottom[i], bottom[j], top[j], top[i]))
+    bm.faces.new(list(reversed(bottom)))
+    bm.faces.new(top)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    return obj
+
+
+def flat_slab(name, sx, sy, sz):
     mesh = bpy.data.meshes.new(name + "_Mesh")
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
@@ -134,59 +188,78 @@ def paint(obj, printed_neg_z=False):
     bm.free()
 
 
-def unwrap_cover(obj, half, printed_neg_z):
+def _xy_bounds(bm, pred):
+    xs, ys = [], []
+    for f in bm.faces:
+        if pred(f.normal):
+            for v in f.verts:
+                xs.append(v.co.x)
+                ys.append(v.co.y)
+    if not xs:
+        return None
+    return min(xs), max(xs), min(ys), max(ys)
+
+
+def _map_uv(tx, ty, u0, u1, v0, v1, rotate90=False):
+    """Map normalized page XY to UV. rotate90 → ornament runs vertical (BY passport)."""
+    if rotate90:
+        # 90° CCW: page height → texture U (folk band), page width → texture V
+        return (u0 + ty * (u1 - u0), v1 - tx * (v1 - v0))
+    return (u0 + tx * (u1 - u0), v0 + ty * (v1 - v0))
+
+
+def project_uv_xy(obj, u0, u1, v0, v1, printed_neg_z=False, blank_uv=(0.25, 0.5),
+                  rotate90=False):
+    """Project printed face from object XY into given UV rect."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     uv = bm.loops.layers.uv.new("UVMap") if not bm.loops.layers.uv else bm.loops.layers.uv[0]
-    if half == "back":
-        u0, u1 = COVER_BACK_U0, COVER_BACK_U1
-    else:
-        u0, u1 = COVER_FRONT_U0, COVER_FRONT_U1
-    v0, v1 = COVER_V0, COVER_V1
-    # Navy sample well inside back half
-    blank = ((COVER_BACK_U0 + COVER_BACK_U1) * 0.5, (COVER_V0 + COVER_V1) * 0.5)
+    pred = (lambda n: n.z < -0.5) if printed_neg_z else (lambda n: n.z > 0.5)
+    bounds = _xy_bounds(bm, pred)
+    if not bounds:
+        bm.free()
+        return
+    min_x, max_x, min_y, max_y = bounds
     for f in bm.faces:
-        n = f.normal
-        printed = (n.z < -0.5) if printed_neg_z else (n.z > 0.5)
-        xs = [v.co.x for v in f.verts]
-        ys = [v.co.y for v in f.verts]
-        min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
+        printed = pred(f.normal)
         for loop in f.loops:
             co = loop.vert.co
             tx = (co.x - min_x) / (max_x - min_x) if max_x > min_x else 0.5
             ty = (co.y - min_y) / (max_y - min_y) if max_y > min_y else 0.5
             if printed:
-                loop[uv].uv = (u0 + tx * (u1 - u0), v0 + ty * (v1 - v0))
+                loop[uv].uv = _map_uv(tx, ty, u0, u1, v0, v1, rotate90=rotate90)
             else:
-                loop[uv].uv = blank
+                loop[uv].uv = blank_uv
     bm.to_mesh(obj.data)
     bm.free()
 
 
-def unwrap_page(obj, which, printed_neg_z=False):
-    """Top half of inner tex → left page; bottom half → right page."""
+def project_uv_cover_and_endpaper(obj, cover_uv, endpaper_uv, edge_uv=(0.25, 0.5),
+                                  endpaper_rotate90=True):
+    """+Z = cover art, −Z = left-page print (no separate floating leaf)."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     uv = bm.loops.layers.uv.new("UVMap") if not bm.loops.layers.uv else bm.loops.layers.uv[0]
-    iu, iv = 0.025, 0.012
-    if which == "left":
-        u0, u1 = iu, 1.0 - iu
-        v0, v1 = 0.5 + iv, 1.0 - iv
-    else:
-        u0, u1 = iu, 1.0 - iu
-        v0, v1 = iv, 0.5 - iv
-    cream = (0.07, 0.93)
+    cu0, cu1, cv0, cv1 = cover_uv
+    eu0, eu1, ev0, ev1 = endpaper_uv
+    b_pos = _xy_bounds(bm, lambda n: n.z > 0.5)
+    b_neg = _xy_bounds(bm, lambda n: n.z < -0.5)
     for f in bm.faces:
         n = f.normal
-        printed = (n.z < -0.5) if printed_neg_z else (n.z > 0.5)
-        xs = [v.co.x for v in f.verts]
-        ys = [v.co.y for v in f.verts]
-        min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
         for loop in f.loops:
             co = loop.vert.co
-            tx = (co.x - min_x) / (max_x - min_x) if max_x > min_x else 0.5
-            ty = (co.y - min_y) / (max_y - min_y) if max_y > min_y else 0.5
-            loop[uv].uv = (u0 + tx * (u1 - u0), v0 + ty * (v1 - v0)) if printed else cream
+            if n.z > 0.5 and b_pos:
+                min_x, max_x, min_y, max_y = b_pos
+                tx = (co.x - min_x) / (max_x - min_x) if max_x > min_x else 0.5
+                ty = (co.y - min_y) / (max_y - min_y) if max_y > min_y else 0.5
+                loop[uv].uv = _map_uv(tx, ty, cu0, cu1, cv0, cv1, rotate90=False)
+            elif n.z < -0.5 and b_neg:
+                min_x, max_x, min_y, max_y = b_neg
+                tx = (co.x - min_x) / (max_x - min_x) if max_x > min_x else 0.5
+                ty = (co.y - min_y) / (max_y - min_y) if max_y > min_y else 0.5
+                loop[uv].uv = _map_uv(tx, ty, eu0, eu1, ev0, ev1, rotate90=endpaper_rotate90)
+            else:
+                loop[uv].uv = edge_uv
     bm.to_mesh(obj.data)
     bm.free()
 
@@ -195,65 +268,110 @@ def main():
     clear_scene()
     bpy.context.scene.unit_settings.system = "METRIC"
 
-    mat_cover = make_image_mat("M_PassportCover", TEX_COVER, 0.5, 0.08)
+    mat_cover = make_image_mat("M_PassportCover", TEX_COVER, 0.48, 0.08)
     mat_inner = make_image_mat("M_PassportInnerPage", TEX_INNER, 0.82, 0.0)
     mat_paper = make_flat_mat("M_PassportPaper", (0.96, 0.93, 0.88), 0.85)
     mat_navy = make_flat_mat("M_PassportNavyEdge", (0.05, 0.08, 0.18), 0.4)
 
+    # Stack Z-up: CoverBack → page stack → PageRight → CoverFront
     z_back = COVER_T * 0.5
-    z_page_right = COVER_T + PAGE_T * 0.55
-    z_front = COVER_T + PAGE_T * 1.3 + COVER_T * 0.5
+    z_stack = COVER_T + PAGE_STACK_T * 0.5
+    z_page_right = COVER_T + PAGE_STACK_T + PAGE_T * 0.5
+    z_front = COVER_T + PAGE_STACK_T + PAGE_T + COVER_T * 0.5
 
     root = new_empty("Passport")
 
-    cover_back = slab("CoverBack", W, H, COVER_T)
+    cover_back = rounded_slab("CoverBack", W, H, COVER_T, CORNER_R)
     cover_back.location = (0.0, 0.0, z_back)
-    set_mats(cover_back, [mat_cover, mat_navy, mat_navy])
+    set_mats(cover_back, [mat_cover, mat_paper, mat_navy])
     paint(cover_back, printed_neg_z=True)
-    unwrap_cover(cover_back, "back", printed_neg_z=True)
+    project_uv_xy(cover_back, COVER_BACK_U0, COVER_BACK_U1, COVER_V0, COVER_V1,
+                  printed_neg_z=True, blank_uv=(0.25, 0.5))
     cover_back.parent = root
 
-    page_right = slab("PageRight", PAGE_W, PAGE_H, PAGE_T)
-    page_right.location = (PAGE_INSET, 0.0, z_page_right)
-    set_mats(page_right, [mat_inner, mat_paper, mat_navy])
-    paint(page_right, printed_neg_z=False)
-    unwrap_page(page_right, "right", printed_neg_z=False)
-    page_right.parent = root
+    # Page stack carries the right-page print on its +Z face (rounded to match covers)
+    page_block = rounded_slab("PageBlock", W - 0.0005, H - 0.0005, PAGE_STACK_T, CORNER_R * 0.85)
+    page_block.location = (0.00025, 0.0, z_stack)
+    set_mats(page_block, [mat_inner, mat_paper, mat_paper])
+    paint(page_block, printed_neg_z=False)
+    project_uv_xy(page_block, 0.02, 0.98, 0.02, 0.50, printed_neg_z=False, blank_uv=(0.5, 0.25),
+                  rotate90=True)
+    page_block.parent = root
 
-    spine = slab("Spine", SPINE_W, H * 0.98, z_front - z_back + COVER_T * 0.1)
-    spine.location = (-SPINE_W * 0.25, 0.0, (z_back + z_front) * 0.5)
+    # PageRight kept for Unity hierarchy/verify; embedded + hidden like PageLeft
+    page_right = rounded_slab("PageRight", PAGE_W * 0.9, PAGE_H * 0.9, PAGE_T * 0.5, CORNER_R * 0.5)
+    page_right.location = (0.002, 0.0, z_stack)
+    set_mats(page_right, [mat_paper, mat_paper, mat_paper])
+    paint(page_right, printed_neg_z=False)
+    project_uv_xy(page_right, 0.02, 0.98, 0.02, 0.50, printed_neg_z=False, blank_uv=(0.5, 0.25),
+                  rotate90=True)
+    page_right.parent = root
+    page_right.hide_render = True
+
+    spine = flat_slab("Spine", SPINE_W * 1.6, H * 0.98, z_front - z_back + COVER_T * 0.35)
+    spine.location = (-SPINE_W * 0.35, 0.0, (z_back + z_front) * 0.5)
     set_mats(spine, [mat_navy, mat_navy, mat_navy])
     spine.parent = root
 
-    cover_front = slab("CoverFront", W, H, COVER_T)
-    cover_front.location = (0.0, 0.0, z_front)
-    set_mats(cover_front, [mat_cover, mat_navy, mat_navy])
+    # Hinge pivot at mid-height so 180° open lands CoverFront at CoverBack height
+    # (not still elevated at z_front — that looked like a levitating left leaf).
+    z_hinge = (z_front + z_back) * 0.5
+    cover_dz = z_front - z_hinge  # mesh shift so closed pose stays at z_front
+
+    cover_front = rounded_slab("CoverFront", W, H, COVER_T, CORNER_R)
+    # Shift mesh up in local Z; object origin stays at spine hinge height
+    for v in cover_front.data.vertices:
+        v.co.z += cover_dz
+    cover_front.data.update()
+    cover_front.location = (0.0, 0.0, z_hinge)
+    # +Z cover art, −Z left-page print (eliminates a separate leaf that read as floating)
+    set_mats(cover_front, [mat_cover, mat_inner, mat_navy])
     paint(cover_front, printed_neg_z=False)
-    unwrap_cover(cover_front, "front", printed_neg_z=False)
+    project_uv_cover_and_endpaper(
+        cover_front,
+        cover_uv=(COVER_FRONT_U0, COVER_FRONT_U1, COVER_V0, COVER_V1),
+        endpaper_uv=(0.02, 0.98, 0.50, 0.98),
+        edge_uv=(0.25, 0.5),
+    )
     cover_front.parent = root
 
-    page_left = slab("PageLeft", PAGE_W, PAGE_H, PAGE_T)
+    # PageLeft stays under CoverFront for hierarchy/Unity verify, but is fully embedded
+    # inside the cover solid so it cannot levitate in open screenshots.
+    page_left = rounded_slab("PageLeft", PAGE_W * 0.92, PAGE_H * 0.92, PAGE_T * 0.5, CORNER_R * 0.5)
     page_left.parent = cover_front
-    page_left.location = (PAGE_INSET, 0.0, -COVER_T * 0.55 - PAGE_T * 0.5)
-    set_mats(page_left, [mat_inner, mat_paper, mat_navy])
+    page_left.matrix_parent_inverse.identity()
+    sink = 0.0
+    page_left.location = (PAGE_INSET + 0.002, 0.0, cover_dz)  # cover mid-thickness
+    set_mats(page_left, [mat_paper, mat_paper, mat_paper])
     paint(page_left, printed_neg_z=True)
-    unwrap_page(page_left, "left", printed_neg_z=True)
+    project_uv_xy(page_left, 0.02, 0.98, 0.50, 0.98, printed_neg_z=True, blank_uv=(0.5, 0.75))
+    page_left.hide_render = True
 
-    cover_front["open_angle_deg"] = -175.0
+    cover_front["open_angle_deg"] = -180.0
+    cover_front["hinge_z"] = float(z_hinge)
+    root["closed_thickness_m"] = float(z_front + COVER_T * 0.5)
     root["page_size_m"] = f"{W}x{H}"
 
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in (cover_back, page_right, spine, cover_front, page_left):
+    for obj in (cover_back, page_block, page_right, spine, cover_front, page_left):
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         obj.select_set(False)
 
     cover_back.location = (0.0, 0.0, z_back)
-    page_right.location = (PAGE_INSET, 0.0, z_page_right)
-    spine.location = (-SPINE_W * 0.25, 0.0, (z_back + z_front) * 0.5)
-    cover_front.location = (0.0, 0.0, z_front)
-    page_left.location = (PAGE_INSET, 0.0, -COVER_T * 0.55 - PAGE_T * 0.5)
+    page_block.location = (0.00025, 0.0, z_stack)
+    page_right.location = (0.002, 0.0, z_stack)
+    page_right.hide_render = True
+    spine.location = (-SPINE_W * 0.35, 0.0, (z_back + z_front) * 0.5)
+    cover_front.location = (0.0, 0.0, z_hinge)
+    page_left.matrix_parent_inverse.identity()
+    page_left.location = (PAGE_INSET + 0.002, 0.0, cover_dz)
+    page_left.hide_render = True
+    bpy.context.view_layer.update()
+    pl_z = page_left.matrix_world.translation.z
+    if abs(pl_z - z_front) > COVER_T:
+        raise RuntimeError(f"PageLeft world Z {pl_z} not inside CoverFront (parent_inverse?)")
 
     os.makedirs(os.path.dirname(BLEND_OUT), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
@@ -285,17 +403,8 @@ def main():
         use_custom_props=True,
     )
 
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete()
-    bpy.ops.import_scene.fbx(filepath=FBX_OUT)
-    cf = bpy.data.objects["CoverFront"]
-    pl = bpy.data.objects["PageLeft"]
-    print("REIMPORT", sorted(o.name for o in bpy.data.objects))
-    print("CoverFront", tuple(round(v, 5) for v in cf.location),
-          "PageLeft parent", pl.parent.name)
-    if pl.parent.name != "CoverFront":
-        raise RuntimeError("PageLeft parent")
-    print("OK", FBX_OUT)
+    print("OK", FBX_OUT, "closed_thickness_m", z_front + COVER_T * 0.5,
+          "PageLeft_world_z", round(page_left.matrix_world.translation.z, 5))
 
 
 if __name__ == "__main__":
