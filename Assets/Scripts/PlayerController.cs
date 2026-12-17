@@ -22,6 +22,18 @@ public class PlayerController : MonoBehaviour
     public float lookSensitivity = 0.2f;
     public float maxLookAngle = 80f;
 
+    [Header("Camera Collision")]
+    [Tooltip("Near clip plane for the gameplay camera. Must stay below capsule clearance at eye height.")]
+    public float cameraNearClipPlane = 0.05f;
+    [Tooltip("Sphere radius kept clear of world colliders around the camera.")]
+    public float cameraCollisionRadius = 0.15f;
+    [Tooltip("Extra gap subtracted after a hit so the near plane does not kiss geometry.")]
+    public float cameraCollisionSkin = 0.02f;
+    [Tooltip("How far behind the eyes the collision cast starts (local Z).")]
+    public float cameraCollisionPullBack = 0.25f;
+    [Tooltip("Obstacles the camera must not enter. Self colliders are always ignored.")]
+    public LayerMask cameraObstacleMask = ~0;
+
     [Header("Inventory & Hand Stats")]
     public Transform handSocket; // Точка (косточка) в руке персонажа для модели предмета
     public float pickUpRange = 4.0f;
@@ -57,10 +69,13 @@ public class PlayerController : MonoBehaviour
 
     private PlayerMovementHandler movementHandler;
     private PlayerLookHandler lookHandler;
+    private PlayerCameraCollisionHandler cameraCollisionHandler;
     private PlayerInteractionHandler interactionHandler;
     private PlayerInventoryHandler inventoryHandler;
+    private PlayerSitHandler sitHandler;
 
     public PlayerInventoryHandler InventoryHandler => inventoryHandler;
+    public PlayerSitHandler SitHandler => sitHandler;
 
     private void Start()
     {
@@ -75,11 +90,15 @@ public class PlayerController : MonoBehaviour
         Time.timeScale = 1f;
 
         LockCursor();
+        HideFirstPersonBodyVisuals();
 
         movementHandler = new PlayerMovementHandler(this);
         lookHandler = new PlayerLookHandler(this);
+        cameraCollisionHandler = new PlayerCameraCollisionHandler(this);
+        cameraCollisionHandler.ApplyNearClip();
         inventoryHandler = new PlayerInventoryHandler(this);
         interactionHandler = new PlayerInteractionHandler(this);
+        sitHandler = new PlayerSitHandler(this);
 
         if (worldDimPanel != null) worldDimPanel.SetActive(false);
         if (phoneView != null) phoneView.SetActive(false);
@@ -125,6 +144,7 @@ public class PlayerController : MonoBehaviour
 
         if (isPaused || isDrawingMode) return;
 
+        sitHandler.Update();
         movementHandler.Update();
         interactionHandler.Update();
         inventoryHandler.Update();
@@ -136,6 +156,15 @@ public class PlayerController : MonoBehaviour
 
         lookHandler.LateUpdate();
         movementHandler.LateUpdate();
+        sitHandler?.LateUpdate();
+        // After look + head-bob (and sit camera) have placed the eye, clamp against world geometry.
+        cameraCollisionHandler?.LateUpdate();
+    }
+
+    private void OnDrawGizmos()
+    {
+        // Sofa→TV look debug (ray / cone / screen bounds). Toggle Gizmos in Game view.
+        sitHandler?.DrawGizmos();
     }
 
     private void HandlePhoneInput()
@@ -211,6 +240,27 @@ public class PlayerController : MonoBehaviour
             if (t.name == "Crosshair")
                 t.gameObject.SetActive(visible);
         }
+    }
+
+    /// <summary>
+    /// Hide first-person body meshes so they never draw into the gameplay camera.
+    /// Collision (CharacterController / CapsuleCollider) stays enabled.
+    /// </summary>
+    private void HideFirstPersonBodyVisuals()
+    {
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            Transform child = transform.GetChild(i);
+            if (!IsHiddenFirstPersonVisual(child.name))
+                continue;
+
+            child.gameObject.SetActive(false);
+        }
+    }
+
+    private static bool IsHiddenFirstPersonVisual(string name)
+    {
+        return name == "Body" || name == "Eyes" || name == "skeleton1";
     }
 
     /// <summary>Legacy entry used by older pause UI hooks.</summary>

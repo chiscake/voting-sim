@@ -2685,6 +2685,7 @@ GameObject:
   - component: {fileID: 8407472489818501947}
   - component: {fileID: 4248353914175843647}
   - component: {fileID: 5807773718714229678}
+  - component: {fileID: 3906444337896056482}
   m_Layer: 7
   m_Name: PhonePage_BrowserFeed
   m_TagString: Untagged
@@ -2751,3 +2752,20 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3906444337896056482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9214765195963454402}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92abe349e99498f38b49dd5ebde34cd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhoneBrowserFeedUI
+  contentRoot: {fileID: 8581764403741162232}
+  candidateCardPrefab: {fileID: 2988896866474414055, guid: 3ef801c684af888518970404e4aa9f1b, type: 3}
+  introCardPrefab: {fileID: 4854526847745676133, guid: 7a7836a812bdaef31b02f2e7136d1a9d, type: 3}
+  introTitle: "\u041A\u0430\u043A \u043F\u0440\u043E\u0439\u0442\u0438 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044E \u043D\u0430 \u0443\u0447\u0430\u0441\u0442\u043A\u0435"
+  introBody: "\u0412\u043E\u0437\u044C\u043C\u0438\u0442\u0435 \u043F\u0430\u0441\u043F\u043E\u0440\u0442 \u0438 \u043F\u043E\u0434\u043E\u0439\u0434\u0438\u0442\u0435 \u043A \u0441\u0442\u043E\u043B\u0443 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u0438. \u041D\u0430\u0437\u043E\u0432\u0438\u0442\u0435 \u0424\u0418\u041E \u0438 \u0434\u043E\u0436\u0434\u0438\u0442\u0435\u0441\u044C \u043E\u0442\u043C\u0435\u0442\u043A\u0438 \u0432 \u0441\u043F\u0438\u0441\u043A\u0435 \u0438\u0437\u0431\u0438\u0440\u0430\u0442\u0435\u043B\u0435\u0439."
