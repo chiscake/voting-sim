@@ -22,6 +22,18 @@ public class PlayerController : MonoBehaviour
     public float lookSensitivity = 0.2f;
     public float maxLookAngle = 80f;
 
+    [Header("Camera Collision")]
+    [Tooltip("Near clip plane for the gameplay camera. Must stay below capsule clearance at eye height.")]
+    public float cameraNearClipPlane = 0.05f;
+    [Tooltip("Sphere radius kept clear of world colliders around the camera.")]
+    public float cameraCollisionRadius = 0.15f;
+    [Tooltip("Extra gap subtracted after a hit so the near plane does not kiss geometry.")]
+    public float cameraCollisionSkin = 0.02f;
+    [Tooltip("How far behind the eyes the collision cast starts (local Z).")]
+    public float cameraCollisionPullBack = 0.25f;
+    [Tooltip("Obstacles the camera must not enter. Self colliders are always ignored.")]
+    public LayerMask cameraObstacleMask = ~0;
+
     [Header("Inventory & Hand Stats")]
     public Transform handSocket; // Точка (косточка) в руке персонажа для модели предмета
     public float pickUpRange = 4.0f;
@@ -57,6 +69,7 @@ public class PlayerController : MonoBehaviour
 
     private PlayerMovementHandler movementHandler;
     private PlayerLookHandler lookHandler;
+    private PlayerCameraCollisionHandler cameraCollisionHandler;
     private PlayerInteractionHandler interactionHandler;
     private PlayerInventoryHandler inventoryHandler;
 
@@ -78,6 +91,8 @@ public class PlayerController : MonoBehaviour
 
         movementHandler = new PlayerMovementHandler(this);
         lookHandler = new PlayerLookHandler(this);
+        cameraCollisionHandler = new PlayerCameraCollisionHandler(this);
+        cameraCollisionHandler.ApplyNearClip();
         inventoryHandler = new PlayerInventoryHandler(this);
         interactionHandler = new PlayerInteractionHandler(this);
 
@@ -136,6 +151,8 @@ public class PlayerController : MonoBehaviour
 
         lookHandler.LateUpdate();
         movementHandler.LateUpdate();
+        // After look + head-bob have placed the eye, clamp against world geometry.
+        cameraCollisionHandler?.LateUpdate();
     }
 
     private void HandlePhoneInput()
