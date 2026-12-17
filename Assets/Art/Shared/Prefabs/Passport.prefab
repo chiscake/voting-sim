@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &835884290137905974
+--- !u!1 &622907550652048240
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,8 +8,40 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6597968935906489721}
-  - component: {fileID: 7014755356958731170}
+  - component: {fileID: 1202695065601403408}
+  m_Layer: 0
+  m_Name: Colliders
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1202695065601403408
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 622907550652048240}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5551969779123778882}
+  m_Father: {fileID: 6115985473635550689}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2185436793758553654
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5551969779123778882}
+  - component: {fileID: 563719758601824072}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -17,28 +49,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6597968935906489721
+--- !u!4 &5551969779123778882
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 835884290137905974}
+  m_GameObject: {fileID: 2185436793758553654}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1014415744686299110}
+  m_Father: {fileID: 1202695065601403408}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &7014755356958731170
+--- !u!65 &563719758601824072
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 835884290137905974}
+  m_GameObject: {fileID: 2185436793758553654}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -51,9 +83,9 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.13, y: 0.024, z: 0.092}
-  m_Center: {x: 0.0625, y: 0.01, z: 0}
---- !u!1 &5429712718344765115
+  m_Size: {x: 0.095, y: 0.03, z: 0.13}
+  m_Center: {x: 0.044, y: 0.01, z: 0}
+--- !u!1 &5571735962089524240
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -61,60 +93,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8501705928992288963}
-  - component: {fileID: 8339606454202253}
-  m_Layer: 0
-  m_Name: Passport
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8501705928992288963
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5429712718344765115}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 4933948779458416579}
-  - {fileID: 1014415744686299110}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8339606454202253
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5429712718344765115}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8464493606b377aa98d8200e5347718c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PassportOpenable
-  hinge: {fileID: 86801126251753671}
-  closedAngleDegrees: 0
-  openAngleDegrees: -165
-  hingeLocalAxis: {x: 0, y: 0, z: 1}
-  startOpen: 0
-  openPromptText: '[E] Open passport'
-  closePromptText: '[E] Close passport'
---- !u!1 &7255252966931615388
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4933948779458416579}
+  - component: {fileID: 5391208761116341631}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -122,23 +101,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4933948779458416579
+--- !u!4 &5391208761116341631
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7255252966931615388}
+  m_GameObject: {fileID: 5571735962089524240}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 901132575057885886}
-  m_Father: {fileID: 8501705928992288963}
+  - {fileID: 1333957061834529265}
+  m_Father: {fileID: 6115985473635550689}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8194262995632221653
+--- !u!1 &8248410493327305278
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -146,37 +125,58 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1014415744686299110}
+  - component: {fileID: 6115985473635550689}
+  - component: {fileID: 6114060592575127560}
   m_Layer: 0
-  m_Name: Colliders
+  m_Name: Passport
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1014415744686299110
+--- !u!4 &6115985473635550689
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8194262995632221653}
+  m_GameObject: {fileID: 8248410493327305278}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6597968935906489721}
-  m_Father: {fileID: 8501705928992288963}
+  - {fileID: 5391208761116341631}
+  - {fileID: 1202695065601403408}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &795956464872512853
+--- !u!114 &6114060592575127560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8248410493327305278}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8464493606b377aa98d8200e5347718c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PassportOpenable
+  hinge: {fileID: 6726521650824204468}
+  closedAngleDegrees: 0
+  openAngleDegrees: -175
+  hingeLocalAxis: {x: 0, y: 0, z: 1}
+  startOpen: 0
+  openPromptText: '[E] Open passport'
+  closePromptText: '[E] Close passport'
+--- !u!1001 &1515905048599084570
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 4933948779458416579}
+    m_TransformParent: {fileID: 5391208761116341631}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
       propertyPath: m_LocalPosition.x
@@ -227,13 +227,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
---- !u!4 &86801126251753671 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8484870646450344558, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-  m_PrefabInstance: {fileID: 795956464872512853}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &901132575057885886 stripped
+--- !u!4 &1333957061834529265 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-  m_PrefabInstance: {fileID: 795956464872512853}
+  m_PrefabInstance: {fileID: 1515905048599084570}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6726521650824204468 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5210933400510262958, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
+  m_PrefabInstance: {fileID: 1515905048599084570}
   m_PrefabAsset: {fileID: 0}
