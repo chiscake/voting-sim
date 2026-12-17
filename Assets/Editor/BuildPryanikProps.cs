@@ -23,11 +23,11 @@ public static class BuildPryanikProps
     // Classic rectangular Tula (meters) — 140×70×18 mm.
     private const float UnwrappedSizeX = 0.140f;
     private const float UnwrappedSizeZ = 0.070f;
-    private const float UnwrappedHeight = 0.016f;
-    // Tight flow-wrap pouch (not a tub).
-    private const float WrappedSizeX = 0.145f;
-    private const float WrappedSizeZ = 0.075f;
-    private const float WrappedHeight = 0.020f;
+    private const float UnwrappedHeight = 0.014f;
+    // Tight film following cookie silhouette (not a tub).
+    private const float WrappedSizeX = 0.146f;
+    private const float WrappedSizeZ = 0.072f;
+    private const float WrappedHeight = 0.019f;
 
     // Desk tabletop (ChairAndSchoolDesk Unity Y ≈ Blender Z max ~0.76).
     private const float PrizeDeskTopY = 0.76f;
@@ -105,8 +105,9 @@ public static class BuildPryanikProps
 
     private static void ConfigureTextures(StringBuilder sb)
     {
-        ConfigureAlbedo(TexDir + "/T_PryanikGlaze.png", 512, TextureWrapMode.Clamp, sb);
+        ConfigureAlbedo(TexDir + "/T_PryanikGlaze.png", 1024, TextureWrapMode.Clamp, sb);
         ConfigureAlbedo(TexDir + "/T_PryanikLabel.png", 1024, TextureWrapMode.Clamp, sb);
+        ConfigureNormal(TexDir + "/T_PryanikGlaze_N.png", 1024, sb);
     }
 
     private static void ConfigureAlbedo(string path, int maxSize, TextureWrapMode wrap, StringBuilder sb)
@@ -153,30 +154,32 @@ public static class BuildPryanikProps
             return;
         }
 
-        // Glaze
+        // Glaze — soft bakery dough + sugar glaze
         Material glaze = LoadOrCreateMat(MatDir + "/M_PryanikGlaze.mat", shader, sb);
         glaze.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/T_PryanikGlaze.png"));
+        // Flat baked normals are skipped — albedo grain carries the bakery look.
         glaze.SetTexture("_BumpMap", null);
         glaze.DisableKeyword("_NORMALMAP");
-        glaze.SetFloat("_Smoothness", 0.42f);
+        glaze.SetFloat("_Smoothness", 0.48f);
         glaze.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(glaze);
 
         // Label
         Material label = LoadOrCreateMat(MatDir + "/M_PryanikLabel.mat", shader, sb);
         label.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/T_PryanikLabel.png"));
-        label.SetFloat("_Smoothness", 0.3f);
+        label.SetFloat("_Smoothness", 0.28f);
         label.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(label);
 
-        // Cellophane — transparent like M_Glass / M_FrostedGlass
+        // Cellophane — thin warm film (see dough through wrap; match M_Glass flags)
         Material cello = LoadOrCreateMat(MatDir + "/M_PryanikCellophane.mat", shader, sb);
-        cello.SetColor("_BaseColor", new Color(0.95f, 0.95f, 0.9f, 0.22f));
+        cello.SetColor("_BaseColor", new Color(0.95f, 0.92f, 0.86f, 0.06f));
         cello.SetFloat("_Surface", 1f); // Transparent
         cello.SetFloat("_Blend", 0f);
-        cello.SetFloat("_Smoothness", 0.85f);
+        cello.SetFloat("_Smoothness", 0.9f);
         cello.SetFloat("_Metallic", 0f);
         cello.SetFloat("_Cutoff", 0.5f);
+        cello.SetFloat("_Cull", 0f); // Off — film both sides
         cello.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         cello.EnableKeyword("_ALPHAPREMULTIPLY_ON");
         cello.renderQueue = (int)RenderQueue.Transparent;
@@ -369,25 +372,15 @@ public static class BuildPryanikProps
         // World-space on table surface (CoffeeTable root is room-aligned at origin).
         cluster.transform.position = Vector3.zero;
 
-        // Two rectangular bars on the coffee table, neatly offset.
-        Vector3[] positions =
-        {
-            new Vector3(CoffeeTableSurfaceX - 0.02f, CoffeeTableTopY, -0.12f),
-            new Vector3(CoffeeTableSurfaceX + 0.01f, CoffeeTableTopY, 0.10f),
-        };
-        float[] yaws = { 8f, -6f };
-
-        for (int i = 0; i < positions.Length; i++)
-        {
-            GameObject inst = PrefabUtility.InstantiatePrefab(prefab, cluster.transform) as GameObject;
-            inst.name = "Pryanik_" + i;
-            inst.transform.position = positions[i];
-            inst.transform.rotation = Quaternion.Euler(0f, yaws[i], 0f);
-        }
+        // Exactly one unwrapped pryanik on the coffee table.
+        GameObject inst = PrefabUtility.InstantiatePrefab(prefab, cluster.transform) as GameObject;
+        inst.name = "Pryanik_0";
+        inst.transform.position = new Vector3(CoffeeTableSurfaceX, CoffeeTableTopY, 0f);
+        inst.transform.rotation = Quaternion.Euler(0f, 12f, 0f);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        sb.AppendLine("Placed " + positions.Length + " unwrapped pryaniks on CoffeeTable");
+        sb.AppendLine("Placed 1 unwrapped pryanik on CoffeeTable");
     }
 
     private static void RemoveNamedRoots(string[] names, StringBuilder sb)
