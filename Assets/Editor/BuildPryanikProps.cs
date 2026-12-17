@@ -301,33 +301,44 @@ public static class BuildPryanikProps
         cluster.transform.SetParent(prize, false);
         cluster.transform.localPosition = Vector3.zero;
 
-        // Two ChairAndSchoolDesk tops under Prize (local Z = 0 and 1.21), both yaw 90°.
-        // Tabletop ≈ 1.20 m along Prize-Z × 0.50 m along Prize-X (hall −X = front).
-        // Wrapped pack ≈ 0.159 × 0.071 → long side along the desk (yaw 90°).
-        // Dense 3 rows × 7 cols per desk; only the front row has a few "taken" gaps.
+        // Two ChairAndSchoolDesk tops under Prize (local Z = 0 and 1.21), both desk yaw 90°.
+        // Tabletop ≈ 1.20 m (Prize-Z) × 0.50 m (Prize-X); hall −X = front of the desk.
+        // Packs at yaw 0°: long axis points front↔back (Prize-X), short axis along the desk (Prize-Z).
+        // Rows packed flush (pitch ≈ pack length); columns packed flush (pitch ≈ pack width).
         var layouts = new List<(Vector3 localPos, float yawDeg)>();
-        float[] rowXFrontToBack = { -0.16f, 0.00f, 0.16f }; // front (−X / hall) → back
-        const int colsPerDesk = 7;
-        const float zPitch = 0.155f; // centers: ±0.465 → pack edges stay on ~1.2 m top
+        const int rowsPerDesk = 3;
+        // Yaw 0°: long axis = Prize-X. Crimped wrap tails add ~19 mm beyond the cookie,
+        // so pitch from cookie length (UnwrappedSizeX) keeps opaque bodies flush;
+        // tails may overlap slightly (film is transparent).
+        // Slight overlap so opaque cookie bodies sit flush (wrap tails are transparent).
+        float pitchX = UnwrappedSizeX - 0.002f; // ≈0.138 — rows butted front→back
+        float pitchZ = WrappedSizeZ - 0.002f;   // ≈0.069 — neighbors butted along the desk
+        const float usableLengthZ = 1.08f;      // leave ~6 cm margin on a 1.2 m top
+        int colsPerDesk = Mathf.FloorToInt((usableLengthZ - WrappedSizeZ) / pitchZ) + 1;
         float[] deskCentersZ = { 0.00f, 1.21f };
+        // Depth center slightly toward +X (desk top is a bit asymmetric in the FBX).
+        float depthCenterX = 0.02f;
+        float x0 = depthCenterX - 0.5f * (rowsPerDesk - 1) * pitchX;
 
-        // Front-row gaps (taken prizes), col indices 0..6 — not a copy of the sketch, just the idea.
+        // Front-row gaps only (taken prizes).
         int[][] frontGapsPerDesk =
         {
-            new[] { 1, 4 },       // desk 0
-            new[] { 0, 3, 5 },    // desk 1
+            new[] { 2, 7, 11 },
+            new[] { 1, 5, 10, 13 },
         };
 
         for (int d = 0; d < deskCentersZ.Length; d++)
         {
             AppendDeskGrid(
                 layouts,
-                rowXFrontToBack,
+                x0,
+                rowsPerDesk,
+                pitchX,
                 deskCentersZ[d],
                 colsPerDesk,
-                zPitch,
+                pitchZ,
                 frontGapsPerDesk[d],
-                baseYaw: 90f);
+                baseYaw: 0f);
         }
 
         int i = 0;
@@ -344,30 +355,34 @@ public static class BuildPryanikProps
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         sb.AppendLine(string.Format(
-            "Placed {0} wrapped pryaniks ({1} desks × {2} rows × {3} cols, front gaps only)",
-            i, deskCentersZ.Length, rowXFrontToBack.Length, colsPerDesk));
+            "Placed {0} wrapped pryaniks ({1} desks × {2} rows × {3} cols, yaw 0°, flush pitch X={4:F3} Z={5:F3})",
+            i, deskCentersZ.Length, rowsPerDesk, colsPerDesk, pitchX, pitchZ));
     }
 
     private static void AppendDeskGrid(
         List<(Vector3 localPos, float yawDeg)> layouts,
-        float[] rowXFrontToBack,
+        float x0,
+        int rows,
+        float pitchX,
         float deskCenterZ,
         int cols,
-        float zPitch,
+        float pitchZ,
         int[] frontGaps,
         float baseYaw)
     {
-        float z0 = deskCenterZ - 0.5f * (cols - 1) * zPitch;
-        for (int r = 0; r < rowXFrontToBack.Length; r++)
+        float z0 = deskCenterZ - 0.5f * (cols - 1) * pitchZ;
+        for (int r = 0; r < rows; r++)
         {
             bool front = r == 0;
+            float x = x0 + r * pitchX;
             for (int c = 0; c < cols; c++)
             {
                 if (front && System.Array.IndexOf(frontGaps, c) >= 0)
                     continue;
-                float yaw = baseYaw + ((c * 3 + r) % 3 - 1) * 1.2f;
-                float z = z0 + c * zPitch;
-                layouts.Add((new Vector3(rowXFrontToBack[r], PrizeDeskTopY, z), yaw));
+                // Tiny yaw jitter only — packs are flush, so keep it under 0.5°.
+                float yaw = baseYaw + ((c + r) % 3 - 1) * 0.4f;
+                float z = z0 + c * pitchZ;
+                layouts.Add((new Vector3(x, PrizeDeskTopY, z), yaw));
             }
         }
     }
