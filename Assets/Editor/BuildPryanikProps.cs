@@ -43,6 +43,26 @@ public static class BuildPryanikProps
         EditorUtility.DisplayDialog("Pryanik Props", result, "OK");
     }
 
+    [MenuItem("Voting Sim/Rebuild Pryanik Desk Layout")]
+    public static void RebuildDeskLayoutMenu()
+    {
+        var layout = Object.FindFirstObjectByType<PryanikDeskLayout>();
+        if (layout == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Pryanik Desk Layout",
+                "No PryanikDeskLayout in the open scene. Open PollingStation or run Build Pryanik Props first.",
+                "OK");
+            return;
+        }
+
+        Undo.RegisterFullObjectHierarchyUndo(layout.gameObject, "Rebuild Pryanik Layout");
+        layout.RebuildLayout();
+        if (layout.gameObject.scene.IsValid())
+            EditorSceneManager.MarkSceneDirty(layout.gameObject.scene);
+        Debug.Log("Rebuilt " + layout.name, layout);
+    }
+
     public static string Build()
     {
         var sb = new StringBuilder();
@@ -301,90 +321,19 @@ public static class BuildPryanikProps
         cluster.transform.SetParent(prize, false);
         cluster.transform.localPosition = Vector3.zero;
 
-        // Two ChairAndSchoolDesk tops under Prize (local Z = 0 and 1.21), both desk yaw 90°.
-        // Tabletop ≈ 1.20 m (Prize-Z) × 0.50 m (Prize-X); hall −X = front of the desk.
-        // Packs at yaw 0°: long axis points front↔back (Prize-X), short axis along the desk (Prize-Z).
-        // Rows packed flush (pitch ≈ pack length); columns packed flush (pitch ≈ pack width).
-        var layouts = new List<(Vector3 localPos, float yawDeg)>();
-        const int rowsPerDesk = 3;
-        // Yaw 0°: long axis = Prize-X. Crimped wrap tails add ~19 mm beyond the cookie,
-        // so pitch from cookie length (UnwrappedSizeX) keeps opaque bodies flush;
-        // tails may overlap slightly (film is transparent).
-        // Slight overlap so opaque cookie bodies sit flush (wrap tails are transparent).
-        float pitchX = UnwrappedSizeX - 0.002f; // ≈0.138 — rows butted front→back
-        float pitchZ = WrappedSizeZ - 0.002f;   // ≈0.069 — neighbors butted along the desk
-        const float usableLengthZ = 1.08f;      // leave ~6 cm margin on a 1.2 m top
-        int colsPerDesk = Mathf.FloorToInt((usableLengthZ - WrappedSizeZ) / pitchZ) + 1;
-        float[] deskCentersZ = { 0.00f, 1.21f };
-        // Depth center slightly toward +X (desk top is a bit asymmetric in the FBX).
-        float depthCenterX = 0.02f;
-        float x0 = depthCenterX - 0.5f * (rowsPerDesk - 1) * pitchX;
-
-        // Front-row gaps only (taken prizes).
-        int[][] frontGapsPerDesk =
-        {
-            new[] { 2, 7, 11 },
-            new[] { 1, 5, 10, 13 },
-        };
-
-        for (int d = 0; d < deskCentersZ.Length; d++)
-        {
-            AppendDeskGrid(
-                layouts,
-                x0,
-                rowsPerDesk,
-                pitchX,
-                deskCentersZ[d],
-                colsPerDesk,
-                pitchZ,
-                frontGapsPerDesk[d],
-                baseYaw: 0f);
-        }
-
-        int i = 0;
-        foreach (var (localPos, yaw) in layouts)
-        {
-            GameObject inst = PrefabUtility.InstantiatePrefab(prefab, cluster.transform) as GameObject;
-            inst.name = "PryanikWrapped_" + i;
-            inst.transform.localPosition = localPos;
-            inst.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            inst.transform.localScale = Vector3.one;
-            i++;
-        }
+        // Edit-mode layout component: tweak Spacing* in the Inspector and Rebuild (before Play).
+        var layout = cluster.AddComponent<PryanikDeskLayout>();
+        layout.WrappedPrefab = prefab;
+        // Flush defaults from pack size (opaque bodies almost touching).
+        layout.SpacingBetweenRows = UnwrappedSizeX - 0.002f;
+        layout.SpacingAlongDesk = WrappedSizeZ - 0.002f;
+        layout.RebuildLayout();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        sb.AppendLine(string.Format(
-            "Placed {0} wrapped pryaniks ({1} desks × {2} rows × {3} cols, yaw 0°, flush pitch X={4:F3} Z={5:F3})",
-            i, deskCentersZ.Length, rowsPerDesk, colsPerDesk, pitchX, pitchZ));
-    }
-
-    private static void AppendDeskGrid(
-        List<(Vector3 localPos, float yawDeg)> layouts,
-        float x0,
-        int rows,
-        float pitchX,
-        float deskCenterZ,
-        int cols,
-        float pitchZ,
-        int[] frontGaps,
-        float baseYaw)
-    {
-        float z0 = deskCenterZ - 0.5f * (cols - 1) * pitchZ;
-        for (int r = 0; r < rows; r++)
-        {
-            bool front = r == 0;
-            float x = x0 + r * pitchX;
-            for (int c = 0; c < cols; c++)
-            {
-                if (front && System.Array.IndexOf(frontGaps, c) >= 0)
-                    continue;
-                // Tiny yaw jitter only — packs are flush, so keep it under 0.5°.
-                float yaw = baseYaw + ((c + r) % 3 - 1) * 0.4f;
-                float z = z0 + c * pitchZ;
-                layouts.Add((new Vector3(x, PrizeDeskTopY, z), yaw));
-            }
-        }
+        sb.AppendLine(
+            "Placed wrapped pryaniks via PryanikDeskLayout on Prize/PryanikPrizes " +
+            $"(spacingAlongDesk={layout.SpacingAlongDesk:F3}, spacingBetweenRows={layout.SpacingBetweenRows:F3})");
     }
 
     private static void PlaceOnHome(string unwrappedPrefabPath, StringBuilder sb)
