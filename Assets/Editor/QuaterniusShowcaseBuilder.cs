@@ -287,7 +287,8 @@ public static class QuaterniusShowcaseBuilder
             {
                 instance.name = prefabName;
                 instance.transform.position = Vector3.zero;
-                instance.transform.rotation = Quaternion.identity;
+                // Keep the imported root rotation: Ultimate Stylized Nature FBX roots carry the
+                // -90 deg X axis conversion (and authored tilts); resetting it lays them on their side.
                 PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
             }
             finally
@@ -401,7 +402,6 @@ public static class QuaterniusShowcaseBuilder
             inst.name = prefab.name;
             inst.transform.SetParent(parent, false);
             inst.transform.position = Vector3.zero;
-            inst.transform.rotation = Quaternion.identity;
             Bounds b = CalculateWorldBounds(inst);
             instances.Add((inst, b));
         }
