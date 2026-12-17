@@ -3,7 +3,12 @@ guid: 656d9e4c136904642a555daeaadd9a64
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MapleTree_Bark
+    second: {fileID: 2100000, guid: 3a17c1b0560ca4743b04dcd973b4ac52, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

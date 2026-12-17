@@ -3,7 +3,17 @@ guid: f8d1c22a587120344a1c3c233a1bf55e
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: BirchTree_Bark
+    second: {fileID: 2100000, guid: 2ec0eacc4f75d304cb6fa5da8e06c5f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: BirchTree_Leaves
+    second: {fileID: 2100000, guid: 527f7ba5e0719ce4bb3a66346c873685, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -3,7 +3,12 @@ guid: 77b9410520f3d1a4986f5d1f1e90ea1e
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flowers
+    second: {fileID: 2100000, guid: 23593c4f86e6b9440b7aa4fb44a823b7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -3,7 +3,12 @@ guid: 8cd93a6bea59304448d87f5ae0b92c92
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Leaves_TwistedTree
+    second: {fileID: 2100000, guid: 563d3d6960675244a9e1e0521d888dbd, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

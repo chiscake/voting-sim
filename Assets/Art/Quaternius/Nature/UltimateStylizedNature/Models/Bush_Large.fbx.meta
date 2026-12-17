@@ -3,7 +3,12 @@ guid: 859c4f766960dbf4bb2724e86ec89d0c
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Bush_Leaves
+    second: {fileID: 2100000, guid: cf6c837eafd17794fadfb63d032fd47a, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
