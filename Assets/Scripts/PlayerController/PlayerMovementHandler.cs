@@ -20,6 +20,13 @@ public class PlayerMovementHandler
     {
         if (owner.moveAction == null) return;
 
+        // Seated: no walk / sprint / jump. Jump is consumed by PlayerSitHandler to stand.
+        if (owner.SitHandler != null && owner.SitHandler.IsSitting)
+        {
+            moveDirection = Vector3.zero;
+            return;
+        }
+
         Vector2 moveVector = owner.moveAction.action.ReadValue<Vector2>();
         bool isRunning = owner.sprintAction != null && owner.sprintAction.action.IsPressed();
         float currentSpeed = isRunning ? owner.runningSpeed : owner.walkSpeed;
@@ -33,7 +40,10 @@ public class PlayerMovementHandler
         if (owner.characterController.isGrounded)
         {
             verticalVelocity = -0.5f;
-            if (owner.jumpAction != null && owner.jumpAction.action.IsPressed())
+            bool jumpAllowed = owner.SitHandler == null || owner.SitHandler.CanJumpFromInput();
+            if (jumpAllowed &&
+                owner.jumpAction != null &&
+                owner.jumpAction.action.IsPressed())
             {
                 verticalVelocity = owner.jumpForce;
             }
@@ -52,6 +62,10 @@ public class PlayerMovementHandler
     public void LateUpdate()
     {
         if (!owner.enableHeadBob || owner.mainCamera == null) return;
+
+        // Seated camera height is owned by PlayerSitHandler — do not reset bob to standing Y.
+        if (owner.SitHandler != null && owner.SitHandler.IsSitting)
+            return;
 
         if (!owner.characterController.isGrounded)
         {
