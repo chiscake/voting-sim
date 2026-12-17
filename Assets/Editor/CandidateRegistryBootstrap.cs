@@ -83,6 +83,22 @@ public static class CandidateRegistryBootstrap
             DisplayName = "Игорь Новиков",
             Biography = "Студент-активист; молодёжные советы при управах.",
             PortraitFile = "Candidate_06_Portrait.png"
+        },
+        new StubDef
+        {
+            FileName = "Candidate_07",
+            Id = "cand_07",
+            DisplayName = "Мария Соколова",
+            Biography = "Журналистка; программа — открытые отчёты участков.",
+            PortraitFile = "Candidate_07_Portrait.png"
+        },
+        new StubDef
+        {
+            FileName = "Candidate_08",
+            Id = "cand_08",
+            DisplayName = "Никита Белов",
+            Biography = "Архитектор; благоустройство дворов у школ.",
+            PortraitFile = "Candidate_08_Portrait.png"
         }
     };
 
@@ -120,12 +136,14 @@ public static class CandidateRegistryBootstrap
         CreateStandPrefab();
         CreateElectionSessionPrefab(catalog);
         WirePhoneCanvas(cardPrefab, introCard);
-        WirePlayerElectionSession(catalog);
+        // Do not open Player.prefab contents here: EditPrefabContentsScope / SaveAsPrefabAsset
+        // strips nested PhoneScreenPresenter overrides and blanks the phone RT.
+        // Player already has ElectionSession + defaultCatalog; Character Creation also assigns catalog.
         WireCharacterCreation(catalog);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        return "OK: Candidate registry bootstrapped (6 colored-circle portraits, catalog X=3, phone feed + stand stubs).";
+        return "OK: Candidate registry bootstrapped (8 colored-circle portraits, catalog X=5, phone feed + stand stubs).";
     }
 
     static void EnsureFolders()
@@ -183,7 +201,7 @@ public static class CandidateRegistryBootstrap
             AssetDatabase.CreateAsset(catalog, CatalogPath);
         }
 
-        catalog.EditorSetStub(candidates, 3);
+        catalog.EditorSetStub(candidates, 5);
         EditorUtility.SetDirty(catalog);
         return catalog;
     }

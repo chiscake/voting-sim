@@ -19,4 +19,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 14512f14e4c1de1e9b7e439272c1720d, type: 2}
   - {fileID: 11400000, guid: 0932033f86817aaa9a535c97763a5da8, type: 2}
   - {fileID: 11400000, guid: 2f10102d96c070fa780fdab6ea121db7, type: 2}
-  candidatesPerGame: 3
+  - {fileID: 11400000, guid: 768c09ecd461e98e6b84d94c113b32c1, type: 2}
+  - {fileID: 11400000, guid: b424048297db52adaaa7e802ea0f8570, type: 2}
+  candidatesPerGame: 5

@@ -5,7 +5,7 @@ using UnityEngine;
 public class CandidateCatalog : ScriptableObject
 {
     [SerializeField] private CandidateData[] candidates;
-    [SerializeField] private int candidatesPerGame = 3;
+    [SerializeField] private int candidatesPerGame = 5;
 
     public IReadOnlyList<CandidateData> Candidates => candidates;
     public int CandidatesPerGame => candidatesPerGame;
