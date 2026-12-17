@@ -1,10 +1,8 @@
-"""Build Тульский пряник (round glazed) + wrapped variant for voting-sim.
+"""Build classic rectangular Тульский пряник + cellophane wrap for voting-sim.
 
-Real-world scale (meters):
-  Unwrapped: diameter 0.09 m, height 0.020 m
-    — round glazed gingerbread snack size (photo-matched);
-      classic rectangular Tula is 0.14×0.07×0.018 m (ГОСТ/товарный словарь).
-  Wrapped: outer ~0.098 m × 0.028 m (loose cellophane + label).
+Real-world scale (meters) — товарный словарь / classic Tula:
+  Unwrapped: 0.140 × 0.070 × 0.018
+  Wrapped:   ~0.148 × 0.078 × 0.024  (flat pouch, not a tub)
 
 Run: blender -b -P Art/Source/Shared/Models/build_pryanik.py
 """
@@ -13,8 +11,6 @@ from __future__ import annotations
 
 import math
 import os
-import struct
-import zlib
 
 import bpy
 from mathutils import Vector
@@ -32,13 +28,12 @@ FONT = "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Bold.ttf"
 if not os.path.isfile(FONT):
     FONT = "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Regular.ttf"
 
-# Physical sizes (meters)
-DIAMETER = 0.09
-HEIGHT = 0.020
-WRAP_DIAM = 0.098
-WRAP_HEIGHT = 0.028
-
-# Atlas: small hero prop — 512² ≈ 5700 px/m over diameter (clamp atlas)
+# Classic rectangular Tula (meters) — soft bakery slab, not a sharp brick.
+SIZE_X = 0.140
+SIZE_Y = 0.070
+HEIGHT = 0.016
+WRAP_PAD = 0.0025  # tight flow-wrap overhang
+WRAP_H = HEIGHT + 0.004
 ATLAS = 512
 
 
@@ -52,38 +47,15 @@ def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def write_png_rgba(path: str, width: int, height: int, rgba: bytes):
-    """Minimal PNG writer (RGBA8)."""
-    assert len(rgba) == width * height * 4
-
-    def chunk(tag: bytes, data: bytes) -> bytes:
-        return (
-            struct.pack(">I", len(data))
-            + tag
-            + data
-            + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-        )
-
-    raw = b"".join(
-        b"\x00" + rgba[y * width * 4 : (y + 1) * width * 4] for y in range(height)
-    )
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
-    with open(path, "wb") as f:
-        f.write(data)
-
-
 def make_label_texture(path: str, size: int = 1024):
-    """Render ornate label via Blender EEVEE text → PNG, then keep alpha."""
-    # Isolated temp scene objects
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
 
-    # White card background
+    # Landscape card matching bar aspect (~2:1)
     bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, 0, 0))
     card = bpy.context.active_object
     card.name = "LabelCard"
-    card.scale = (1.0, 0.62, 1.0)
+    card.scale = (1.0, 0.55, 1.0)
     bpy.ops.object.transform_apply(scale=True)
 
     mat_card = bpy.data.materials.new("LabelCardMat")
@@ -98,7 +70,6 @@ def make_label_texture(path: str, size: int = 1024):
     links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     card.data.materials.append(mat_card)
 
-    # Decorative border (thin torus-like frame via curve? use scaled plane ring via boolean — simpler: 4 thin cubes)
     def add_bar(name, loc, scale):
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
         b = bpy.context.active_object
@@ -117,40 +88,38 @@ def make_label_texture(path: str, size: int = 1024):
         b.data.materials.append(mat_gold)
         return b
 
-    add_bar("BorderT", (0, 0.28, 0.002), (0.92, 0.012, 0.004))
-    add_bar("BorderB", (0, -0.28, 0.002), (0.92, 0.012, 0.004))
-    add_bar("BorderL", (-0.46, 0, 0.002), (0.012, 0.56, 0.004))
-    add_bar("BorderR", (0.46, 0, 0.002), (0.012, 0.56, 0.004))
-
-    # Corner ornaments (small diamonds)
-    for i, loc in enumerate([(-0.40, 0.22, 0.003), (0.40, 0.22, 0.003), (-0.40, -0.22, 0.003), (0.40, -0.22, 0.003)]):
-        bpy.ops.mesh.primitive_cube_add(size=0.05, location=loc)
+    add_bar("BorderT", (0, 0.24, 0.002), (0.92, 0.010, 0.004))
+    add_bar("BorderB", (0, -0.24, 0.002), (0.92, 0.010, 0.004))
+    add_bar("BorderL", (-0.46, 0, 0.002), (0.010, 0.48, 0.004))
+    add_bar("BorderR", (0.46, 0, 0.002), (0.010, 0.48, 0.004))
+    for i, loc in enumerate(
+        [(-0.40, 0.18, 0.003), (0.40, 0.18, 0.003), (-0.40, -0.18, 0.003), (0.40, -0.18, 0.003)]
+    ):
+        bpy.ops.mesh.primitive_cube_add(size=0.045, location=loc)
         d = bpy.context.active_object
         d.name = f"Ornament{i}"
         d.rotation_euler = (0, 0, math.radians(45))
         bpy.ops.object.transform_apply(rotation=True)
         d.data.materials.append(bpy.data.materials["LabelGold"])
 
-    # Text
-    bpy.ops.object.text_add(location=(0, 0.06, 0.004))
+    bpy.ops.object.text_add(location=(0, 0.05, 0.004))
     title = bpy.context.active_object
     title.name = "Title"
     title.data.body = "Тульский"
     title.data.align_x = "CENTER"
     title.data.align_y = "CENTER"
-    title.data.size = 0.18
+    title.data.size = 0.16
     title.data.extrude = 0.001
     if os.path.isfile(FONT):
-        font = bpy.data.fonts.load(FONT)
-        title.data.font = font
+        title.data.font = bpy.data.fonts.load(FONT)
 
-    bpy.ops.object.text_add(location=(0, -0.10, 0.004))
+    bpy.ops.object.text_add(location=(0, -0.09, 0.004))
     sub = bpy.context.active_object
     sub.name = "Subtitle"
     sub.data.body = "пряник"
     sub.data.align_x = "CENTER"
     sub.data.align_y = "CENTER"
-    sub.data.size = 0.16
+    sub.data.size = 0.14
     sub.data.extrude = 0.001
     if os.path.isfile(FONT):
         sub.data.font = title.data.font
@@ -164,23 +133,20 @@ def make_label_texture(path: str, size: int = 1024):
     pi.inputs["Base Color"].default_value = (0.35, 0.05, 0.05, 1.0)
     pi.inputs["Roughness"].default_value = 0.55
     mat_ink.node_tree.links.new(pi.outputs["BSDF"], oi.inputs["Surface"])
-    for t in (title, sub):
-        bpy.context.view_layer.objects.active = t
+    for _ in (title, sub):
+        bpy.context.view_layer.objects.active = _
         bpy.ops.object.convert(target="MESH")
         t = bpy.context.active_object
         t.data.materials.append(mat_ink)
 
-    # Camera orthographic looking down -Z? Plane is XY, camera above +Z
     cam_data = bpy.data.cameras.new("LabelCam")
     cam_data.type = "ORTHO"
     cam_data.ortho_scale = 1.05
     cam = bpy.data.objects.new("LabelCam", cam_data)
     bpy.context.scene.collection.objects.link(cam)
     cam.location = (0, 0, 2)
-    cam.rotation_euler = (0, 0, 0)
     bpy.context.scene.camera = cam
 
-    # Light
     light_data = bpy.data.lights.new("LabelLight", type="AREA")
     light_data.energy = 40
     light_data.size = 3
@@ -191,16 +157,16 @@ def make_label_texture(path: str, size: int = 1024):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.render.resolution_x = size
-    scene.render.resolution_y = int(size * 0.62)
+    scene.render.resolution_y = int(size * 0.55)
     scene.render.filepath = path
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
-    scene.render.film_transparent = False
     bpy.ops.render.render(write_still=True)
-    print(f"OK label texture {path}")
+    print(f"OK label {path}")
 
 
 def make_glaze_assembly(name: str = "PryanikGlaze") -> bpy.types.Material:
+    """Soft sugar glaze — readable, low-frequency, no mold/petri blotches."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -209,90 +175,35 @@ def make_glaze_assembly(name: str = "PryanikGlaze") -> bpy.types.Material:
     nodes.clear()
 
     out = nodes.new("ShaderNodeOutputMaterial")
-    out.location = (800, 0)
+    out.location = (700, 0)
     bsdf = nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.location = (500, 0)
-    bsdf.inputs["Roughness"].default_value = 0.55
+    bsdf.location = (450, 0)
     bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.48
 
-    # Object coords → mottled glaze mask
     texcoord = nodes.new("ShaderNodeTexCoord")
-    texcoord.location = (-800, 0)
     mapping = nodes.new("ShaderNodeMapping")
-    mapping.location = (-600, 0)
-    mapping.inputs["Scale"].default_value = (4.5, 4.5, 4.5)
+    mapping.inputs["Scale"].default_value = (2.2, 4.0, 2.2)
 
-    noise1 = nodes.new("ShaderNodeTexNoise")
-    noise1.location = (-400, 100)
-    noise1.inputs["Scale"].default_value = 6.0
-    noise1.inputs["Detail"].default_value = 12.0
-    noise1.inputs["Roughness"].default_value = 0.65
-
-    noise2 = nodes.new("ShaderNodeTexNoise")
-    noise2.location = (-400, -120)
-    noise2.inputs["Scale"].default_value = 18.0
-    noise2.inputs["Detail"].default_value = 8.0
-    noise2.inputs["Roughness"].default_value = 0.55
-
+    # One soft noise only — keep glaze simple
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 3.2
+    noise.inputs["Detail"].default_value = 2.0
+    noise.inputs["Roughness"].default_value = 0.35
     links.new(texcoord.outputs["Object"], mapping.inputs["Vector"])
-    links.new(mapping.outputs["Vector"], noise1.inputs["Vector"])
-    links.new(mapping.outputs["Vector"], noise2.inputs["Vector"])
-
-    # Combine noises for patchy crystalline glaze
-    mix_mask = nodes.new("ShaderNodeMix")
-    mix_mask.data_type = "FLOAT"
-    mix_mask.location = (-150, 0)
-    mix_mask.inputs["Factor"].default_value = 0.45
-    links.new(noise1.outputs["Fac"], mix_mask.inputs["A"])
-    links.new(noise2.outputs["Fac"], mix_mask.inputs["B"])
+    links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
 
     ramp = nodes.new("ShaderNodeValToRGB")
-    ramp.location = (50, 0)
-    # Patchy white over dark brown — crystalline look
-    ramp.color_ramp.elements[0].position = 0.28
-    ramp.color_ramp.elements[0].color = (0.10, 0.04, 0.02, 1.0)  # dark dough
-    ramp.color_ramp.elements[1].position = 0.62
-    ramp.color_ramp.elements[1].color = (0.93, 0.91, 0.87, 1.0)  # glaze
-    mid = ramp.color_ramp.elements.new(0.48)
-    mid.color = (0.38, 0.18, 0.09, 1.0)
-    links.new(mix_mask.outputs["Result"], ramp.inputs["Fac"])
-
-    # Slight roughness variation: glaze shinier
-    ramp_r = nodes.new("ShaderNodeValToRGB")
-    ramp_r.location = (50, -250)
-    ramp_r.color_ramp.elements[0].position = 0.3
-    ramp_r.color_ramp.elements[0].color = (0.72, 0.72, 0.72, 1.0)  # dough matte
-    ramp_r.color_ramp.elements[1].position = 0.65
-    ramp_r.color_ramp.elements[1].color = (0.35, 0.35, 0.35, 1.0)  # glaze less rough
-    links.new(mix_mask.outputs["Result"], ramp_r.inputs["Fac"])
-
-    bump = nodes.new("ShaderNodeBump")
-    bump.location = (280, -120)
-    bump.inputs["Strength"].default_value = 0.15
-    links.new(noise2.outputs["Fac"], bump.inputs["Height"])
+    # Mostly cream glaze; dough peeks only in soft valleys
+    ramp.color_ramp.elements[0].position = 0.22
+    ramp.color_ramp.elements[0].color = (0.28, 0.14, 0.07, 1.0)
+    ramp.color_ramp.elements[1].position = 0.55
+    ramp.color_ramp.elements[1].color = (0.95, 0.93, 0.88, 1.0)
+    mid = ramp.color_ramp.elements.new(0.38)
+    mid.color = (0.82, 0.74, 0.62, 1.0)
+    links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
 
     links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
-    links.new(ramp_r.outputs["Color"], bsdf.inputs["Roughness"])
-    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    return mat
-
-
-def make_image_export_material(name: str, image: bpy.types.Image, roughness: float = 0.5) -> bpy.types.Material:
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    nt = mat.node_tree
-    nodes = nt.nodes
-    links = nt.links
-    nodes.clear()
-    out = nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
-    tex = nodes.new("ShaderNodeTexImage")
-    tex.image = image
-    tex.location = (-300, 0)
-    bsdf.inputs["Roughness"].default_value = roughness
-    bsdf.inputs["Metallic"].default_value = 0.0
-    links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
@@ -308,18 +219,17 @@ def make_cellophane_material() -> bpy.types.Material:
     nodes.clear()
     out = nodes.new("ShaderNodeOutputMaterial")
     bsdf = nodes.new("ShaderNodeBsdfPrincipled")
-    # Slight warm tint, mostly transparent
-    bsdf.inputs["Base Color"].default_value = (0.95, 0.95, 0.9, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.15
+    bsdf.inputs["Base Color"].default_value = (0.97, 0.97, 0.94, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.12
     bsdf.inputs["Metallic"].default_value = 0.0
     if "Alpha" in bsdf.inputs:
-        bsdf.inputs["Alpha"].default_value = 0.22
+        bsdf.inputs["Alpha"].default_value = 0.18
     if "Transmission Weight" in bsdf.inputs:
-        bsdf.inputs["Transmission Weight"].default_value = 0.85
+        bsdf.inputs["Transmission Weight"].default_value = 0.9
     elif "Transmission" in bsdf.inputs:
-        bsdf.inputs["Transmission"].default_value = 0.85
+        bsdf.inputs["Transmission"].default_value = 0.9
     if "IOR" in bsdf.inputs:
-        bsdf.inputs["IOR"].default_value = 1.45
+        bsdf.inputs["IOR"].default_value = 1.48
     links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
@@ -341,109 +251,133 @@ def make_label_material(image: bpy.types.Image) -> bpy.types.Material:
     return mat
 
 
-def build_cookie_mesh(name: str, diameter: float, height: float) -> bpy.types.Object:
-    """Rounded thick disk with slight dome — organic irregular rim."""
-    bpy.ops.mesh.primitive_cylinder_add(
-        vertices=48,
-        radius=diameter * 0.5,
-        depth=height * 0.85,
-        end_fill_type="NGON",
-        location=(0, 0, height * 0.42),
-    )
+def _bottom_on_z0(obj: bpy.types.Object):
+    zs = [v.co.z for v in obj.data.vertices]
+    zmin = min(zs)
+    for v in obj.data.vertices:
+        v.co.z -= zmin
+
+
+def build_cookie_mesh(name: str) -> bpy.types.Object:
+    """Soft rectangular gingerbread — rounded bakery silhouette, not a brick."""
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
     obj = bpy.context.active_object
     obj.name = name
+    obj.scale = (SIZE_X, SIZE_Y, HEIGHT)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-    # Slight dome: displace top verts
-    mesh = obj.data
-    z_top = max(v.co.z for v in mesh.vertices)
-    for v in mesh.vertices:
-        if abs(v.co.z - z_top) < 1e-4:
-            r = math.sqrt(v.co.x * v.co.x + v.co.y * v.co.y)
-            dome = (1.0 - (r / (diameter * 0.5)) ** 2) * height * 0.18
-            v.co.z += dome
-            # Mild irregular rim
-            ang = math.atan2(v.co.y, v.co.x)
-            jitter = 0.0025 * math.sin(ang * 5.0) + 0.0015 * math.cos(ang * 3.0)
-            scale = 1.0 + jitter / max(r, 1e-6) * (diameter * 0.5)
-            if r > 1e-6:
-                v.co.x *= scale
-                v.co.y *= scale
+    # Extra loops so corner round-over reads as dough, not a box.
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.subdivide(number_cuts=2)
+    bpy.ops.object.mode_set(mode="OBJECT")
 
-    # Bevel soft edges
-    bpy.ops.object.shade_smooth()
+    # Generous bevel → soft corners / edges like a pressed pryanik.
     bevel = obj.modifiers.new("Bevel", "BEVEL")
-    bevel.width = 0.0018
+    bevel.width = 0.0055
     bevel.segments = 3
     bevel.limit_method = "ANGLE"
-    bevel.angle_limit = math.radians(40)
+    bevel.angle_limit = math.radians(30)
     bpy.ops.object.modifier_apply(modifier=bevel.name)
 
-    # UV smart project
+    mesh = obj.data
+    # Gentle pillow crown + tiny outline wobble (baked, not CNC).
+    for v in mesh.vertices:
+        nx = v.co.x / (SIZE_X * 0.5) if SIZE_X else 0.0
+        ny = v.co.y / (SIZE_Y * 0.5) if SIZE_Y else 0.0
+        # Soften plan toward a rounded rectangle (pull corners in slightly).
+        corner = min(1.0, abs(nx) * abs(ny))
+        v.co.x *= 1.0 - 0.03 * corner
+        v.co.y *= 1.0 - 0.03 * corner
+        # Low-frequency outline wobble
+        ang = math.atan2(v.co.y, v.co.x)
+        wobble = 1.0 + 0.008 * math.sin(ang * 2.0) + 0.005 * math.cos(ang * 3.0)
+        v.co.x *= wobble
+        v.co.y *= wobble
+        # Pillow top (only upper half)
+        if v.co.z > 0:
+            dome = (1.0 - min(1.0, nx * nx * 0.55 + ny * ny * 0.85)) * HEIGHT * 0.14
+            v.co.z += dome
+
+    bpy.ops.object.shade_smooth()
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    # Cube project keeps a clear top island for glaze (smart_project shreds beveled slabs).
+    bpy.ops.uv.cube_project(cube_size=0.12, correct_aspect=True, clip_to_bounds=False, scale_to_bounds=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    _bottom_on_z0(obj)
+    return obj
+
+
+def build_wrapper_pouch(name: str) -> bpy.types.Object:
+    """Flat flow-wrap style cellophane pouch (thin sleeve, sealed short ends — not a tub)."""
+    wx = SIZE_X + WRAP_PAD * 2
+    wy = SIZE_Y + WRAP_PAD * 2
+    wh = WRAP_H
+
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = (wx, wy, wh)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+    # Subdivide so end-taper only hits the short-end ring (a raw cube has all verts at |x|=edge).
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.subdivide(number_cuts=6)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    edge = wx * 0.5
+    for v in obj.data.vertices:
+        ax = abs(v.co.x)
+        # Only the outer ~12% of length
+        t = max(0.0, (ax - edge * 0.88) / max(1e-6, edge * 0.12))
+        if t <= 0:
+            continue
+        v.co.y *= 1.0 - 0.55 * t
+        v.co.z *= 1.0 - 0.65 * t
+        # Pull sealed ends slightly outward
+        v.co.x *= 1.0 + 0.03 * t
+
+    solid = obj.modifiers.new("Solidify", "SOLIDIFY")
+    solid.thickness = 0.0003
+    solid.offset = 1.0
+    bpy.ops.object.modifier_apply(modifier=solid.name)
+
+    bevel = obj.modifiers.new("Bevel", "BEVEL")
+    bevel.width = 0.0005
+    bevel.segments = 2
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
+
+    bpy.ops.object.shade_smooth()
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.02)
     bpy.ops.object.mode_set(mode="OBJECT")
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    # Keep bottom on Z=0
-    zs = [v.co.z for v in obj.data.vertices]
-    zmin = min(zs)
-    for v in obj.data.vertices:
-        v.co.z -= zmin
+    _bottom_on_z0(obj)
     return obj
 
 
-def build_wrapper_shell(name: str) -> bpy.types.Object:
-    """Loose cellophane envelope — slightly irregular capsule around cookie."""
-    bpy.ops.mesh.primitive_cylinder_add(
-        vertices=32,
-        radius=WRAP_DIAM * 0.5,
-        depth=WRAP_HEIGHT,
-        end_fill_type="NGON",
-        location=(0, 0, WRAP_HEIGHT * 0.5),
-    )
-    obj = bpy.context.active_object
-    obj.name = name
-    # Soften + slight squash for bag look
-    for v in obj.data.vertices:
-        # Pinch mid slightly? leave mostly cylindrical with rounded ends via subdiv
-        pass
-    bpy.ops.object.shade_smooth()
-    solid = obj.modifiers.new("Solidify", "SOLIDIFY")
-    solid.thickness = 0.0004
-    solid.offset = 1.0
-    bpy.ops.object.modifier_apply(modifier=solid.name)
-
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.cylinder_project(direction="VIEW_ON_EQUATOR", align="POLAR_ZX")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    zs = [v.co.z for v in obj.data.vertices]
-    zmin = min(zs)
-    for v in obj.data.vertices:
-        v.co.z -= zmin
-    return obj
-
-
-def build_label_plane() -> bpy.types.Object:
-    """Small decorative label on top of wrapper."""
-    aspect = 0.62
-    w = 0.055
-    h = w * aspect
-    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, 0, WRAP_HEIGHT + 0.0005))
+def build_label_plane(wrapper: bpy.types.Object) -> bpy.types.Object:
+    """Printed paper face on top of the flow-wrap (product branding)."""
+    # Cover most of the top — reads as printed packaging, not a floating sticker.
+    w = SIZE_X * 0.88
+    h = SIZE_Y * 0.78
+    wz = max(v.co.z for v in wrapper.data.vertices)
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, wz + 0.00025))
     obj = bpy.context.active_object
     obj.name = "PryanikLabel"
-    obj.scale = (w, h, 1.0)
-    bpy.ops.object.transform_apply(scale=True)
-    # UV fill 0-1
+    # Very thin paper sheet
+    obj.scale = (w, h, 0.0004)
+    bpy.ops.object.transform_apply(location=True, scale=True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.reset()
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.01)
     bpy.ops.object.mode_set(mode="OBJECT")
     return obj
 
 
-def bake_object(obj: bpy.types.Object, mat: bpy.types.Material, image_name: str, path: str, bake_type: str = "DIFFUSE"):
+def bake_object(obj, mat, image_name, path, bake_type="DIFFUSE"):
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
@@ -454,7 +388,6 @@ def bake_object(obj: bpy.types.Object, mat: bpy.types.Material, image_name: str,
 
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
-    # Remove old receivers
     for n in list(nodes):
         if n.name.startswith("BakeReceiver"):
             nodes.remove(n)
@@ -486,15 +419,14 @@ def bake_object(obj: bpy.types.Object, mat: bpy.types.Material, image_name: str,
     img.filepath_raw = path
     img.file_format = "PNG"
     img.save()
-    # Spot-check
     pixels = list(img.pixels)
-    mn = min(pixels[0::4]) if pixels else 0
-    mx = max(pixels[0::4]) if pixels else 0
-    print(f"OK bake {bake_type} {path} minR={mn:.3f} maxR={mx:.3f}")
+    print(
+        f"OK bake {bake_type} {path} minR={min(pixels[0::4]):.3f} maxR={max(pixels[0::4]):.3f}"
+    )
     return img
 
 
-def export_fbx(object_names: list[str], rel_path: str):
+def export_fbx(object_names, rel_path):
     bpy.ops.object.select_all(action="DESELECT")
     for name in object_names:
         obj = bpy.data.objects.get(name)
@@ -517,33 +449,24 @@ def export_fbx(object_names: list[str], rel_path: str):
         use_mesh_modifiers=True,
         mesh_smooth_type="FACE",
     )
-    print(f"OK FBX {out} {[n for n in object_names]}")
+    print(f"OK FBX {out} {object_names}")
 
 
 def main():
     ensure_dirs()
     clear_scene()
-
-    # --- Label texture (own mini scene) ---
     make_label_texture(LABEL_PNG, size=1024)
     clear_scene()
 
-    # --- Cookie ---
     glaze_asm = make_glaze_assembly("PryanikGlaze")
-    cookie = build_cookie_mesh("Pryanik", DIAMETER, HEIGHT)
+    cookie = build_cookie_mesh("Pryanik")
     cookie.data.materials.append(glaze_asm)
 
-    # Bake albedo
-    albedo = bake_object(cookie, glaze_asm, "BakePryanikAlbedo", GLAZE_PNG, "DIFFUSE")
-    # Bake normal from assembly
-    bake_object(cookie, glaze_asm, "BakePryanikNormal", GLAZE_N_PNG, "NORMAL")
+    bake_object(cookie, glaze_asm, "BakePryanikAlbedo", GLAZE_PNG, "DIFFUSE")
+    # No normal bake — keep the cookie readable and undetailed.
 
-    # Replace with Image→Principled export materials named M_*
-    # Reload images from disk for clean Source=FILE
     albedo_img = bpy.data.images.load(GLAZE_PNG)
     albedo_img.name = "T_PryanikGlaze"
-    normal_img = bpy.data.images.load(GLAZE_N_PNG)
-    normal_img.name = "T_PryanikGlaze_N"
 
     mat_glaze = bpy.data.materials.new("M_PryanikGlaze")
     mat_glaze.use_nodes = True
@@ -555,49 +478,43 @@ def main():
     bsdf = nodes.new("ShaderNodeBsdfPrincipled")
     tex = nodes.new("ShaderNodeTexImage")
     tex.image = albedo_img
-    ntex = nodes.new("ShaderNodeTexImage")
-    ntex.image = normal_img
-    ntex.image.colorspace_settings.name = "Non-Color"
-    nmap = nodes.new("ShaderNodeNormalMap")
-    bsdf.inputs["Roughness"].default_value = 0.5
+    bsdf.inputs["Roughness"].default_value = 0.48
     links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    links.new(ntex.outputs["Color"], nmap.inputs["Color"])
-    links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
     links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     cookie.data.materials[0] = mat_glaze
 
-    # Duplicate cookie for wrapped variant (slightly smaller inside wrap)
     wrapped_cookie = cookie.copy()
     wrapped_cookie.data = cookie.data.copy()
     wrapped_cookie.name = "PryanikInWrap"
     bpy.context.scene.collection.objects.link(wrapped_cookie)
-    wrapped_cookie.scale = (0.92, 0.92, 0.85)
+    wrapped_cookie.scale = (0.96, 0.96, 0.92)
     bpy.ops.object.select_all(action="DESELECT")
     wrapped_cookie.select_set(True)
     bpy.context.view_layer.objects.active = wrapped_cookie
     bpy.ops.object.transform_apply(scale=True)
-    # Raise slightly off bag bottom
     for v in wrapped_cookie.data.vertices:
-        v.co.z += 0.003
+        v.co.z += 0.0025
 
     cellophane = make_cellophane_material()
-    wrapper = build_wrapper_shell("PryanikWrapper")
+    wrapper = build_wrapper_pouch("PryanikWrapper")
     wrapper.data.materials.append(cellophane)
 
     label_img = bpy.data.images.load(LABEL_PNG)
     label_img.name = "T_PryanikLabel"
     label_mat = make_label_material(label_img)
-    label = build_label_plane()
+    label = build_label_plane(wrapper)
     label.data.materials.append(label_mat)
 
-    # Save blend with both variants
-    # Collections
     col_u = bpy.data.collections.new("Unwrapped")
     col_w = bpy.data.collections.new("Wrapped")
     bpy.context.scene.collection.children.link(col_u)
     bpy.context.scene.collection.children.link(col_w)
-    for o, col in ((cookie, col_u), (wrapped_cookie, col_w), (wrapper, col_w), (label, col_w)):
-        # unlink from scene collection then link
+    for o, col in (
+        (cookie, col_u),
+        (wrapped_cookie, col_w),
+        (wrapper, col_w),
+        (label, col_w),
+    ):
         for c in list(o.users_collection):
             c.objects.unlink(o)
         col.objects.link(o)
@@ -605,8 +522,6 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
     print(f"OK blend {BLEND_OUT}")
 
-    # Export FBXs (selection-based)
-    # Unwrapped
     for o in bpy.data.objects:
         o.hide_set(False)
         o.hide_render = False
@@ -615,9 +530,10 @@ def main():
         ["PryanikInWrap", "PryanikWrapper", "PryanikLabel"],
         "Assets/Art/Shared/Models/PryanikWrapped.fbx",
     )
-    print("DONE sizes: unwrapped diam={:.3f}m h={:.3f}m; wrapped {:.3f}×{:.3f}m".format(
-        DIAMETER, HEIGHT, WRAP_DIAM, WRAP_HEIGHT
-    ))
+    print(
+        f"DONE sizes: unwrapped {SIZE_X}×{SIZE_Y}×{HEIGHT}; "
+        f"wrapped ~{SIZE_X + 2 * WRAP_PAD}×{SIZE_Y + 2 * WRAP_PAD}×{WRAP_H}"
+    )
 
 
 if __name__ == "__main__":

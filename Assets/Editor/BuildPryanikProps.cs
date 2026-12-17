@@ -20,11 +20,14 @@ public static class BuildPryanikProps
     private const string PollingScene = "Assets/Scenes/PollingStation.unity";
     private const string HomeScene = "Assets/Scenes/Home.unity";
 
-    // Real-world sizes used in Blender (meters).
-    private const float UnwrappedDiameter = 0.09f;
-    private const float UnwrappedHeight = 0.020f;
-    private const float WrappedDiameter = 0.098f;
-    private const float WrappedHeight = 0.028f;
+    // Classic rectangular Tula (meters) — 140×70×18 mm.
+    private const float UnwrappedSizeX = 0.140f;
+    private const float UnwrappedSizeZ = 0.070f;
+    private const float UnwrappedHeight = 0.016f;
+    // Tight flow-wrap pouch (not a tub).
+    private const float WrappedSizeX = 0.145f;
+    private const float WrappedSizeZ = 0.075f;
+    private const float WrappedHeight = 0.020f;
 
     // Desk tabletop (ChairAndSchoolDesk Unity Y ≈ Blender Z max ~0.76).
     private const float PrizeDeskTopY = 0.76f;
@@ -68,13 +71,13 @@ public static class BuildPryanikProps
             "Pryanik",
             ModelsDir + "/Pryanik.fbx",
             new Vector3(0f, UnwrappedHeight * 0.5f, 0f),
-            new Vector3(UnwrappedDiameter, UnwrappedHeight, UnwrappedDiameter),
+            new Vector3(UnwrappedSizeX, UnwrappedHeight, UnwrappedSizeZ),
             sb);
         string wrappedPrefab = CreateWrapper(
             "PryanikWrapped",
             ModelsDir + "/PryanikWrapped.fbx",
             new Vector3(0f, WrappedHeight * 0.5f, 0f),
-            new Vector3(WrappedDiameter, WrappedHeight, WrappedDiameter),
+            new Vector3(WrappedSizeX, WrappedHeight, WrappedSizeZ),
             sb);
 
         PlaceOnPollingStation(wrappedPrefab, sb);
@@ -83,8 +86,9 @@ public static class BuildPryanikProps
         AssetDatabase.SaveAssets();
         sb.AppendLine("OK unwrapped=" + unwrappedPrefab + " wrapped=" + wrappedPrefab);
         sb.AppendLine(string.Format(
-            "Sizes m: unwrapped diam={0:F3} h={1:F3}; wrapped diam={2:F3} h={3:F3}",
-            UnwrappedDiameter, UnwrappedHeight, WrappedDiameter, WrappedHeight));
+            "Sizes m: unwrapped {0:F3}×{1:F3}×{2:F3}; wrapped {3:F3}×{4:F3}×{5:F3}",
+            UnwrappedSizeX, UnwrappedSizeZ, UnwrappedHeight,
+            WrappedSizeX, WrappedSizeZ, WrappedHeight));
         return sb.ToString();
     }
 
@@ -102,7 +106,6 @@ public static class BuildPryanikProps
     private static void ConfigureTextures(StringBuilder sb)
     {
         ConfigureAlbedo(TexDir + "/T_PryanikGlaze.png", 512, TextureWrapMode.Clamp, sb);
-        ConfigureNormal(TexDir + "/T_PryanikGlaze_N.png", 512, sb);
         ConfigureAlbedo(TexDir + "/T_PryanikLabel.png", 1024, TextureWrapMode.Clamp, sb);
     }
 
@@ -153,9 +156,9 @@ public static class BuildPryanikProps
         // Glaze
         Material glaze = LoadOrCreateMat(MatDir + "/M_PryanikGlaze.mat", shader, sb);
         glaze.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/T_PryanikGlaze.png"));
-        glaze.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/T_PryanikGlaze_N.png"));
-        glaze.EnableKeyword("_NORMALMAP");
-        glaze.SetFloat("_Smoothness", 0.45f);
+        glaze.SetTexture("_BumpMap", null);
+        glaze.DisableKeyword("_NORMALMAP");
+        glaze.SetFloat("_Smoothness", 0.42f);
         glaze.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(glaze);
 
@@ -279,28 +282,31 @@ public static class BuildPryanikProps
         cluster.transform.localPosition = Vector3.zero;
 
         // Two desks under Prize: Desk at local (0,0,0), Desk (1) at (0,0,1.21), both yaw 90°.
-        // Scatter wrapped packs on each tabletop.
-        var layouts = new List<(Vector3 localPos, float yawDeg)>
+        // Prize sits at world X≈4 (east). Hall center is toward −X → deplete that edge.
+        // Bars aligned long-side along desk length (Prize local Z) → yaw 90°.
+        var layouts = new List<(Vector3 localPos, float yawDeg)>();
+        float[] colsX = { -0.14f, 0.00f, 0.14f }; // −X = hall-center side
+        float[] rowsZ0 = { -0.30f, -0.12f, 0.06f, 0.24f };
+        float desk1Z = 1.21f;
+        float[] rowsZ1 = { desk1Z - 0.30f, desk1Z - 0.12f, desk1Z + 0.06f, desk1Z + 0.24f };
+
+        // Occupancy: 1 = present. Hall column (−X) sparse; wall column (+X) full.
+        // Rows listed hall-end → back (same order as rowsZ*).
+        int[,] occ0 =
         {
-            // Desk 0 (local z≈0) — grid on tabletop
-            (new Vector3(-0.25f, PrizeDeskTopY, -0.15f), 12f),
-            (new Vector3(-0.12f, PrizeDeskTopY, -0.18f), -8f),
-            (new Vector3(0.02f, PrizeDeskTopY, -0.14f), 25f),
-            (new Vector3(0.15f, PrizeDeskTopY, -0.20f), -18f),
-            (new Vector3(-0.20f, PrizeDeskTopY, 0.05f), 5f),
-            (new Vector3(-0.05f, PrizeDeskTopY, 0.08f), -30f),
-            (new Vector3(0.10f, PrizeDeskTopY, 0.02f), 40f),
-            (new Vector3(0.22f, PrizeDeskTopY, 0.10f), -5f),
-            // Desk 1 at local z=1.21
-            (new Vector3(-0.22f, PrizeDeskTopY, 1.21f - 0.16f), 15f),
-            (new Vector3(-0.08f, PrizeDeskTopY, 1.21f - 0.12f), -22f),
-            (new Vector3(0.06f, PrizeDeskTopY, 1.21f - 0.18f), 8f),
-            (new Vector3(0.18f, PrizeDeskTopY, 1.21f - 0.08f), -12f),
-            (new Vector3(-0.15f, PrizeDeskTopY, 1.21f + 0.06f), 28f),
-            (new Vector3(0.00f, PrizeDeskTopY, 1.21f + 0.10f), -6f),
-            (new Vector3(0.14f, PrizeDeskTopY, 1.21f + 0.04f), 18f),
-            (new Vector3(0.24f, PrizeDeskTopY, 1.21f + 0.12f), -35f),
+            { 0, 0, 1, 1 }, // col −0.14 (taken from hall end)
+            { 0, 1, 1, 1 }, // col  0.00
+            { 1, 1, 1, 1 }, // col +0.14 (wall / far side)
         };
+        int[,] occ1 =
+        {
+            { 0, 0, 0, 1 },
+            { 0, 1, 1, 1 },
+            { 1, 1, 1, 1 },
+        };
+
+        AppendGrid(layouts, colsX, rowsZ0, occ0, baseYaw: 90f);
+        AppendGrid(layouts, colsX, rowsZ1, occ1, baseYaw: 90f);
 
         int i = 0;
         foreach (var (localPos, yaw) in layouts)
@@ -315,7 +321,28 @@ public static class BuildPryanikProps
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        sb.AppendLine("Placed " + i + " wrapped pryaniks under Prize");
+        sb.AppendLine("Placed " + i + " wrapped pryaniks in grid under Prize");
+    }
+
+    private static void AppendGrid(
+        List<(Vector3 localPos, float yawDeg)> layouts,
+        float[] colsX,
+        float[] rowsZ,
+        int[,] occupancy,
+        float baseYaw)
+    {
+        // occupancy[col, row]
+        for (int c = 0; c < colsX.Length; c++)
+        {
+            for (int r = 0; r < rowsZ.Length; r++)
+            {
+                if (occupancy[c, r] == 0)
+                    continue;
+                // Tiny yaw jitter so the grid doesn't look laser-perfect.
+                float yaw = baseYaw + ((c * 3 + r) % 3 - 1) * 1.5f;
+                layouts.Add((new Vector3(colsX[c], PrizeDeskTopY, rowsZ[r]), yaw));
+            }
+        }
     }
 
     private static void PlaceOnHome(string unwrappedPrefabPath, StringBuilder sb)
@@ -342,13 +369,13 @@ public static class BuildPryanikProps
         // World-space on table surface (CoffeeTable root is room-aligned at origin).
         cluster.transform.position = Vector3.zero;
 
+        // Two rectangular bars on the coffee table, neatly offset.
         Vector3[] positions =
         {
-            new Vector3(CoffeeTableSurfaceX - 0.08f, CoffeeTableTopY, -0.18f),
-            new Vector3(CoffeeTableSurfaceX + 0.06f, CoffeeTableTopY, 0.05f),
-            new Vector3(CoffeeTableSurfaceX - 0.02f, CoffeeTableTopY, 0.22f),
+            new Vector3(CoffeeTableSurfaceX - 0.02f, CoffeeTableTopY, -0.12f),
+            new Vector3(CoffeeTableSurfaceX + 0.01f, CoffeeTableTopY, 0.10f),
         };
-        float[] yaws = { 20f, -15f, 55f };
+        float[] yaws = { 8f, -6f };
 
         for (int i = 0; i < positions.Length; i++)
         {
