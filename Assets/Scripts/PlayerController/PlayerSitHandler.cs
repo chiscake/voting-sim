@@ -29,11 +29,10 @@ public class PlayerSitHandler
     private const float TvLookDotThreshold = 0.57f;
     private const float TvRayLength = 14f;
     /// <summary>
-    /// Seated eye height as Main Camera local Y. Standing prefab camera is ~1.55;
-    /// sit drops ~0.35–0.4 so the view is clearly seated without table-height eyes.
-    /// Keep in sync with <c>WireSitSeats</c> cameraLocalY.
+    /// Fallback seated Main Camera local Y when a seat does not specify one.
+    /// Standing prefab camera is ~1.55; per-seat values live on <see cref="SitInteractable"/>.
     /// </summary>
-    private const float SeatedCameraLocalY = 1.18f;
+    private const float DefaultSeatedCameraLocalY = 1.18f;
 
     // Last TV-look evaluation (for Scene/Game gizmos).
     private bool debugHasTvLook;
@@ -282,7 +281,7 @@ public class PlayerSitHandler
         }
 
         Vector3 local = owner.mainCamera.transform.localPosition;
-        local.y = SeatedCameraLocalY;
+        local.y = currentSeat != null ? currentSeat.SeatedCameraLocalY : DefaultSeatedCameraLocalY;
         owner.mainCamera.transform.localPosition = local;
     }
 

@@ -20,6 +20,9 @@ public class SitInteractable : MonoBehaviour, IInteractable
     [Tooltip("World offset from sitAnchor used when standing (so the player clears the furniture).")]
     [SerializeField] private Vector3 standLocalOffset = new Vector3(0f, 0f, 0.65f);
 
+    [Tooltip("Main Camera local Y while seated on this seat. Standing prefab cam ≈ 1.55. Sofa ≈ 1.18; chairs sit lower.")]
+    [SerializeField] private float seatedCameraLocalY = 1.18f;
+
     [Header("Sofa TV zoom")]
     [Tooltip("When true and the player is seated here, looking at a TV applies camera FOV zoom.")]
     [SerializeField] private bool enableSofaTvZoom;
@@ -30,6 +33,7 @@ public class SitInteractable : MonoBehaviour, IInteractable
     public bool EnableSofaTvZoom => enableSofaTvZoom;
     public Transform TvTarget => tvTarget;
     public Transform SitAnchor => sitAnchor != null ? sitAnchor : transform;
+    public float SeatedCameraLocalY => seatedCameraLocalY;
 
     public string GetInteractPrompt()
     {
