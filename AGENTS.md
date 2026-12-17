@@ -1,5 +1,10 @@
 # AGENTS.md
 
+## Language
+
+- **Think in English** for all reasoning, planning, tool use, and internal notes — even when the user writes in Russian or another language.
+- **Reply in the user's language** (match the language of their latest message). Code, commits on feature branches, and this file stay English unless project rules say otherwise.
+
 ## Rules for this file
 
 - This file is for AI coding agents only. Keep all content in English.

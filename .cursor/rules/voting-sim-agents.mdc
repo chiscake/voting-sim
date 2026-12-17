@@ -9,6 +9,7 @@ Read `AGENTS.md` at the repo root for layout, roadmap stage, and cleanup policy.
 
 ## Language & docs
 
+- Think in English (reasoning, planning, tools); reply in the user's language. See `AGENTS.md` → Language.
 - Code, comments, commits, agent docs: English.
 - Do not rewrite `docs/ROADMAP.md` unless the user asks (it is Russian, human-facing).
 
