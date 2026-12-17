@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Builds the greybox TV-news studio outside the Home playable area and wires
-/// studio camera → RenderTexture → Room TV (M_ScreenOff slot).
+/// studio camera → RenderTexture → Room TV/Screen planar display mesh.
 /// Batch: -executeMethod BuildTvNewsStudio.Build
 /// </summary>
 public static class BuildTvNewsStudio
@@ -133,8 +133,9 @@ public static class BuildTvNewsStudio
             {
                 if (tvRenderer != null && originalMats != null)
                     tvRenderer.sharedMaterials = originalMats;
-                if (previewMat != null)
-                    Object.DestroyImmediate(previewMat);
+                // previewMat is owned by TvScreenPresenter — do not DestroyImmediate.
+                if (presenter != null)
+                    presenter.CleanupEditorPreview();
                 Object.DestroyImmediate(previewCamGo);
                 if (studioCam != null)
                 {
@@ -160,38 +161,9 @@ public static class BuildTvNewsStudio
         out Renderer renderer,
         out Material[] originalMats)
     {
-        renderer = null;
-        originalMats = null;
-
-        presenter.EnsureDisplayReady();
-        var so = new SerializedObject(presenter);
-        so.Update();
-        renderer = so.FindProperty("screenRenderer").objectReferenceValue as Renderer;
-        int index = so.FindProperty("screenMaterialIndex").intValue;
-        if (renderer == null || index < 0)
-            return null;
-
-        originalMats = renderer.sharedMaterials;
-        var mats = (Material[])originalMats.Clone();
-
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (shader == null)
-            shader = Shader.Find("Unlit/Texture");
-        var mat = new Material(shader) { name = "TvScreenRT_Preview" };
-        if (mat.HasProperty("_BaseColor"))
-            mat.SetColor("_BaseColor", Color.white);
-        if (mat.HasProperty("_BaseMap"))
-            mat.SetTexture("_BaseMap", rt);
-        if (mat.HasProperty("_MainTex"))
-            mat.SetTexture("_MainTex", rt);
-
-        if (index < mats.Length)
-        {
-            mats[index] = mat;
-            renderer.sharedMaterials = mats;
-        }
-
-        return mat;
+        Material stub = presenter.BeginEditorScreenStub(out renderer, out originalMats);
+        presenter.SetRenderTexture(rt);
+        return stub;
     }
 
     private static bool CaptureCamera(Camera cam, int width, int height, string path, StringBuilder sb)
@@ -325,7 +297,7 @@ public static class BuildTvNewsStudio
         // Studio camera looking at desk / anchor
         var camGo = new GameObject("TvStudioCamera");
         camGo.transform.SetParent(root.transform, false);
-        // Pull back so the M_ScreenOff UV framing isn't too tight on the panel.
+        // Pull back so the planar TV panel framing isn't too tight.
         camGo.transform.localPosition = new Vector3(0f, 1.25f, -4.4f);
         camGo.transform.localRotation = Quaternion.Euler(5f, 0f, 0f);
         var cam = camGo.AddComponent<Camera>();
@@ -366,14 +338,16 @@ public static class BuildTvNewsStudio
             new Vector3(0f, 0f, -0.5f)
         };
 
+        // Quad front is +Z; rotate so each face normal points outward from the cube.
+        // Extra 180° around local X flips the default inward-facing orientation.
         Vector3[] euler =
         {
-            new Vector3(0f, 90f, 0f),
-            new Vector3(0f, -90f, 0f),
-            new Vector3(-90f, 0f, 0f),
-            new Vector3(90f, 0f, 0f),
-            Vector3.zero,
-            new Vector3(0f, 180f, 0f)
+            new Vector3(0f, -90f, 180f), // +X red
+            new Vector3(0f, 90f, 180f), // -X green
+            new Vector3(90f, 0f, 0f), // +Y blue
+            new Vector3(-90f, 0f, 0f), // -Y yellow
+            new Vector3(0f, 180f, 180f), // +Z orange
+            new Vector3(0f, 0f, 180f) // -Z purple
         };
 
         for (int i = 0; i < 6; i++)
