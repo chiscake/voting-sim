@@ -365,11 +365,12 @@ public static class CandidateRegistryBootstrap
 
     static void WirePlayerElectionSession(CandidateCatalog catalog)
     {
-        var root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
-        try
+        // EditPrefabContentsScope preserves nested prefab overrides (PhoneScreenPresenter, etc.).
+        // LoadPrefabContents + SaveAsPrefabAsset previously stripped those overrides and blanked the phone RT.
+        using (var edit = new PrefabUtility.EditPrefabContentsScope(PlayerPrefabPath))
         {
-            var existing = root.GetComponentInChildren<ElectionSession>(true);
-            ElectionSession session = existing;
+            var root = edit.prefabContentsRoot;
+            var session = root.GetComponentInChildren<ElectionSession>(true);
             if (session == null)
             {
                 var go = new GameObject("ElectionSession");
@@ -378,11 +379,10 @@ public static class CandidateRegistryBootstrap
             }
 
             session.EditorSetDefaultCatalog(catalog);
-            PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
-        }
-        finally
-        {
-            PrefabUtility.UnloadPrefabContents(root);
+
+            // Sanity: nested Phone must still carry PhoneScreenPresenter for RT display.
+            if (root.GetComponentInChildren<PhoneScreenPresenter>(true) == null)
+                Debug.LogError("WirePlayerElectionSession: PhoneScreenPresenter missing after edit — phone UI will be blank.");
         }
     }
 
