@@ -59,8 +59,10 @@ public class PlayerController : MonoBehaviour
     private PlayerLookHandler lookHandler;
     private PlayerInteractionHandler interactionHandler;
     private PlayerInventoryHandler inventoryHandler;
+    private PlayerSitHandler sitHandler;
 
     public PlayerInventoryHandler InventoryHandler => inventoryHandler;
+    public PlayerSitHandler SitHandler => sitHandler;
 
     private void Start()
     {
@@ -80,6 +82,7 @@ public class PlayerController : MonoBehaviour
         lookHandler = new PlayerLookHandler(this);
         inventoryHandler = new PlayerInventoryHandler(this);
         interactionHandler = new PlayerInteractionHandler(this);
+        sitHandler = new PlayerSitHandler(this);
 
         if (worldDimPanel != null) worldDimPanel.SetActive(false);
         if (phoneView != null) phoneView.SetActive(false);
@@ -125,6 +128,7 @@ public class PlayerController : MonoBehaviour
 
         if (isPaused || isDrawingMode) return;
 
+        sitHandler.Update();
         movementHandler.Update();
         interactionHandler.Update();
         inventoryHandler.Update();
@@ -136,6 +140,13 @@ public class PlayerController : MonoBehaviour
 
         lookHandler.LateUpdate();
         movementHandler.LateUpdate();
+        sitHandler?.LateUpdate();
+    }
+
+    private void OnDrawGizmos()
+    {
+        // Sofa→TV look debug (ray / cone / screen bounds). Toggle Gizmos in Game view.
+        sitHandler?.DrawGizmos();
     }
 
     private void HandlePhoneInput()

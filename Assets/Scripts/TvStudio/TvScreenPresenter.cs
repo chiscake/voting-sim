@@ -29,6 +29,69 @@ public class TvScreenPresenter : MonoBehaviour
     public Transform DisplayTransform => _displayQuad != null ? _displayQuad.transform : (screenRoot != null ? screenRoot : transform);
     public Bounds DisplayLocalBounds { get; private set; }
 
+    /// <summary>
+    /// World-space AABB of the authored screen mesh (preferred look-at / zoom target).
+    /// Falls back to the active display renderer when mesh bounds are unavailable.
+    /// </summary>
+    public bool TryGetWorldDisplayBounds(out Bounds worldBounds)
+    {
+        EnsureDisplayReady();
+
+        if (screenRoot != null && DisplayLocalBounds.size.sqrMagnitude > 0.0001f)
+        {
+            worldBounds = TransformLocalBounds(screenRoot, DisplayLocalBounds);
+            return true;
+        }
+
+        if (_displayQuad != null)
+        {
+            var r = _displayQuad.GetComponent<Renderer>();
+            if (r != null)
+            {
+                worldBounds = r.bounds;
+                return true;
+            }
+        }
+
+        if (screenRenderer != null)
+        {
+            worldBounds = screenRenderer.bounds;
+            return true;
+        }
+
+        worldBounds = new Bounds(transform.position, Vector3.zero);
+        return false;
+    }
+
+    /// <summary>Center of the screen panel in world space (not the TV wrapper pivot).</summary>
+    public Vector3 GetAimPoint()
+    {
+        if (TryGetWorldDisplayBounds(out Bounds b) && b.size.sqrMagnitude > 0.0001f)
+            return b.center;
+
+        if (DisplayTransform != null)
+            return DisplayTransform.position;
+
+        return transform.position;
+    }
+
+    private static Bounds TransformLocalBounds(Transform t, Bounds local)
+    {
+        Vector3 c = local.center;
+        Vector3 e = local.extents;
+        Bounds world = new Bounds(t.TransformPoint(c), Vector3.zero);
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 corner = c + new Vector3(
+                (i & 1) == 0 ? -e.x : e.x,
+                (i & 2) == 0 ? -e.y : e.y,
+                (i & 4) == 0 ? -e.z : e.z);
+            world.Encapsulate(t.TransformPoint(corner));
+        }
+
+        return world;
+    }
+
     private void Awake()
     {
         EnsureDisplayReady();
