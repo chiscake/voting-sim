@@ -106,8 +106,8 @@ public static class BuildHomeFurnitureWrappers
         }, sb);
         CreateWrapper("Sofa", ModelsDir + "/Sofa.fbx", new List<BoxSpec>
         {
-            // Authored from Blender AABB (Unity Y-up): was missing on monolithic Room.
-            new BoxSpec { Name = "Body", Center = new Vector3(1.126f, 0.546f, 0f), Size = new Vector3(1.7f, 1.092f, 3.2f) }
+            // MeshCollider tracks Visual/Sofa (box center had wrong X sign vs mesh at x≈-1.13).
+            new BoxSpec { Name = "Body", MeshFromVisual = true, MeshChildName = "Sofa" }
         }, sb);
         CreateWrapper("Table", ModelsDir + "/Table.fbx", new List<BoxSpec>
         {
@@ -276,6 +276,7 @@ public static class BuildHomeFurnitureWrappers
             presenter.EnsureDisplayReady();
             presenter.CleanupEditorPreview();
             var soPresenter = new SerializedObject(presenter);
+            soPresenter.FindProperty("displayMeshOffset").floatValue = 0.012f;
             soPresenter.FindProperty("screenRoot").objectReferenceValue = presenter.ScreenRoot;
             soPresenter.FindProperty("screenRenderer").objectReferenceValue = presenter.ScreenRenderer;
             if (presenter.ScreenRoot != null)

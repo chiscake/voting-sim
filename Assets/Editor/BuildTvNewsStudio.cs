@@ -392,6 +392,21 @@ public static class BuildTvNewsStudio
     private static Transform FindNamedTransform(string objectName)
     {
         var transforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
+
+        // Prefer scene-root wrappers (Home furniture split: TV wrapper, not nested FBX Visual/TV).
+        foreach (var t in transforms)
+        {
+            if (t != null && t.name == objectName && t.parent == null)
+                return t;
+        }
+
+        // Prefer an object that already hosts TvScreenPresenter.
+        foreach (var t in transforms)
+        {
+            if (t != null && t.name == objectName && t.GetComponent<TvScreenPresenter>() != null)
+                return t;
+        }
+
         foreach (var t in transforms)
         {
             if (t != null && t.name == objectName)

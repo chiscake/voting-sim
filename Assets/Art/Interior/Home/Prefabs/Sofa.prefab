@@ -73,7 +73,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9104717301150711049}
-  - component: {fileID: 4136594324326265055}
+  - component: {fileID: 1780479192735870567}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -96,8 +96,8 @@ Transform:
   m_Children: []
   m_Father: {fileID: 668174105976693174}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &4136594324326265055
-BoxCollider:
+--- !u!64 &1780479192735870567
+MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -114,9 +114,10 @@ BoxCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1.7, y: 1.092, z: 3.2}
-  m_Center: {x: 1.126, y: 0.546, z: 0}
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -8185155883099882650, guid: d64d1105c62d8212fb23acb2044edef9, type: 3}
 --- !u!1 &6576833315187366760
 GameObject:
   m_ObjectHideFlags: 0

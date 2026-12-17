@@ -81,7 +81,7 @@ MonoBehaviour:
   screenRoot: {fileID: 515567691418380163}
   screenRenderer: {fileID: 3913265511308015921}
   screenMeshFilter: {fileID: 3977662848027696348}
-  displayMeshOffset: 0.0025
+  displayMeshOffset: 0.012
 --- !u!1 &7897577121008182454
 GameObject:
   m_ObjectHideFlags: 0
