@@ -52,7 +52,7 @@ public static class BuildSharedPassport
         ConfigureTexture(TexInner, sb);
         EnsureLitMaterial(MatCover, TexCover, 0.3f, 0f, sb);
         EnsureLitMaterial(MatInner, TexInner, 0.2f, 0f, sb);
-        EnsureLitColor(MatPaper, new Color(0.96f, 0.93f, 0.88f), 0.15f, 0f, sb);
+        EnsureLitColor(MatPaper, new Color(0.917f, 0.859f, 0.799f), 0.2f, 0f, sb);
         EnsureLitColor(MatNavy, new Color(0.05f, 0.08f, 0.18f), 0.45f, 0f, sb);
 
         if (!File.Exists(FbxPath))
@@ -213,6 +213,14 @@ public static class BuildSharedPassport
         var bodyBack = AddBox("BodyBack", colliders.transform);
         FitBox(bodyBack, bodyBack.transform, new[] { coverBack, pageRight }, sb);
 
+        // The spine's inner ramp is nearly edge-on to the light; receiving shadows there shows acne.
+        var spineRenderer = spine.GetComponent<MeshRenderer>();
+        if (spineRenderer != null)
+        {
+            spineRenderer.receiveShadows = false;
+            spineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
         var bodySpine = AddBox("BodySpine", colliders.transform);
         FitBox(bodySpine, bodySpine.transform, new[] { spine }, sb);
 
@@ -312,13 +320,10 @@ public static class BuildSharedPassport
 
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         instance.name = "Passport";
-        instance.transform.position = TablePosition;
-        instance.transform.rotation = Quaternion.Euler(0f, TableYaw, 0f);
-
         var table = FindNamed("Table");
         if (table != null)
         {
-            instance.transform.SetParent(table, true);
+            instance.transform.SetParent(table, false);
             sb.AppendLine("Parented under Table");
         }
         else
@@ -326,9 +331,13 @@ public static class BuildSharedPassport
             sb.AppendLine("WARN Table not found; left at scene root");
         }
 
+        instance.transform.position = TablePosition;
+        instance.transform.rotation = Quaternion.Euler(0f, TableYaw, 0f);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        sb.AppendLine("Placed Passport at " + TablePosition + " yaw " + TableYaw);
+        sb.AppendLine("Placed Passport at world " + instance.transform.position.ToString("F3") + " yaw " + instance.transform.eulerAngles.y.ToString("F1") + " local " + instance.transform.localPosition.ToString("F3"));
         return "OK placed";
     }
 

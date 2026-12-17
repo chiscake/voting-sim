@@ -6,6 +6,8 @@ using UnityEngine;
 /// closed cover spacing) while it rotates, so the covers separate by the spine width when open instead of
 /// pivoting on a single point. The Spine mesh is rebuilt from the same arc every frame, so it stays a
 /// continuous strip from the CoverBack edge to the CoverFront edge (half round closed, flat open).
+/// The same mesh carries a second (paper) submesh: two rectangles that share one edge on the spine arc and
+/// reach the spine edges of PageRight and PageLeft, so the open spread shows only page-coloured surfaces.
 /// Layout expected from Passport.fbx: book extends -X from the spine, thickness along Y, spine axis Z.
 /// </summary>
 public class PassportOpenable : MonoBehaviour, IInteractable
@@ -24,6 +26,9 @@ public class PassportOpenable : MonoBehaviour, IInteractable
 
     private const float MinAlpha = 1e-3f;
 
+    // Keeps the gutter rectangles clear of the spine's own inner skin so the two never z-fight.
+    private const float GutterLift = 0.0003f;
+
     private bool _initialized;
     private Vector3 _closedHingePosition;
     private Quaternion _closedHingeRotation;
@@ -34,6 +39,13 @@ public class PassportOpenable : MonoBehaviour, IInteractable
     private float _spineHalfHeight;
     private float _spineThickness;
     private Mesh _spineMesh;
+    private Transform _pageLeft;
+    private Transform _pageRight;
+    private Vector3 _pageRightEdge0;
+    private Vector3 _pageRightEdge1;
+    private Vector3 _pageLeftLocalEdge0;
+    private Vector3 _pageLeftLocalEdge1;
+    private bool _hasPages;
     private float _progress;
     private bool _isOpen;
 
@@ -143,6 +155,9 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         _spineHalfHeight = back.extents.z;
         _spineThickness = Mathf.Max(0.0002f, back.size.y);
 
+        _pageLeft = FindDeep(transform, "PageLeft");
+        _pageRight = FindDeep(transform, "PageRight");
+
         if (spine != null)
         {
             spine.transform.localPosition = Vector3.zero;
@@ -151,6 +166,7 @@ public class PassportOpenable : MonoBehaviour, IInteractable
             _spineMesh = new Mesh { name = "PassportSpineRuntime", hideFlags = HideFlags.DontSave };
             _spineMesh.MarkDynamic();
             spine.sharedMesh = _spineMesh;
+            CachePageEdges();
         }
 
         _initialized = true;
@@ -182,6 +198,30 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         return new Vector2(r * Mathf.Sin(alpha), r * (1f - Mathf.Cos(alpha)));
     }
 
+    /// <summary>
+    /// Spine-side top edges of the two page surfaces that face up when the passport is open:
+    /// PageRight's +Y face and PageLeft's -Y face (it hangs under CoverFront and flips with it).
+    /// </summary>
+    private void CachePageEdges()
+    {
+        _hasPages = false;
+        if (_pageLeft == null || _pageRight == null)
+            return;
+        var left = _pageLeft.GetComponent<MeshFilter>();
+        var right = _pageRight.GetComponent<MeshFilter>();
+        if (left == null || right == null || left.sharedMesh == null || right.sharedMesh == null)
+            return;
+
+        Bounds rb = right.sharedMesh.bounds;
+        Bounds lb = left.sharedMesh.bounds;
+        Transform space = spine.transform;
+        _pageRightEdge0 = space.InverseTransformPoint(_pageRight.TransformPoint(new Vector3(rb.max.x, rb.max.y, rb.min.z)));
+        _pageRightEdge1 = space.InverseTransformPoint(_pageRight.TransformPoint(new Vector3(rb.max.x, rb.max.y, rb.max.z)));
+        _pageLeftLocalEdge0 = new Vector3(lb.max.x, lb.min.y, lb.min.z);
+        _pageLeftLocalEdge1 = new Vector3(lb.max.x, lb.min.y, lb.max.z);
+        _hasPages = true;
+    }
+
     private void RebuildSpine(float alpha, float arcLength)
     {
         if (spine == null || _spineMesh == null)
@@ -197,22 +237,7 @@ public class PassportOpenable : MonoBehaviour, IInteractable
 
         for (int i = 0; i < rows; i++)
         {
-            float s = arcLength * i / n;
-            Vector2 p;
-            Vector2 toCenter;
-            if (alpha < MinAlpha)
-            {
-                p = new Vector2(s, 0f);
-                toCenter = Vector2.up;
-            }
-            else
-            {
-                float r = arcLength / alpha;
-                float phi = s / r;
-                p = new Vector2(r * Mathf.Sin(phi), r * (1f - Mathf.Cos(phi)));
-                toCenter = new Vector2(-Mathf.Sin(phi), Mathf.Cos(phi));
-            }
-
+            Vector2 p = ArcPoint(alpha, arcLength, arcLength * i / n, out Vector2 toCenter);
             toCenters[i] = new Vector3(toCenter.x, toCenter.y, 0f);
             Vector2 outer = p - toCenter * half;
             Vector2 inner = p + toCenter * half;
@@ -222,26 +247,31 @@ public class PassportOpenable : MonoBehaviour, IInteractable
             verts[i * 4 + 3] = new Vector3(_spineX + inner.x, _spineBackY + inner.y, zMax);
         }
 
-        // Faces are flat-shaded per quad strip; emit unique vertices per face for crisp edges.
-        var fv = new System.Collections.Generic.List<Vector3>(n * 16 + 8);
-        var tris = new System.Collections.Generic.List<int>(n * 24 + 12);
-        var uvs = new System.Collections.Generic.List<Vector2>(n * 16 + 8);
+        // Unique vertices per face keep the edges crisp. Submesh 0 = navy (outer + end caps), 1 = paper.
+        var fv = new System.Collections.Generic.List<Vector3>(n * 16 + 16);
+        var navy = new System.Collections.Generic.List<int>(n * 18 + 6);
+        var paper = new System.Collections.Generic.List<int>(n * 6 + 12);
+        var uvs = new System.Collections.Generic.List<Vector2>(n * 16 + 16);
 
         for (int i = 0; i < n; i++)
         {
             int a = i * 4, b = (i + 1) * 4;
-            // outer: o_z0, o_z1 ; inner: i_z0, i_z1
             Vector3 inward = (toCenters[i] + toCenters[i + 1]).normalized;
-            AddQuad(fv, tris, uvs, verts[a + 0], verts[b + 0], verts[b + 1], verts[a + 1], -inward);
-            AddQuad(fv, tris, uvs, verts[a + 2], verts[b + 2], verts[b + 3], verts[a + 3], inward);
-            AddQuad(fv, tris, uvs, verts[a + 0], verts[b + 0], verts[b + 2], verts[a + 2], Vector3.back);
-            AddQuad(fv, tris, uvs, verts[a + 1], verts[b + 1], verts[b + 3], verts[a + 3], Vector3.forward);
+            AddQuad(fv, navy, uvs, verts[a + 0], verts[b + 0], verts[b + 1], verts[a + 1], -inward);
+            AddQuad(fv, paper, uvs, verts[a + 2], verts[b + 2], verts[b + 3], verts[a + 3], inward);
+            AddQuad(fv, navy, uvs, verts[a + 0], verts[b + 0], verts[b + 2], verts[a + 2], Vector3.back);
+            AddQuad(fv, navy, uvs, verts[a + 1], verts[b + 1], verts[b + 3], verts[a + 3], Vector3.forward);
         }
 
+        if (_hasPages)
+            AddGutterRectangles(fv, paper, uvs, alpha, arcLength, half);
+
         _spineMesh.Clear();
+        _spineMesh.subMeshCount = 2;
         _spineMesh.SetVertices(fv);
         _spineMesh.SetUVs(0, uvs);
-        _spineMesh.SetTriangles(tris, 0);
+        _spineMesh.SetTriangles(navy, 0);
+        _spineMesh.SetTriangles(paper, 1);
         _spineMesh.RecalculateNormals();
         _spineMesh.RecalculateBounds();
 
@@ -249,6 +279,60 @@ public class PassportOpenable : MonoBehaviour, IInteractable
             FitSpineCollider();
     }
 
+    /// <summary>
+    /// Two rectangles sharing the edge at the middle of the spine arc (on its inner surface): one reaches the
+    /// spine edge of PageRight, the other the spine edge of PageLeft. Closed, both edges coincide and the
+    /// rectangles collapse; open, they form the page-coloured gutter between the two page surfaces.
+    /// </summary>
+    private void AddGutterRectangles(
+        System.Collections.Generic.List<Vector3> fv,
+        System.Collections.Generic.List<int> paper,
+        System.Collections.Generic.List<Vector2> uvs,
+        float alpha, float arcLength, float half)
+    {
+        Vector3 l0 = spine.transform.InverseTransformPoint(_pageLeft.TransformPoint(_pageLeftLocalEdge0));
+        Vector3 l1 = spine.transform.InverseTransformPoint(_pageLeft.TransformPoint(_pageLeftLocalEdge1));
+
+        Vector2 mid = ArcPoint(alpha, arcLength, arcLength * 0.5f, out Vector2 toCenter) + toCenter * (half + GutterLift);
+        float z0 = 0.5f * (_pageRightEdge0.z + l0.z);
+        float z1 = 0.5f * (_pageRightEdge1.z + l1.z);
+        var m0 = new Vector3(_spineX + mid.x, _spineBackY + mid.y, z0);
+        var m1 = new Vector3(_spineX + mid.x, _spineBackY + mid.y, z1);
+        Vector3 up = new Vector3(toCenter.x, toCenter.y, 0f);
+
+        AddFacingQuad(fv, paper, uvs, _pageRightEdge0, m0, m1, _pageRightEdge1, up);
+        AddFacingQuad(fv, paper, uvs, m0, l0, l1, m1, up);
+    }
+
+    private static void AddFacingQuad(
+        System.Collections.Generic.List<Vector3> verts,
+        System.Collections.Generic.List<int> tris,
+        System.Collections.Generic.List<Vector2> uvs,
+        Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 side)
+    {
+        Vector3 n = Vector3.Cross(p1 - p0, p3 - p0);
+        if (n.sqrMagnitude < 1e-14f)
+            return;
+        // The face must point to the open side of the book (away from the spine's centre of curvature
+        // when closed, i.e. along "up" when open).
+        AddQuad(verts, tris, uvs, p0, p1, p2, p3, Vector3.Dot(n, side) >= 0f ? n : -n);
+    }
+
+    private static Vector2 ArcPoint(float alpha, float arcLength, float s, out Vector2 toCenter)
+    {
+        if (alpha < MinAlpha)
+        {
+            toCenter = Vector2.up;
+            return new Vector2(s, 0f);
+        }
+
+        float r = arcLength / alpha;
+        float phi = s / r;
+        toCenter = new Vector2(-Mathf.Sin(phi), Mathf.Cos(phi));
+        return new Vector2(r * Mathf.Sin(phi), r * (1f - Mathf.Cos(phi)));
+    }
+
+    /// <summary>Adds a quad whose front face (clockwise as seen from the front, Unity convention) points along desiredNormal.</summary>
     private static void AddQuad(
         System.Collections.Generic.List<Vector3> verts,
         System.Collections.Generic.List<int> tris,
@@ -260,22 +344,20 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         verts.Add(p1);
         verts.Add(p2);
         verts.Add(p3);
-        uvs.Add(new Vector2(0.25f, 0.5f));
-        uvs.Add(new Vector2(0.25f, 0.5f));
-        uvs.Add(new Vector2(0.25f, 0.5f));
-        uvs.Add(new Vector2(0.25f, 0.5f));
+        for (int k = 0; k < 4; k++)
+            uvs.Add(new Vector2(0.25f, 0.5f));
 
+        // For triangle (a, b, c) Unity's front-face normal is cross(b - a, c - a).
         Vector3 n = Vector3.Cross(p1 - p0, p2 - p0);
-        bool flip = Vector3.Dot(n, desiredNormal) < 0f;
-        if (!flip)
-        {
-            tris.Add(i0); tris.Add(i0 + 2); tris.Add(i0 + 1);
-            tris.Add(i0); tris.Add(i0 + 3); tris.Add(i0 + 2);
-        }
-        else
+        if (Vector3.Dot(n, desiredNormal) >= 0f)
         {
             tris.Add(i0); tris.Add(i0 + 1); tris.Add(i0 + 2);
             tris.Add(i0); tris.Add(i0 + 2); tris.Add(i0 + 3);
+        }
+        else
+        {
+            tris.Add(i0); tris.Add(i0 + 2); tris.Add(i0 + 1);
+            tris.Add(i0); tris.Add(i0 + 3); tris.Add(i0 + 2);
         }
     }
 

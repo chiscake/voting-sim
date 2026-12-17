@@ -43,6 +43,7 @@ COVER_T = 0.0005
 PAGE_RIGHT_T = 0.0003
 PAGE_LEFT_T = 0.0040
 CORNER_R = 0.0042
+PAPER_COLOR = (0.917, 0.859, 0.799)  # mean of T_PassportInnerPage, so gutter/rim paper matches the printed pages
 PAGE_INSET = 0.0010          # pages sit inside the cover overhang on the fore/top/bottom edges
 PAGE_CORNER_R = 0.0032
 SPINE_SEGS = 24
@@ -184,6 +185,13 @@ def spine_shell(name):
     return obj
 
 
+def assign_spine_inner_material(obj):
+    """Inner skin of the spine shell (every 4th face starting at 1) gets slot 1; call after set_mats."""
+    for i, poly in enumerate(obj.data.polygons):
+        if i < SPINE_SEGS * 4 and i % 4 == 1:
+            poly.material_index = 1
+
+
 def set_mats(obj, mats):
     obj.data.materials.clear()
     for m in mats:
@@ -241,7 +249,7 @@ def main():
 
     mat_cover = make_image_mat("M_PassportCover", TEX_COVER, 0.5, 0.05)
     mat_inner = make_image_mat("M_PassportInnerPage", TEX_INNER, 0.8, 0.0)
-    mat_paper = make_flat_mat("M_PassportPaper", (0.96, 0.93, 0.88), 0.85)
+    mat_paper = make_flat_mat("M_PassportPaper", PAPER_COLOR, 0.8)
     mat_navy = make_flat_mat("M_PassportNavyEdge", (0.05, 0.08, 0.18), 0.45)
 
     root = new_empty("Passport")
@@ -249,7 +257,7 @@ def main():
 
     # CoverBack: outer art (left half of the sheet) on -Z, seen from outside spine is on the right.
     cover_back = slab("CoverBack", W, H, COVER_T, CORNER_R)
-    set_mats(cover_back, [mat_cover, mat_navy, mat_navy])
+    set_mats(cover_back, [mat_cover, mat_paper, mat_navy])
     _classify(cover_back, -1)
     assign_uv(cover_back, -1, lambda tx, ty: (ART_UMID - tx * (ART_UMID - ART_U0 - 0.002), v0 + ty * (v1 - v0)))
     cover_back.location = (0.0, 0.0, Z_BACK)
@@ -266,7 +274,7 @@ def main():
 
     # CoverFront: origin on the cover's own spine edge so the hinge can ride the spine arc.
     cover_front = slab("CoverFront", W, H, COVER_T, CORNER_R)
-    set_mats(cover_front, [mat_cover, mat_navy, mat_navy])
+    set_mats(cover_front, [mat_cover, mat_paper, mat_navy])
     _classify(cover_front, +1)
     assign_uv(cover_front, +1, lambda tx, ty: (ART_UMID + 0.002 + tx * (ART_U1 - ART_UMID - 0.002), v0 + ty * (v1 - v0)))
     cover_front.location = (0.0, 0.0, Z_FRONT)
@@ -282,7 +290,8 @@ def main():
     page_left.location = (0.0, 0.0, -(COVER_T + PAGE_LEFT_T) * 0.5)
 
     spine = spine_shell("Spine")
-    set_mats(spine, [mat_navy])
+    set_mats(spine, [mat_navy, mat_paper])
+    assign_spine_inner_material(spine)
     spine.parent = root
 
     bpy.context.view_layer.update()

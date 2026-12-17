@@ -344,6 +344,69 @@ public static class PassportPlayModeCheck
 
         Check(worst < 0.00005f, label + ": spine meets both cover edges (max gap " + (worst * 1000f).ToString("F4") + " mm)",
             label + ": spine detached from a cover edge by " + (worst * 1000f).ToString("F3") + " mm");
+        CheckSpineShading(label, spine, m);
+    }
+
+    /// <summary>
+    /// Unity front faces are clockwise, i.e. the front normal of triangle (a,b,c) is cross(b-a, c-a).
+    /// Navy faces (outer skin + end caps) must face away from the book interior, paper faces toward it.
+    /// </summary>
+    private static void CheckSpineShading(string label, MeshFilter spine, Mesh m)
+    {
+        Check(m.subMeshCount == 2, label + ": spine has navy + paper submeshes", label + ": spine submesh count " + m.subMeshCount);
+        Check(spine.GetComponent<MeshRenderer>().sharedMaterials.Length == 2, label + ": spine renderer has 2 materials",
+            label + ": spine renderer materials " + spine.GetComponent<MeshRenderer>().sharedMaterials.Length);
+        if (m.subMeshCount != 2)
+            return;
+
+        Transform pr = FindDeep(_passport.transform, "PageRight");
+        Transform pl = FindDeep(_passport.transform, "PageLeft");
+        Bounds rb = pr.GetComponent<MeshFilter>().sharedMesh.bounds;
+        Bounds lb = pl.GetComponent<MeshFilter>().sharedMesh.bounds;
+        Vector3 er = spine.transform.InverseTransformPoint(pr.TransformPoint(new Vector3(rb.max.x, rb.max.y, rb.center.z)));
+        Vector3 el = spine.transform.InverseTransformPoint(pl.TransformPoint(new Vector3(lb.max.x, lb.min.y, lb.center.z)));
+        Vector3 interior = (er + el) * 0.5f;
+        var verts = m.vertices;
+        int wrongNavy = 0, wrongPaper = 0, navyTris = 0, paperTris = 0;
+        for (int sub = 0; sub < 2; sub++)
+        {
+            var tris = m.GetTriangles(sub);
+            // The last 4 paper triangles are the gutter rectangles; they are checked separately when open
+            // (closed they sit inside the cavity and the interior reference is ambiguous for them).
+            int limit = sub == 1 ? tris.Length - 12 : tris.Length;
+            for (int i = 0; i < limit; i += 3)
+            {
+                Vector3 a = verts[tris[i]], b = verts[tris[i + 1]], c = verts[tris[i + 2]];
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude < 1e-14f)
+                    continue;
+                float d = Vector3.Dot(n.normalized, interior - (a + b + c) / 3f);
+                if (sub == 0) { navyTris++; if (d > 0f) wrongNavy++; }
+                else { paperTris++; if (d < 0f) wrongPaper++; }
+            }
+        }
+
+        Check(wrongNavy == 0 && wrongPaper == 0,
+            label + ": spine normals face outward (navy " + navyTris + " tris) / inward (paper " + paperTris + " tris)",
+            label + ": spine normals inverted (navy wrong " + wrongNavy + "/" + navyTris + ", paper wrong " + wrongPaper + "/" + paperTris + ")");
+
+        if (_passport.IsOpen && Mathf.Approximately(_passport.Progress, 1f))
+        {
+            var gutter = m.GetTriangles(1);
+            int up = 0, total = 0;
+            for (int i = 0; i < gutter.Length; i += 3)
+            {
+                Vector3 n = Vector3.Cross(verts[gutter[i + 1]] - verts[gutter[i]], verts[gutter[i + 2]] - verts[gutter[i]]).normalized;
+                if (Mathf.Abs(n.z) > 0.5f) continue;
+                total++;
+                if (n.y > 0.3f) up++;
+            }
+
+            Check(up >= 4, label + ": open gutter rectangles face up and are page-coloured (" + up + " tris)",
+                label + ": open gutter rectangles missing/facing down (" + up + "/" + total + ")");
+            Vector3 mid = Vector3.zero;
+            Out("open page edges (spine local mm): PageRight=" + (er * 1000f).ToString("F2") + " PageLeft=" + (el * 1000f).ToString("F2"));
+        }
     }
 
     private static void ExpectRayHitsPassport(string label)
