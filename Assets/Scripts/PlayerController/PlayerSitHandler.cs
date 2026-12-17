@@ -17,6 +17,11 @@ public class PlayerSitHandler
     private bool tvZoomApplied;
     private float defaultCameraLocalY = 1.55f;
     private bool cameraHeightCaptured;
+    /// <summary>
+    /// After standing with Jump, ignore jump until the button is released so the same
+    /// Space press (or held Space) cannot stand and jump in one go.
+    /// </summary>
+    private bool suppressJumpUntilReleased;
 
     private const float ZoomedFov = 32f;
     private const float FovLerpSpeed = 10f;
@@ -52,6 +57,22 @@ public class PlayerSitHandler
 
     public bool IsSitting => currentSeat != null;
     public SitInteractable CurrentSeat => currentSeat;
+
+    /// <summary>
+    /// False for the remainder of the stand-up Jump press (and while still held).
+    /// Movement must not jump until this returns true again.
+    /// </summary>
+    public bool CanJumpFromInput()
+    {
+        if (!suppressJumpUntilReleased)
+            return true;
+
+        if (owner.jumpAction != null && owner.jumpAction.action.IsPressed())
+            return false;
+
+        suppressJumpUntilReleased = false;
+        return true;
+    }
 
     public static bool IsAnyPlayerSittingOn(SitInteractable seat)
     {
@@ -124,6 +145,9 @@ public class PlayerSitHandler
         if (owner.characterController != null)
             owner.characterController.enabled = true;
 
+        // Consume the stand Jump so movement cannot jump on the same press / while held.
+        suppressJumpUntilReleased = true;
+
         if (owner.interactionPromptText != null)
             owner.interactionPromptText.text = "";
     }
@@ -131,7 +155,12 @@ public class PlayerSitHandler
     public void Update()
     {
         if (!IsSitting)
+        {
+            // Clear suppress once Jump is released (also covers stand-up outside this path).
+            if (suppressJumpUntilReleased)
+                CanJumpFromInput();
             return;
+        }
 
         if (owner.jumpAction != null && owner.jumpAction.action.WasPressedThisFrame())
         {

@@ -40,7 +40,10 @@ public class PlayerMovementHandler
         if (owner.characterController.isGrounded)
         {
             verticalVelocity = -0.5f;
-            if (owner.jumpAction != null && owner.jumpAction.action.IsPressed())
+            bool jumpAllowed = owner.SitHandler == null || owner.SitHandler.CanJumpFromInput();
+            if (jumpAllowed &&
+                owner.jumpAction != null &&
+                owner.jumpAction.action.IsPressed())
             {
                 verticalVelocity = owner.jumpForce;
             }

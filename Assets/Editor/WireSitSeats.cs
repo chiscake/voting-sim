@@ -185,22 +185,32 @@ public static class WireSitSeats
         // Face the Desk sibling — do NOT use -chair.up. OfficeChair (2) has an extra +90° Y,
         // so -up points sideways and parked the player behind the backrest.
         Vector3 face = ResolveChairFaceTowardDesk(chair);
+        // Player right while seated facing the desk.
+        Vector3 right = Vector3.Cross(Vector3.up, face);
+        if (right.sqrMagnitude < 0.01f)
+            right = Vector3.right;
+        else
+            right.Normalize();
 
-        Bounds bounds = ComputeMeshBounds(chair);
+        // Prefer the fabric/seat mesh over metal base (base AABB pulls the combined center).
+        Bounds bounds = ComputeNamedMeshBounds(chair, "Fabric_plastic_part");
+        if (bounds.size.sqrMagnitude < 0.01f)
+            bounds = ComputeMeshBounds(chair);
+
         Vector3 seat;
         if (bounds.size.sqrMagnitude > 0.01f)
         {
-            // Center on the chair→desk axis only (ignore lateral AABB drift that nudged sit right).
-            Vector3 fromChair = bounds.center - chair.position;
-            float along = Vector3.Dot(fromChair, face);
-            float cushionY = bounds.min.y + Mathf.Clamp(bounds.size.y * 0.35f, 0.35f, 0.5f);
-            float forward = Mathf.Max(0.12f, along * 0.35f + 0.12f);
-            seat = chair.position + face * forward;
+            float cushionY = bounds.min.y + Mathf.Clamp(bounds.size.y * 0.28f, 0.32f, 0.48f);
+            // Onto the cushion (away from backrest) and left of the AABB center — QA shows
+            // fabric+backrest AABB / visual still parks the FPS body right of the pad.
+            const float forwardOntoCushion = 0.1f;
+            const float leftOfCenter = 0.14f;
+            seat = bounds.center + face * forwardOntoCushion - right * leftOfCenter;
             seat.y = cushionY;
         }
         else
         {
-            seat = chair.position + Vector3.up * 0.42f + face * 0.18f;
+            seat = chair.position + Vector3.up * 0.42f + face * 0.18f - right * 0.14f;
         }
 
         // Match PlayerSitHandler.SeatedCameraLocalY (standing cam ≈ 1.55).
@@ -296,12 +306,32 @@ public static class WireSitSeats
         {
             if (mf.sharedMesh == null)
                 continue;
-            Bounds lb = mf.sharedMesh.bounds;
-            Vector3 worldCenter = mf.transform.TransformPoint(lb.center);
-            Vector3 worldSize = Vector3.Scale(lb.size, Abs(mf.transform.lossyScale));
-            var wb = new Bounds(worldCenter, worldSize);
-            // Expand by rotated corners for better accuracy
-            wb = TransformBounds(mf.transform, lb);
+            Bounds wb = TransformBounds(mf.transform, mf.sharedMesh.bounds);
+            if (!has)
+            {
+                b = wb;
+                has = true;
+            }
+            else
+            {
+                b.Encapsulate(wb);
+            }
+        }
+
+        return has ? b : new Bounds(root.position, Vector3.zero);
+    }
+
+    private static Bounds ComputeNamedMeshBounds(Transform root, string meshObjectName)
+    {
+        Bounds b = new Bounds();
+        bool has = false;
+        foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
+        {
+            if (mf == null || mf.sharedMesh == null)
+                continue;
+            if (mf.gameObject.name != meshObjectName && !mf.gameObject.name.StartsWith(meshObjectName))
+                continue;
+            Bounds wb = TransformBounds(mf.transform, mf.sharedMesh.bounds);
             if (!has)
             {
                 b = wb;
