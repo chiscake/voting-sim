@@ -88,6 +88,7 @@ public class PlayerController : MonoBehaviour
         Time.timeScale = 1f;
 
         LockCursor();
+        HideFirstPersonBodyVisuals();
 
         movementHandler = new PlayerMovementHandler(this);
         lookHandler = new PlayerLookHandler(this);
@@ -228,6 +229,27 @@ public class PlayerController : MonoBehaviour
             if (t.name == "Crosshair")
                 t.gameObject.SetActive(visible);
         }
+    }
+
+    /// <summary>
+    /// Hide first-person body meshes so they never draw into the gameplay camera.
+    /// Collision (CharacterController / CapsuleCollider) stays enabled.
+    /// </summary>
+    private void HideFirstPersonBodyVisuals()
+    {
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            Transform child = transform.GetChild(i);
+            if (!IsHiddenFirstPersonVisual(child.name))
+                continue;
+
+            child.gameObject.SetActive(false);
+        }
+    }
+
+    private static bool IsHiddenFirstPersonVisual(string name)
+    {
+        return name == "Body" || name == "Eyes" || name == "skeleton1";
     }
 
     /// <summary>Legacy entry used by older pause UI hooks.</summary>
