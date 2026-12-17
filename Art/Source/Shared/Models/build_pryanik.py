@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import math
 import os
+import random
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -365,67 +367,225 @@ def make_label_material(image: bpy.types.Image) -> bpy.types.Material:
     return mat
 
 
+def paint_glaze_texture(path: str, size: int = ATLAS) -> bpy.types.Image:
+    """Seam-free sugar-glaze albedo (no cube-UV bake lines / wood-plank look)."""
+    img = bpy.data.images.new("T_PryanikGlazePaint", width=size, height=size, alpha=False)
+    px = [0.0] * (size * size * 4)
+    rng = random.Random(42)
+
+    def noise2(x, y, scale, octaves=3):
+        total = 0.0
+        amp = 1.0
+        freq = 1.0
+        for _ in range(octaves):
+            # Value noise via hash of grid
+            fx = x * scale * freq
+            fy = y * scale * freq
+            ix, iy = math.floor(fx), math.floor(fy)
+            tx, ty = fx - ix, fy - iy
+            tx = tx * tx * (3 - 2 * tx)
+            ty = ty * ty * (3 - 2 * ty)
+
+            def h(a, b):
+                n = math.sin(a * 127.1 + b * 311.7) * 43758.5453
+                return n - math.floor(n)
+
+            n00 = h(ix, iy)
+            n10 = h(ix + 1, iy)
+            n01 = h(ix, iy + 1)
+            n11 = h(ix + 1, iy + 1)
+            nx0 = n00 * (1 - tx) + n10 * tx
+            nx1 = n01 * (1 - tx) + n11 * tx
+            total += (nx0 * (1 - ty) + nx1 * ty) * amp
+            amp *= 0.5
+            freq *= 2.0
+        return total
+
+    # Soft rounded-rect SDF in UV (aspect matches cookie ~2:1)
+    aspect = SIZE_X / SIZE_Y
+    for y in range(size):
+        for x in range(size):
+            u = (x + 0.5) / size
+            v = (y + 0.5) / size
+            # Map to cookie footprint coords (-0.5..0.5)
+            px_c = (u - 0.5) * aspect
+            py_c = v - 0.5
+            # Rounded-rect distance (outside > 0)
+            rx, ry = 0.48 * aspect, 0.48
+            corner = 0.12
+            dx = abs(px_c) - (rx - corner)
+            dy = abs(py_c) - (ry - corner)
+            outside = math.hypot(max(dx, 0.0), max(dy, 0.0)) + min(max(dx, dy), 0.0) - corner
+            # 0 inside fully, 1 at/outside crust
+            edge = max(0.0, min(1.0, (outside + 0.04) / 0.08))
+            # Radial for glaze falloff toward rim
+            rr = math.sqrt((px_c / (rx + 1e-6)) ** 2 + (py_c / (ry + 1e-6)) ** 2)
+            rim = max(0.0, min(1.0, (rr - 0.62) / 0.32))
+
+            # Soft isotropic noise only — no low-freq streaks that read as wood grain
+            n = noise2(u + v * 0.15, v - u * 0.15, 4.0)
+            sugar = noise2(u * 2.7, v * 2.9, 36.0)
+            # Soft rectangular emboss (classic Tula) — never a center cut line
+            fx = abs(px_c) / (rx + 1e-6)
+            fy = abs(py_c) / (ry + 1e-6)
+            box = max(fx, fy)
+            frame = 0.0
+            if 0.74 < box < 0.86 and edge < 0.8:
+                frame = 1.0 - abs(box - 0.80) / 0.06
+                frame = max(0.0, min(1.0, frame)) * 0.55
+
+            # Dough brown
+            dough = (
+                0.40 + 0.05 * n,
+                0.20 + 0.03 * n,
+                0.08 + 0.015 * n,
+            )
+            # Sugar glaze — even ivory + tiny sugar speckles (food, not wood)
+            glaze = (
+                0.97 + 0.02 * sugar - 0.015 * n,
+                0.93 + 0.02 * sugar - 0.015 * n,
+                0.84 + 0.015 * sugar - 0.01 * n,
+            )
+            # Glaze fills slab; thin dough crust only at rounded-rect rim
+            crust = max(0.0, min(1.0, (edge - 0.05) / 0.45))
+            gamt = (1.0 - crust) * (1.0 - rim * 0.2)
+            gamt = max(0.0, min(1.0, gamt))
+            glaze2 = (
+                glaze[0] * (1.0 - 0.22 * frame) + 0.62 * frame,
+                glaze[1] * (1.0 - 0.22 * frame) + 0.48 * frame,
+                glaze[2] * (1.0 - 0.18 * frame) + 0.34 * frame,
+            )
+            r = dough[0] * (1 - gamt) + glaze2[0] * gamt
+            g = dough[1] * (1 - gamt) + glaze2[1] * gamt
+            b = dough[2] * (1 - gamt) + glaze2[2] * gamt
+            # Outside atlas → dough (sides sample this)
+            if edge > 0.90:
+                r, g, b = 0.32, 0.15, 0.06
+            i = (y * size + x) * 4
+            px[i] = r
+            px[i + 1] = g
+            px[i + 2] = b
+            px[i + 3] = 1.0
+
+    img.pixels = px
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    print(f"OK painted glaze {path}")
+    return img
+
+
+def unwrap_cookie_planar(obj: bpy.types.Object):
+    """Single contiguous top UV island from XY — no cube-project center seam."""
+    mesh = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    uv_layer = bm.loops.layers.uv.verify()
+    # Top/bottom: contiguous XY planar UV. Sides: fixed dough-rim UV that matches
+    # the atlas crust color (avoids stretched "wood grain" on vertical faces).
+    for face in bm.faces:
+        n = face.normal.normalized()
+        vertical = abs(n.z) < 0.4
+        for loop in face.loops:
+            co = loop.vert.co
+            if vertical:
+                loop[uv_layer].uv = (0.03, 0.5)
+            else:
+                u = co.x / SIZE_X + 0.5
+                v = co.y / SIZE_Y + 0.5
+                loop[uv_layer].uv = (
+                    max(0.01, min(0.99, u)),
+                    max(0.01, min(0.99, v)),
+                )
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+
+
 def build_cookie_mesh(name: str) -> bpy.types.Object:
-    """Soft pillow-like bakery slab — rounded corners, slight dome, not a brick."""
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+    """Soft bakery slab: rounded grid + Solidify (manifold, outward normals)."""
+    bpy.ops.mesh.primitive_grid_add(
+        x_subdivisions=24,
+        y_subdivisions=12,
+        size=1.0,
+        location=(0, 0, 0),
+    )
     obj = bpy.context.active_object
     obj.name = name
-    obj.scale = (SIZE_X, SIZE_Y, HEIGHT)
+    obj.scale = (SIZE_X, SIZE_Y, 1.0)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-    # Heavy corner roundness via bevel before subdiv
-    bevel = obj.modifiers.new("Bevel", "BEVEL")
-    bevel.width = 0.011
-    bevel.segments = 5
-    bevel.limit_method = "ANGLE"
-    bevel.angle_limit = math.radians(20)
-    bevel.affect = "EDGES"
-    bpy.ops.object.modifier_apply(modifier=bevel.name)
-
-    sub = obj.modifiers.new("Subsurf", "SUBSURF")
-    sub.levels = 2
-    sub.render_levels = 2
-    bpy.ops.object.modifier_apply(modifier=sub.name)
-
+    # Round the rectangular footprint (soft corners)
     mesh = obj.data
     for v in mesh.vertices:
         nx = v.co.x / (SIZE_X * 0.5)
         ny = v.co.y / (SIZE_Y * 0.5)
-        # Soften silhouette — less square, slight organic wobble
-        corner = min(1.0, (abs(nx) ** 1.6) * (abs(ny) ** 1.6))
-        v.co.x *= 1.0 - 0.07 * corner
-        v.co.y *= 1.0 - 0.07 * corner
+        corner = min(1.0, (abs(nx) ** 2.2) * (abs(ny) ** 2.2))
+        v.co.x *= 1.0 - 0.08 * corner
+        v.co.y *= 1.0 - 0.08 * corner
         ang = math.atan2(v.co.y, v.co.x)
-        wobble = 1.0 + 0.018 * math.sin(ang * 2.0) + 0.01 * math.cos(ang * 5.0)
+        wobble = 1.0 + 0.008 * math.sin(ang * 2.0) + 0.004 * math.cos(ang * 3.0)
         v.co.x *= wobble
         v.co.y *= wobble
-        # Gentle bakery dome on top (not a hard bevel brick)
-        if v.co.z > HEIGHT * 0.2:
-            r2 = min(1.0, nx * nx * 0.55 + ny * ny * 0.9)
-            dome = (1.0 - r2) * HEIGHT * 0.28
-            v.co.z += dome
-            # Slight top edge soft roll-off
-            v.co.z *= 0.97 + 0.03 * (1.0 - r2)
+        # Pre-dome the top surface slightly (Solidify will thicken downward)
+        r2 = min(1.0, nx * nx * 0.5 + ny * ny * 0.85)
+        v.co.z = (1.0 - r2) * HEIGHT * 0.14
 
-    # Micro emboss ring (classic molded gingerbread hint)
+    # Solidify = closed manifold shell with consistent outward normals
+    solid = obj.modifiers.new("Solidify", "SOLIDIFY")
+    solid.thickness = HEIGHT * 0.85
+    solid.offset = 1.0  # thicken toward -normal; plane normals face +Z → body below top
+    solid.use_even_offset = True
+    solid.use_quality_normals = True
+    bpy.ops.object.modifier_apply(modifier=solid.name)
+
+    bevel = obj.modifiers.new("Bevel", "BEVEL")
+    bevel.width = 0.0020
+    bevel.segments = 2
+    bevel.limit_method = "ANGLE"
+    bevel.angle_limit = math.radians(50)
+    bpy.ops.object.modifier_apply(modifier=bevel.name)
+
+    # Renormalize footprint
+    mesh = obj.data
+    xs = [v.co.x for v in mesh.vertices]
+    ys = [v.co.y for v in mesh.vertices]
+    sx = (max(xs) - min(xs)) or 1.0
+    sy = (max(ys) - min(ys)) or 1.0
+    for v in mesh.vertices:
+        v.co.x *= SIZE_X / sx
+        v.co.y *= SIZE_Y / sy
+
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=1e-5)
+    try:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    except Exception:
+        pass
     bpy.ops.mesh.normals_make_consistent(inside=False)
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    for v in mesh.vertices:
-        nx = v.co.x / (SIZE_X * 0.5)
-        ny = v.co.y / (SIZE_Y * 0.5)
-        r = math.sqrt(nx * nx * 0.55 + ny * ny)
-        if v.co.z > HEIGHT * 0.55 and 0.55 < r < 0.78:
-            v.co.z += 0.00045
+    # Ensure volume faces outward (flip if centroid test fails)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.normal_update()
+    origin = Vector((0, 0, HEIGHT * 0.4))
+    bad = 0
+    for f in bm.faces:
+        mid = f.calc_center_median()
+        if (mid - origin).dot(f.normal) < 0:
+            bad += 1
+    if bad > len(bm.faces) // 2:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        print("WARN flipped cookie normals outward")
+    bm.to_mesh(mesh)
+    bm.free()
 
     bpy.ops.object.shade_smooth()
-    # Cube project → stable atlas, less shredded tops than smart UV
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.cube_project(cube_size=0.16, correct_aspect=True, clip_to_bounds=False, scale_to_bounds=True)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    if hasattr(mesh, "use_auto_smooth"):
+        mesh.use_auto_smooth = False
+    unwrap_cookie_planar(obj)
     _bottom_on_z0(obj)
     return obj
 
@@ -477,7 +637,7 @@ def build_label_plane(cookie: bpy.types.Object) -> bpy.types.Object:
     # Label stays well inside top face so text never clips at wrap edges
     w = SIZE_X * 0.62
     h = SIZE_Y * 0.46
-    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, 0, top_z + 0.00035))
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0, 0, top_z + 0.0009))
     obj = bpy.context.active_object
     obj.name = "PryanikLabel"
     obj.scale = (w, h, 1.0)
@@ -561,7 +721,7 @@ def export_fbx(object_names, rel_path):
         path_mode="AUTO",
         embed_textures=False,
         use_mesh_modifiers=True,
-        mesh_smooth_type="FACE",
+        mesh_smooth_type="OFF",
     )
     print(f"OK FBX {out} {object_names}")
 
@@ -620,18 +780,11 @@ def main():
     make_label_texture(LABEL_PNG, size=1024)
     clear_scene()
 
-    glaze_asm = make_glaze_assembly("PryanikGlaze")
-    cookie = build_cookie_mesh("Pryanik")
-    cookie.data.materials.append(glaze_asm)
-    bake_object(cookie, glaze_asm, "BakePryanikAlbedo", GLAZE_PNG, "DIFFUSE")
-    # Keep normal map file if present from earlier builds; optional bake
-    try:
-        bake_object(cookie, glaze_asm, "BakePryanikNormal", GLAZE_N_PNG, "NORMAL")
-    except Exception as exc:
-        print(f"WARN normal bake skipped: {exc}")
-
-    albedo_img = bpy.data.images.load(GLAZE_PNG)
+    # Seam-free painted glaze (cube-UV bake caused the wood-plank center line)
+    albedo_img = paint_glaze_texture(GLAZE_PNG, size=ATLAS)
     albedo_img.name = "T_PryanikGlaze"
+
+    cookie = build_cookie_mesh("Pryanik")
 
     mat_glaze = bpy.data.materials.new("M_PryanikGlaze")
     mat_glaze.use_nodes = True
@@ -643,10 +796,12 @@ def main():
     bsdf = nodes.new("ShaderNodeBsdfPrincipled")
     tex = nodes.new("ShaderNodeTexImage")
     tex.image = albedo_img
-    bsdf.inputs["Roughness"].default_value = 0.45
+    tex.interpolation = "Linear"
+    tex.extension = "EXTEND"
+    bsdf.inputs["Roughness"].default_value = 0.62  # matte sugar, not varnished wood
     links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    cookie.data.materials[0] = mat_glaze
+    cookie.data.materials.append(mat_glaze)
 
     wrapped_cookie = cookie.copy()
     wrapped_cookie.data = cookie.data.copy()

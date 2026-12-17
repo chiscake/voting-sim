@@ -23,11 +23,11 @@ public static class BuildPryanikProps
     // Classic rectangular Tula (meters) — 140×70×18 mm.
     private const float UnwrappedSizeX = 0.140f;
     private const float UnwrappedSizeZ = 0.070f;
-    private const float UnwrappedHeight = 0.014f;
+    private const float UnwrappedHeight = 0.019f;
     // Tight film following cookie silhouette (not a tub).
-    private const float WrappedSizeX = 0.146f;
-    private const float WrappedSizeZ = 0.072f;
-    private const float WrappedHeight = 0.019f;
+    private const float WrappedSizeX = 0.142f;
+    private const float WrappedSizeZ = 0.071f;
+    private const float WrappedHeight = 0.020f;
 
     // Desk tabletop (ChairAndSchoolDesk Unity Y ≈ Blender Z max ~0.76).
     private const float PrizeDeskTopY = 0.76f;
@@ -160,7 +160,8 @@ public static class BuildPryanikProps
         // Flat baked normals are skipped — albedo grain carries the bakery look.
         glaze.SetTexture("_BumpMap", null);
         glaze.DisableKeyword("_NORMALMAP");
-        glaze.SetFloat("_Smoothness", 0.48f);
+        // Matte sugar glaze — avoid plastic sheen / wood-plank specular streak
+        glaze.SetFloat("_Smoothness", 0.28f);
         glaze.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(glaze);
 
@@ -218,6 +219,9 @@ public static class BuildPryanikProps
         importer.globalScale = 1f;
         importer.useFileScale = true;
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+        importer.importNormals = ModelImporterNormals.Calculate;
+        importer.normalCalculationMode = ModelImporterNormalCalculationMode.AreaAndAngleWeighted;
+        importer.normalSmoothingSource = ModelImporterNormalSmoothingSource.PreferSmoothingGroups;
         importer.SaveAndReimport();
         sb.AppendLine("ModelImporter " + path);
     }
