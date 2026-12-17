@@ -90,6 +90,7 @@ Object Mode, selected objects; apply scale. Path Mode Copy (embed textures or sh
 - **Max Size** must be ≥ source resolution (default 2048 silently downsamples).
 - Mip Maps on; Aniso 4–9 for floors. High Quality compression when fine detail matters.
 - Model: Scale Factor 1, Convert Units on. Prefer Shared materials via remapper (`Assets/Art/Shared/Materials`, exact name match) over Extract Materials.
+- **Colliders live on Prefab wrappers, not ModelImporter.** Keep `addColliders` off. Scene/prefab layout: `Visual` (nested FBX) + sibling `Colliders` (Box/Capsule/Mesh). Do not add physics components onto FBX child nodes — reimport changes internal fileIDs and drops them. Home furniture uses wrappers under `Assets/Art/Interior/Home/Prefabs/` (see `Art/Source/Interior/Home/furniture_pieces.yaml`).
 
 ## MCP automation runbook
 
