@@ -15,16 +15,35 @@ public class PlayerSitHandler
     private float defaultFov = 60f;
     private bool fovCaptured;
     private bool tvZoomApplied;
-    private float defaultCameraLocalY = 0.875f;
+    private float defaultCameraLocalY = 1.55f;
     private bool cameraHeightCaptured;
 
     private const float ZoomedFov = 32f;
     private const float FovLerpSpeed = 10f;
-    /// <summary>Cosine of max angle from camera forward to TV (~50°).</summary>
-    private const float TvLookDotThreshold = 0.64f;
-    private const float TvRayLength = 12f;
-    /// <summary>Lower seated eye height (player camera local Y while sitting).</summary>
-    private const float SeatedCameraLocalY = 0.52f;
+    /// <summary>Cosine of max angle from camera forward to TV screen center (~55°).</summary>
+    private const float TvLookDotThreshold = 0.57f;
+    private const float TvRayLength = 14f;
+    /// <summary>
+    /// Seated eye height as Main Camera local Y. Standing prefab camera is ~1.55;
+    /// sit drops ~0.35–0.4 so the view is clearly seated without table-height eyes.
+    /// Keep in sync with <c>WireSitSeats</c> cameraLocalY.
+    /// </summary>
+    private const float SeatedCameraLocalY = 1.18f;
+
+    // Last TV-look evaluation (for Scene/Game gizmos).
+    private bool debugHasTvLook;
+    private bool debugLookingAtTv;
+    private bool debugDotPass;
+    private bool debugBoundsHit;
+    private bool debugPhysicsHit;
+    private float debugDot;
+    private Vector3 debugCamPos;
+    private Vector3 debugCamFwd;
+    private Vector3 debugAimPoint;
+    private Bounds debugDisplayBounds;
+    private bool debugHasDisplayBounds;
+    private Vector3 debugRayHitPoint;
+    private bool debugHasRayHit;
 
     public PlayerSitHandler(PlayerController owner)
     {
@@ -84,6 +103,7 @@ public class PlayerSitHandler
 
         SitInteractable seat = currentSeat;
         currentSeat = null;
+        debugHasTvLook = false;
 
         ClearTvZoomImmediate();
         RestoreCameraHeight();
@@ -138,6 +158,89 @@ public class PlayerSitHandler
         ApplySeatedCameraHeight();
     }
 
+    /// <summary>
+    /// Scene + Game gizmos (enable Gizmos in the Game view). Shows look ray, aim cone,
+    /// TV screen bounds, and hit/miss coloring while sofa TV zoom is active.
+    /// </summary>
+    public void DrawGizmos()
+    {
+        if (!debugHasTvLook || owner == null || owner.mainCamera == null)
+            return;
+
+        Color rayColor = debugLookingAtTv ? new Color(0.2f, 1f, 0.35f, 1f) : new Color(1f, 0.35f, 0.2f, 1f);
+        Gizmos.color = rayColor;
+        Vector3 rayEnd = debugCamPos + debugCamFwd * TvRayLength;
+        Gizmos.DrawLine(debugCamPos, rayEnd);
+        if (debugHasRayHit)
+            Gizmos.DrawSphere(debugRayHitPoint, 0.04f);
+
+        // Aim point + line from camera.
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawLine(debugCamPos, debugAimPoint);
+        Gizmos.DrawWireSphere(debugAimPoint, 0.06f);
+
+        // Dot-threshold cone around the camera→aim axis (valid look directions).
+        Vector3 toAim = debugAimPoint - debugCamPos;
+        float aimDist = toAim.magnitude;
+        if (aimDist > 0.05f)
+        {
+            float maxAngleRad = Mathf.Acos(Mathf.Clamp(TvLookDotThreshold, -1f, 1f));
+            float radius = aimDist * Mathf.Tan(maxAngleRad);
+            DrawLookCone(debugCamPos, debugAimPoint, toAim / aimDist, radius,
+                debugDotPass ? Color.cyan : new Color(1f, 0.5f, 0f));
+        }
+
+        if (debugHasDisplayBounds)
+        {
+            Gizmos.color = debugBoundsHit
+                ? new Color(0.15f, 0.95f, 0.4f, 1f)
+                : new Color(1f, 0.85f, 0.1f, 1f);
+            Gizmos.DrawWireCube(debugDisplayBounds.center, debugDisplayBounds.size);
+
+            // Slightly thicker feel via a second inset box when zoom is on.
+            if (debugLookingAtTv)
+            {
+                Gizmos.color = new Color(0.2f, 1f, 0.5f, 0.85f);
+                Gizmos.DrawWireCube(debugDisplayBounds.center, debugDisplayBounds.size * 1.02f);
+            }
+        }
+
+#if UNITY_EDITOR
+        string label = debugLookingAtTv
+            ? $"TV zoom ON  dot={debugDot:F2}  bounds={debugBoundsHit}  phys={debugPhysicsHit}"
+            : $"TV zoom off  dot={debugDot:F2} (need≥{TvLookDotThreshold:F2})  bounds={debugBoundsHit}  phys={debugPhysicsHit}";
+        UnityEditor.Handles.Label(debugCamPos + Vector3.up * 0.12f, label);
+#endif
+    }
+
+    private static void DrawLookCone(Vector3 apex, Vector3 circleCenter, Vector3 normal, float radius, Color color)
+    {
+        Gizmos.color = color;
+        Vector3 n = normal.sqrMagnitude > 0.0001f ? normal.normalized : Vector3.forward;
+        Vector3 tangent = Vector3.Cross(n, Vector3.up);
+        if (tangent.sqrMagnitude < 0.001f)
+            tangent = Vector3.Cross(n, Vector3.right);
+        tangent.Normalize();
+        Vector3 bitangent = Vector3.Cross(n, tangent);
+
+        const int segments = 48;
+        Vector3 prev = circleCenter + tangent * radius;
+        for (int i = 1; i <= segments; i++)
+        {
+            float a = (i / (float)segments) * Mathf.PI * 2f;
+            Vector3 next = circleCenter + (tangent * Mathf.Cos(a) + bitangent * Mathf.Sin(a)) * radius;
+            Gizmos.DrawLine(prev, next);
+            prev = next;
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            float a = (i / 4f) * Mathf.PI * 2f;
+            Vector3 rim = circleCenter + (tangent * Mathf.Cos(a) + bitangent * Mathf.Sin(a)) * radius;
+            Gizmos.DrawLine(apex, rim);
+        }
+    }
+
     private void ApplySeatedCameraHeight()
     {
         if (owner.mainCamera == null)
@@ -168,6 +271,7 @@ public class PlayerSitHandler
     {
         if (owner.mainCamera == null || currentSeat == null || !currentSeat.EnableSofaTvZoom)
         {
+            debugHasTvLook = false;
             ClearTvZoomLerp();
             return;
         }
@@ -187,6 +291,15 @@ public class PlayerSitHandler
     private bool IsLookingAtTv(out Transform tvRoot)
     {
         tvRoot = null;
+        debugHasTvLook = false;
+        debugLookingAtTv = false;
+        debugDotPass = false;
+        debugBoundsHit = false;
+        debugPhysicsHit = false;
+        debugHasDisplayBounds = false;
+        debugHasRayHit = false;
+        debugDot = 0f;
+
         if (owner.mainCamera == null)
             return false;
 
@@ -216,49 +329,131 @@ public class PlayerSitHandler
             return false;
 
         Vector3 aimPoint = ResolveTvAimPoint(presenter, tvRoot);
-        Vector3 toTv = aimPoint - owner.mainCamera.transform.position;
+        Vector3 camPos = owner.mainCamera.transform.position;
+        Vector3 camFwd = owner.mainCamera.transform.forward;
+        Vector3 toTv = aimPoint - camPos;
         if (toTv.sqrMagnitude < 0.01f)
             return false;
 
-        float dot = Vector3.Dot(owner.mainCamera.transform.forward, toTv.normalized);
-        if (dot < TvLookDotThreshold)
-            return false;
+        float dot = Vector3.Dot(camFwd, toTv.normalized);
+        bool dotPass = dot >= TvLookDotThreshold;
 
-        // RaycastAll: zoom if the TV hierarchy is along the look ray (ignore props in front
-        // only when they fully block — still accept when TV is among hits).
-        Ray ray = new Ray(owner.mainCamera.transform.position, owner.mainCamera.transform.forward);
+        Bounds displayBounds = default;
+        bool hasBounds = TryGetDisplayBounds(presenter, tvRoot, out displayBounds);
+        Ray ray = new Ray(camPos, camFwd);
+        bool boundsHit = hasBounds && displayBounds.IntersectRay(ray);
+
+        // Physics is secondary: Play Mode disables the authored Screen collider, so a
+        // body/stand hit below the panel used to be the only way zoom registered.
+        bool physicsHit = false;
+        Vector3 physicsHitPoint = Vector3.zero;
         RaycastHit[] hits = Physics.RaycastAll(ray, TvRayLength, ~0, QueryTriggerInteraction.Ignore);
-        if (hits == null || hits.Length == 0)
+        if (hits != null && hits.Length > 0)
         {
-            // No collider along ray (TV mesh-only) — angle is enough.
-            return true;
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider col = hits[i].collider;
+                if (col == null)
+                    continue;
+                if (currentSeat != null && col.transform.IsChildOf(currentSeat.transform))
+                    continue;
+                if (col.transform.IsChildOf(owner.transform))
+                    continue;
+
+                if (IsTvHit(col, presenter, tvRoot))
+                {
+                    physicsHit = true;
+                    physicsHitPoint = hits[i].point;
+                    break;
+                }
+
+                // Occluder closer than the screen blocks unless bounds already say we hit the panel.
+                if (hasBounds)
+                {
+                    float boundsDist = Vector3.Distance(camPos, displayBounds.ClosestPoint(camPos));
+                    // Approximate: if first solid is clearly in front of aim, block.
+                    float aimDist = toTv.magnitude;
+                    if (hits[i].distance + 0.05f < aimDist * 0.85f && !boundsHit)
+                        break;
+                }
+
+                break;
+            }
         }
 
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-        for (int i = 0; i < hits.Length; i++)
+        bool looking = dotPass && (boundsHit || physicsHit || (!hasBounds && dot >= 0.82f));
+
+        // Debug snapshot for gizmos.
+        debugHasTvLook = true;
+        debugLookingAtTv = looking;
+        debugDotPass = dotPass;
+        debugBoundsHit = boundsHit;
+        debugPhysicsHit = physicsHit;
+        debugDot = dot;
+        debugCamPos = camPos;
+        debugCamFwd = camFwd;
+        debugAimPoint = aimPoint;
+        debugHasDisplayBounds = hasBounds;
+        debugDisplayBounds = displayBounds;
+        if (physicsHit)
         {
-            Collider col = hits[i].collider;
-            if (col == null)
-                continue;
-
-            // Skip the seat we are sitting on / player.
-            if (currentSeat != null && col.transform.IsChildOf(currentSeat.transform))
-                continue;
-            if (col.transform.IsChildOf(owner.transform))
-                continue;
-
-            if (IsTvHit(col, presenter, tvRoot))
-                return true;
-
-            // First non-TV / non-seat solid roughly blocks the view — but if we are clearly
-            // aimed at the TV (stronger dot), still allow zoom (coffee table edge cases).
-            if (dot >= 0.85f)
-                return true;
-
-            return false;
+            debugHasRayHit = true;
+            debugRayHitPoint = physicsHitPoint;
+        }
+        else if (boundsHit && hasBounds)
+        {
+            // Approximate entry point along the ray for the gizmo sphere.
+            displayBounds.IntersectRay(ray, out float enter);
+            debugHasRayHit = true;
+            debugRayHitPoint = ray.GetPoint(Mathf.Max(0f, enter));
         }
 
+        return looking;
+    }
+
+    private static bool TryGetDisplayBounds(TvScreenPresenter presenter, Transform tvRoot, out Bounds bounds)
+    {
+        if (presenter != null && presenter.TryGetWorldDisplayBounds(out bounds))
+            return bounds.size.sqrMagnitude > 0.0001f;
+
+        // Prefer a child named Screen over encapsulating the whole TV (stand pulls center down).
+        Transform screen = FindNamedChild(tvRoot, "Screen");
+        if (screen != null)
+        {
+            Renderer r = screen.GetComponent<Renderer>();
+            if (r != null)
+            {
+                bounds = r.bounds;
+                return true;
+            }
+
+            Collider c = screen.GetComponent<Collider>();
+            if (c != null)
+            {
+                bounds = c.bounds;
+                return true;
+            }
+        }
+
+        bounds = default;
         return false;
+    }
+
+    private static Transform FindNamedChild(Transform root, string name)
+    {
+        if (root == null)
+            return null;
+        if (root.name == name)
+            return root;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindNamedChild(root.GetChild(i), name);
+            if (found != null)
+                return found;
+        }
+
+        return null;
     }
 
     private static bool IsTvHit(Collider col, TvScreenPresenter presenter, Transform tvRoot)
@@ -270,11 +465,9 @@ public class PlayerSitHandler
         }
 
         if (tvRoot != null &&
-            (col.transform == tvRoot || col.transform.IsChildOf(tvRoot) ||
-             col.GetComponentInParent<Transform>() == tvRoot))
+            (col.transform == tvRoot || col.transform.IsChildOf(tvRoot)))
             return true;
 
-        // Name fallback for Screen / Body under TV wrappers.
         Transform t = col.transform;
         while (t != null)
         {
@@ -289,39 +482,20 @@ public class PlayerSitHandler
     private static Vector3 ResolveTvAimPoint(TvScreenPresenter presenter, Transform tvRoot)
     {
         if (presenter != null)
-        {
-            if (presenter.DisplayTransform != null)
-                return presenter.DisplayTransform.position;
+            return presenter.GetAimPoint();
 
-            if (presenter.ScreenRoot != null)
-            {
-                Renderer r = presenter.ScreenRenderer;
-                if (r != null)
-                    return r.bounds.center;
-                return presenter.ScreenRoot.position;
-            }
-        }
+        if (TryGetDisplayBounds(null, tvRoot, out Bounds b))
+            return b.center;
 
-        // TV wrapper root is often at room origin while the mesh/collider is offset —
-        // prefer renderer or collider bounds.
         Renderer[] renderers = tvRoot.GetComponentsInChildren<Renderer>();
         if (renderers != null && renderers.Length > 0)
         {
-            Bounds b = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
-                b.Encapsulate(renderers[i].bounds);
-            if (b.size.sqrMagnitude > 0.0001f)
-                return b.center;
-        }
-
-        Collider[] cols = tvRoot.GetComponentsInChildren<Collider>();
-        if (cols != null && cols.Length > 0)
-        {
-            Bounds b = cols[0].bounds;
-            for (int i = 1; i < cols.Length; i++)
-                b.Encapsulate(cols[i].bounds);
-            if (b.size.sqrMagnitude > 0.0001f)
-                return b.center;
+            // Prefer Screen-named renderer only.
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null && renderers[i].gameObject.name.StartsWith("Screen"))
+                    return renderers[i].bounds.center;
+            }
         }
 
         return tvRoot.position;

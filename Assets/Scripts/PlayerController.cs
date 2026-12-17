@@ -143,6 +143,12 @@ public class PlayerController : MonoBehaviour
         sitHandler?.LateUpdate();
     }
 
+    private void OnDrawGizmos()
+    {
+        // Sofa→TV look debug (ray / cone / screen bounds). Toggle Gizmos in Game view.
+        sitHandler?.DrawGizmos();
+    }
+
     private void HandlePhoneInput()
     {
         if (isDrawingMode)

@@ -91,4 +91,21 @@ public class SitInteractable : MonoBehaviour, IInteractable
         standLocalOffset = standOffset;
     }
 #endif
+
+    private void OnDrawGizmosSelected()
+    {
+        Transform anchor = SitAnchor;
+        if (anchor == null)
+            return;
+
+        Gizmos.color = new Color(0.2f, 0.85f, 1f, 0.9f);
+        Gizmos.DrawWireSphere(anchor.position, 0.08f);
+        Gizmos.DrawLine(anchor.position, anchor.position + anchor.forward * 0.45f);
+
+        if (enableSofaTvZoom && tvTarget != null)
+        {
+            Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.8f);
+            Gizmos.DrawLine(anchor.position + Vector3.up * 0.5f, tvTarget.position);
+        }
+    }
 }

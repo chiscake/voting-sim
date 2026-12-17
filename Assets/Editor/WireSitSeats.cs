@@ -97,9 +97,9 @@ public static class WireSitSeats
             seat = sofaRoot.TransformPoint(new Vector3(-1.05f, 0.38f, 0f));
         }
 
-        // PlayerSitHandler also drops camera local Y while seated; keep root near cushion.
-        const float cameraLocalY = 0.52f;
-        const float seatedEyeAboveSeat = 0.38f;
+        // Match PlayerSitHandler.SeatedCameraLocalY (standing cam ≈ 1.55).
+        const float cameraLocalY = 1.18f;
+        const float seatedEyeAboveSeat = 0.68f;
         Vector3 playerPos = seat;
         playerPos.y = seat.y + seatedEyeAboveSeat - cameraLocalY;
 
@@ -190,18 +190,22 @@ public static class WireSitSeats
         Vector3 seat;
         if (bounds.size.sqrMagnitude > 0.01f)
         {
-            seat = bounds.center;
-            seat.y = bounds.min.y + Mathf.Clamp(bounds.size.y * 0.35f, 0.35f, 0.5f);
-            // Onto the cushion (AABB rear = backrest).
-            seat += face * Mathf.Max(0.15f, bounds.extents.z * 0.25f + 0.1f);
+            // Center on the chair→desk axis only (ignore lateral AABB drift that nudged sit right).
+            Vector3 fromChair = bounds.center - chair.position;
+            float along = Vector3.Dot(fromChair, face);
+            float cushionY = bounds.min.y + Mathf.Clamp(bounds.size.y * 0.35f, 0.35f, 0.5f);
+            float forward = Mathf.Max(0.12f, along * 0.35f + 0.12f);
+            seat = chair.position + face * forward;
+            seat.y = cushionY;
         }
         else
         {
-            seat = chair.position + Vector3.up * 0.42f + face * 0.2f;
+            seat = chair.position + Vector3.up * 0.42f + face * 0.18f;
         }
 
-        const float cameraLocalY = 0.52f;
-        const float seatedEyeAboveSeat = 0.4f;
+        // Match PlayerSitHandler.SeatedCameraLocalY (standing cam ≈ 1.55).
+        const float cameraLocalY = 1.18f;
+        const float seatedEyeAboveSeat = 0.68f;
         Vector3 playerPos = seat;
         playerPos.y = seat.y + seatedEyeAboveSeat - cameraLocalY;
 
