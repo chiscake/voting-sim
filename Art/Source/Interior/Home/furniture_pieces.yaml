@@ -1,0 +1,43 @@
+# Home furniture extracted from monolithic Room (Visual FBX + Prefab Colliders wrappers)
+# Prefabs: Assets/Art/Interior/Home/Prefabs/<Name>.prefab
+pieces:
+  - name: Cabinet
+    source_blend: Art/Source/Interior/Home/Cabinet.blend
+    unity_fbx: Assets/Art/Interior/Home/Models/Cabinet.fbx
+    unity_prefab: Assets/Art/Interior/Home/Prefabs/Cabinet.prefab
+  - name: Chair
+    source_blend: Art/Source/Interior/Home/Chair.blend
+    unity_fbx: Assets/Art/Interior/Home/Models/Chair.fbx
+    unity_prefab: Assets/Art/Interior/Home/Prefabs/Chair.prefab
+  - name: CoffeeTable
+    source_blend: Art/Source/Interior/Home/CoffeeTable.blend
+    unity_fbx: Assets/Art/Interior/Home/Models/CoffeeTable.fbx
+    unity_prefab: Assets/Art/Interior/Home/Prefabs/CoffeeTable.prefab
+  - name: Sofa
+    source_blend: Art/Source/Interior/Home/Sofa.blend
+    unity_fbx: Assets/Art/Interior/Home/Models/Sofa.fbx
+    unity_prefab: Assets/Art/Interior/Home/Prefabs/Sofa.prefab
+  - name: Table
+    source_blend: Art/Source/Interior/Home/Table.blend
+    unity_fbx: Assets/Art/Interior/Home/Models/Table.fbx
+    unity_prefab: Assets/Art/Interior/Home/Prefabs/Table.prefab
+  - name: TV
+    source_blend: Art/Source/Interior/Home/TV.blend
+    unity_fbx: Assets/Art/Interior/Home/Models/TV.fbx
+    unity_prefab: Assets/Art/Interior/Home/Prefabs/TV.prefab
+    notes: Screen child + M_ScreenOff for TvScreenPresenter
+
+shell:
+  source_blend: Art/Source/Interior/Home/Room.blend
+  unity_fbx: Assets/Art/Interior/Home/Models/Room.fbx
+  unity_prefab: Assets/Art/Interior/Home/Prefabs/Room.prefab
+  objects:
+    - Walls
+    - Floor
+    - Roof
+    - Window
+    - Door
+    - Blackout
+    - Lamp
+    - LightSwitch
+    - LightSwitchButton
