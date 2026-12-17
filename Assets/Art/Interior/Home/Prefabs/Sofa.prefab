@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &45020928473371265
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6035099980066700891}
+  m_Layer: 0
+  m_Name: SitAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6035099980066700891
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 45020928473371265}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: -1.13, y: 0.095, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6981574717495269747}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &643394533979961624
 GameObject:
   m_ObjectHideFlags: 0
@@ -127,6 +158,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6981574717495269747}
+  - component: {fileID: 8483935522618592387}
   m_Layer: 0
   m_Name: Sofa
   m_TagString: Untagged
@@ -149,8 +181,27 @@ Transform:
   m_Children:
   - {fileID: 6060743234781131501}
   - {fileID: 668174105976693174}
+  - {fileID: 6035099980066700891}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8483935522618592387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6576833315187366760}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d37f9c2947ffdbafa493085829656e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SitInteractable
+  sitPromptText: "[E] \u0421\u0435\u0441\u0442\u044C \u043D\u0430 \u0434\u0438\u0432\u0430\u043D"
+  occupiedPromptText: 
+  sitAnchor: {fileID: 6035099980066700891}
+  standLocalOffset: {x: 0, y: 0, z: 0.85}
+  enableSofaTvZoom: 1
+  tvTarget: {fileID: 0}
 --- !u!1001 &4326716302939369392
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -42,7 +42,8 @@ public class PlayerInteractionHandler
                 // Передаем interactLayerMask в Raycast
                 if (Physics.Raycast(ray, out RaycastHit hit, owner.pickUpRange, interactLayerMask))
                 {
-                    IInteractable interactable = hit.collider.GetComponent<IInteractable>();
+                    // Visual+Colliders wrappers keep IInteractable on the root, collider on Body.
+                    IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
                     if (interactable != null)
                     {
                         interactable.Interact(owner);
@@ -60,16 +61,16 @@ public class PlayerInteractionHandler
         // Передаем interactLayerMask в Raycast для проверки взгляда и подсветки
         if (Physics.Raycast(ray, out RaycastHit hit, owner.pickUpRange, interactLayerMask))
         {
-            // 1. Проверяем интерактивный объект
-            IInteractable interactable = hit.collider.GetComponent<IInteractable>();
+            // 1. Interactive object (may live on wrapper root above Colliders/Body)
+            IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
             if (interactable != null)
             {
                 SetPromptText(interactable.GetInteractPrompt());
             }
             else
             {
-                // 2. Проверяем предмет для инвентаря (F)
-                WorldItem worldItem = hit.collider.GetComponent<WorldItem>();
+                // 2. Inventory pickup (F)
+                WorldItem worldItem = hit.collider.GetComponentInParent<WorldItem>();
                 if (worldItem != null)
                 {
                     SetPromptText("[F] Подобрать в инвентарь");
@@ -80,7 +81,7 @@ public class PlayerInteractionHandler
                 }
             }
 
-            Outline hitOutline = hit.collider.GetComponent<Outline>();
+            Outline hitOutline = hit.collider.GetComponentInParent<Outline>();
             if (hitOutline != currentOutline)
             {
                 DisableCurrentOutline();

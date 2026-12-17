@@ -558,6 +558,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8483935522618592387, guid: ae68bd941ea0096f9b889aaf01182014, type: 3}
+      propertyPath: tvTarget
+      value: 
+      objectReference: {fileID: 360584620}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -861,6 +865,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7228909ec5fd3d11ba28f76914f4a8c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TvScreenPresenter
+--- !u!4 &360584620 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3813719876623263786, guid: ff611e9333c0e3180834597579083329, type: 3}
+  m_PrefabInstance: {fileID: 360584618}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &413746252
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -913,6 +922,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8483935522618592387, guid: ae68bd941ea0096f9b889aaf01182014, type: 3}
+      propertyPath: tvTarget
+      value: 
+      objectReference: {fileID: 360584620}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1847,6 +1860,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8483935522618592387, guid: ae68bd941ea0096f9b889aaf01182014, type: 3}
+      propertyPath: tvTarget
+      value: 
+      objectReference: {fileID: 360584620}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2456,6 +2473,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8483935522618592387, guid: ae68bd941ea0096f9b889aaf01182014, type: 3}
+      propertyPath: tvTarget
+      value: 
+      objectReference: {fileID: 360584620}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

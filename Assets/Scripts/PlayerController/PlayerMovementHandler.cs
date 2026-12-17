@@ -20,6 +20,13 @@ public class PlayerMovementHandler
     {
         if (owner.moveAction == null) return;
 
+        // Seated: no walk / sprint / jump. Jump is consumed by PlayerSitHandler to stand.
+        if (owner.SitHandler != null && owner.SitHandler.IsSitting)
+        {
+            moveDirection = Vector3.zero;
+            return;
+        }
+
         Vector2 moveVector = owner.moveAction.action.ReadValue<Vector2>();
         bool isRunning = owner.sprintAction != null && owner.sprintAction.action.IsPressed();
         float currentSpeed = isRunning ? owner.runningSpeed : owner.walkSpeed;
@@ -52,6 +59,12 @@ public class PlayerMovementHandler
     public void LateUpdate()
     {
         if (!owner.enableHeadBob || owner.mainCamera == null) return;
+
+        if (owner.SitHandler != null && owner.SitHandler.IsSitting)
+        {
+            ResetHeadBob();
+            return;
+        }
 
         if (!owner.characterController.isGrounded)
         {
