@@ -59,9 +59,9 @@
 
 ## Current gameplay state
 
-Implemented (prototype in `SampleScene`): FPS walk/look/sprint/jump; raycast interact (E); grab/throw/drop; inventory hotbar; ballot draw UI; pause menu; QuickOutline highlights.
+Implemented (prototype in `SampleScene`): FPS walk/look/sprint/jump; raycast interact (E); grab/throw/drop; inventory hotbar; ballot draw UI; pause menu; QuickOutline highlights. Candidate catalog ScriptableObjects; ElectionSession picks X per playthrough; phone BrowserFeed lists intro + selected candidates; CandidateStandDisplay stub for world stands.
 
-Not done yet (roadmap Stage 1–2+): furnish polling station (desk/booth/urn); registration desk flow; ballot validation; ballot box; on-screen guidance; main menu; candidates; Windows build polish.
+Not done yet (roadmap Stage 1–2+): furnish polling station (desk/booth/urn); registration desk flow; ballot validation; ballot box; on-screen guidance; main menu; Windows build polish.
 
 Greybox room scene exists: `PollingStation.unity` (rebuild via menu **Voting Sim → Build Polling Station Greybox Scene** or `PollingStationSceneBuilder.Build`).
 

@@ -23,6 +23,9 @@ public class CharacterCreationController : MonoBehaviour
     [SerializeField] private Transform modelSpawnPoint;          // Точка спавна 3D модели
     [SerializeField] private string gameSceneName = "GameScene";
 
+    [Header("Election")]
+    [SerializeField] private CandidateCatalog candidateCatalog;
+
     private int currentModelIndex = 0;
     private GameObject currentSpawnedModel;                      // Текущая модель на сцене
 
@@ -149,6 +152,17 @@ public class CharacterCreationController : MonoBehaviour
         {
             PlayerData.Instance.SetCharacterData(fName, lName, sex, currentModelIndex, chosenPortrait);
         }
+
+        if (ElectionSession.Instance == null)
+        {
+            var go = new GameObject("ElectionSession");
+            go.AddComponent<ElectionSession>();
+        }
+
+        if (candidateCatalog != null)
+            ElectionSession.Instance.BeginNewGame(candidateCatalog);
+        else
+            Debug.LogError("CharacterCreationController: candidateCatalog is not assigned.");
 
         SceneManager.LoadScene(gameSceneName);
     }
