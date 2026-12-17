@@ -101,9 +101,6 @@ public static class BuildTvNewsStudio
                         sb.AppendLine("  mat: " + (m != null ? m.name : "null"));
                 }
 
-                Transform overlay = tv.Find("TvScreenDisplayMesh");
-                sb.AppendLine("overlay=" + (overlay != null ? "yes" : "no"));
-
                 float distance = Mathf.Max(b.extents.y, b.extents.z) * 2.4f + 1.2f;
                 // Capture both thin-axis sides; keep the larger (more colorful) file as primary.
                 string bestPath = null;
@@ -194,15 +191,6 @@ public static class BuildTvNewsStudio
             renderer.sharedMaterials = mats;
         }
 
-        // Overlay quad (built by EnsureDisplayReady) gets the same preview mat.
-        Transform overlay = renderer.transform.Find("TvScreenDisplayMesh");
-        if (overlay != null)
-        {
-            var quadRenderer = overlay.GetComponent<MeshRenderer>();
-            if (quadRenderer != null)
-                quadRenderer.sharedMaterial = mat;
-        }
-
         return mat;
     }
 
@@ -262,9 +250,6 @@ public static class BuildTvNewsStudio
         var tvPresenter = tv.GetComponent<TvScreenPresenter>();
         if (tvPresenter == null)
             tvPresenter = tv.gameObject.AddComponent<TvScreenPresenter>();
-        var presenterSo = new SerializedObject(tvPresenter);
-        presenterSo.FindProperty("screenOutwardLocal").vector3Value = new Vector3(-1f, 0f, 0f);
-        presenterSo.ApplyModifiedPropertiesWithoutUndo();
         sb.AppendLine("TV presenter on " + tv.name);
 
         GameObject studioRoot = BuildStudioZone(layer, sb);
@@ -340,7 +325,8 @@ public static class BuildTvNewsStudio
         // Studio camera looking at desk / anchor
         var camGo = new GameObject("TvStudioCamera");
         camGo.transform.SetParent(root.transform, false);
-        camGo.transform.localPosition = new Vector3(0f, 1.25f, -3.2f);
+        // Pull back so the M_ScreenOff UV framing isn't too tight on the panel.
+        camGo.transform.localPosition = new Vector3(0f, 1.25f, -4.4f);
         camGo.transform.localRotation = Quaternion.Euler(5f, 0f, 0f);
         var cam = camGo.AddComponent<Camera>();
         cam.tag = "Untagged";
