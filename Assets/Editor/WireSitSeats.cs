@@ -88,17 +88,18 @@ public static class WireSitSeats
         if (bounds.size.sqrMagnitude > 0.01f)
         {
             seat = bounds.center;
-            seat.y = bounds.min.y + Mathf.Clamp(bounds.size.y * 0.45f, 0.35f, 0.55f);
+            seat.y = bounds.min.y + Mathf.Clamp(bounds.size.y * 0.42f, 0.32f, 0.48f);
             // Sit slightly forward of the backrest (toward room / +X).
-            seat.x = Mathf.Lerp(bounds.min.x, bounds.max.x, 0.55f);
+            seat.x = Mathf.Lerp(bounds.min.x, bounds.max.x, 0.62f);
         }
         else
         {
-            seat = sofaRoot.TransformPoint(new Vector3(-1.13f, 0.42f, 0f));
+            seat = sofaRoot.TransformPoint(new Vector3(-1.05f, 0.38f, 0f));
         }
 
-        const float cameraLocalY = 0.875f;
-        const float seatedEyeAboveSeat = 0.55f;
+        // PlayerSitHandler also drops camera local Y while seated; keep root near cushion.
+        const float cameraLocalY = 0.52f;
+        const float seatedEyeAboveSeat = 0.38f;
         Vector3 playerPos = seat;
         playerPos.y = seat.y + seatedEyeAboveSeat - cameraLocalY;
 
@@ -108,12 +109,11 @@ public static class WireSitSeats
         if (face.sqrMagnitude < 0.01f)
             face = Vector3.right;
 
-        anchor.localPosition = sofaRoot.InverseTransformPoint(playerPos);
-        Vector3 localFace = sofaRoot.InverseTransformDirection(face);
-        localFace.y = 0f;
-        if (localFace.sqrMagnitude < 0.01f)
-            localFace = Vector3.right;
-        anchor.localRotation = Quaternion.LookRotation(localFace.normalized, Vector3.up);
+        // World-pose then reparent so local values stay correct under identity sofa root.
+        anchor.SetParent(null, true);
+        anchor.position = playerPos;
+        anchor.rotation = Quaternion.LookRotation(face, Vector3.up);
+        anchor.SetParent(sofaRoot, true);
     }
 
     private static string WireDeskAndChairsPrefab()
@@ -147,7 +147,8 @@ public static class WireSitSeats
             var so = new SerializedObject(sit);
             so.FindProperty("sitAnchor").objectReferenceValue = anchor;
             so.FindProperty("enableSofaTvZoom").boolValue = false;
-            so.FindProperty("standLocalOffset").vector3Value = new Vector3(0f, 0f, -0.7f);
+            // SitAnchor forward faces the desk; stand back into the aisle (-Z local).
+            so.FindProperty("standLocalOffset").vector3Value = new Vector3(0f, 0f, -0.55f);
             so.FindProperty("sitPromptText").stringValue = "[E] Сесть";
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -181,37 +182,70 @@ public static class WireSitSeats
 
     private static void PlaceChairSitAnchor(Transform chair, Transform anchor)
     {
+        // Face the Desk sibling — do NOT use -chair.up. OfficeChair (2) has an extra +90° Y,
+        // so -up points sideways and parked the player behind the backrest.
+        Vector3 face = ResolveChairFaceTowardDesk(chair);
+
         Bounds bounds = ComputeMeshBounds(chair);
         Vector3 seat;
         if (bounds.size.sqrMagnitude > 0.01f)
         {
             seat = bounds.center;
-            seat.y = bounds.min.y + Mathf.Clamp(bounds.size.y * 0.48f, 0.4f, 0.55f);
+            seat.y = bounds.min.y + Mathf.Clamp(bounds.size.y * 0.35f, 0.35f, 0.5f);
+            // Onto the cushion (AABB rear = backrest).
+            seat += face * Mathf.Max(0.15f, bounds.extents.z * 0.25f + 0.1f);
         }
         else
         {
-            // OfficeChair (2) local pose under DeskAndChairs; sit slightly above origin.
-            seat = chair.TransformPoint(new Vector3(0f, 0.45f, 0f));
+            seat = chair.position + Vector3.up * 0.42f + face * 0.2f;
         }
 
-        const float cameraLocalY = 0.875f;
-        const float seatedEyeAboveSeat = 0.5f;
+        const float cameraLocalY = 0.52f;
+        const float seatedEyeAboveSeat = 0.4f;
         Vector3 playerPos = seat;
         playerPos.y = seat.y + seatedEyeAboveSeat - cameraLocalY;
 
-        // ChairIso FBX is rotated -90° X in the prefab: world "forward" ≈ -transform.up.
+        Transform parent = chair;
+        anchor.SetParent(null, true);
+        anchor.position = playerPos;
+        anchor.rotation = Quaternion.LookRotation(face, Vector3.up);
+        anchor.SetParent(parent, true);
+    }
+
+    private static Vector3 ResolveChairFaceTowardDesk(Transform chair)
+    {
+        Transform desk = null;
+        if (chair.parent != null)
+        {
+            desk = chair.parent.Find("Desk");
+            if (desk == null)
+            {
+                for (int i = 0; i < chair.parent.childCount; i++)
+                {
+                    Transform c = chair.parent.GetChild(i);
+                    if (c.name == "Desk" || c.name.StartsWith("Desk"))
+                    {
+                        desk = c;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (desk != null)
+        {
+            Vector3 toDesk = Vector3.ProjectOnPlane(desk.position - chair.position, Vector3.up);
+            if (toDesk.sqrMagnitude > 0.01f)
+                return toDesk.normalized;
+        }
+
+        // Fallbacks for odd layouts.
         Vector3 face = Vector3.ProjectOnPlane(-chair.up, Vector3.up);
         if (face.sqrMagnitude < 0.01f)
             face = Vector3.ProjectOnPlane(chair.forward, Vector3.up);
         if (face.sqrMagnitude < 0.01f)
             face = Vector3.forward;
-        face.Normalize();
-
-        // SitAnchor is a child of the rotated chair — store an upright world yaw as local rot
-        // by converting world look into chair-local space carefully.
-        anchor.localPosition = chair.InverseTransformPoint(playerPos);
-        Quaternion worldLook = Quaternion.LookRotation(face, Vector3.up);
-        anchor.rotation = worldLook; // sets localRotation relative to parent
+        return face.normalized;
     }
 
     private static string RefreshHomeSofaTvTargets()

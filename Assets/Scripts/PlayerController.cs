@@ -140,6 +140,7 @@ public class PlayerController : MonoBehaviour
 
         lookHandler.LateUpdate();
         movementHandler.LateUpdate();
+        sitHandler?.LateUpdate();
     }
 
     private void HandlePhoneInput()

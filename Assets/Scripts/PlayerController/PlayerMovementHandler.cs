@@ -60,11 +60,9 @@ public class PlayerMovementHandler
     {
         if (!owner.enableHeadBob || owner.mainCamera == null) return;
 
+        // Seated camera height is owned by PlayerSitHandler — do not reset bob to standing Y.
         if (owner.SitHandler != null && owner.SitHandler.IsSitting)
-        {
-            ResetHeadBob();
             return;
-        }
 
         if (!owner.characterController.isGrounded)
         {

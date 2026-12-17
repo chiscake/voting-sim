@@ -59,9 +59,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7643318759419005620}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0.44999996, z: -0.19230768}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0.61532426, y: 0.3483907, z: 0.3483907, w: 0.61532426}
+  m_LocalPosition: {x: 0.07156243, y: -0.042937465, z: 0.116960324}
+  m_LocalScale: {x: 1.0000007, y: 1.0000001, z: 1.0000008}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2175051998243620502}
@@ -339,7 +339,7 @@ MonoBehaviour:
   sitPromptText: "[E] \u0421\u0435\u0441\u0442\u044C"
   occupiedPromptText: 
   sitAnchor: {fileID: 556818914494739013}
-  standLocalOffset: {x: 0, y: 0, z: -0.7}
+  standLocalOffset: {x: 0, y: 0, z: -0.55}
   enableSofaTvZoom: 0
   tvTarget: {fileID: 0}
 --- !u!4 &2175051998243620502 stripped

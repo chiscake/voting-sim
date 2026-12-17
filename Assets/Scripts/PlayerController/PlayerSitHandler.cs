@@ -15,11 +15,16 @@ public class PlayerSitHandler
     private float defaultFov = 60f;
     private bool fovCaptured;
     private bool tvZoomApplied;
+    private float defaultCameraLocalY = 0.875f;
+    private bool cameraHeightCaptured;
 
     private const float ZoomedFov = 32f;
-    private const float FovLerpSpeed = 8f;
-    private const float TvLookDotThreshold = 0.82f;
-    private const float TvRayLength = 8f;
+    private const float FovLerpSpeed = 10f;
+    /// <summary>Cosine of max angle from camera forward to TV (~50°).</summary>
+    private const float TvLookDotThreshold = 0.64f;
+    private const float TvRayLength = 12f;
+    /// <summary>Lower seated eye height (player camera local Y while sitting).</summary>
+    private const float SeatedCameraLocalY = 0.52f;
 
     public PlayerSitHandler(PlayerController owner)
     {
@@ -64,6 +69,7 @@ public class PlayerSitHandler
         if (owner.characterController != null)
             owner.characterController.enabled = true;
 
+        ApplySeatedCameraHeight();
         CaptureDefaultFov();
         ClearTvZoomImmediate();
 
@@ -80,15 +86,14 @@ public class PlayerSitHandler
         currentSeat = null;
 
         ClearTvZoomImmediate();
+        RestoreCameraHeight();
 
         seat.GetStandPose(out Vector3 standPos, out Quaternion standRot);
 
-        // Prefer the pre-sit position if it is still near the seat (avoids teleport surprises).
         Vector3 candidate = resumePosition;
         if (Vector3.Distance(candidate, seat.SitAnchor.position) > 2.5f)
             candidate = standPos;
 
-        // Keep standing height from resume (CharacterController feet).
         candidate.y = resumePosition.y;
 
         if (owner.characterController != null)
@@ -108,7 +113,6 @@ public class PlayerSitHandler
         if (!IsSitting)
             return;
 
-        // Space / Jump stands up while seated (does not jump).
         if (owner.jumpAction != null && owner.jumpAction.action.WasPressedThisFrame())
         {
             StandUp();
@@ -124,6 +128,40 @@ public class PlayerSitHandler
             owner.characterController.enabled = true;
 
         UpdateSofaTvZoom();
+    }
+
+    /// <summary>Called from PlayerController.LateUpdate after movement/look so height sticks.</summary>
+    public void LateUpdate()
+    {
+        if (!IsSitting)
+            return;
+        ApplySeatedCameraHeight();
+    }
+
+    private void ApplySeatedCameraHeight()
+    {
+        if (owner.mainCamera == null)
+            return;
+
+        if (!cameraHeightCaptured)
+        {
+            defaultCameraLocalY = owner.mainCamera.transform.localPosition.y;
+            cameraHeightCaptured = true;
+        }
+
+        Vector3 local = owner.mainCamera.transform.localPosition;
+        local.y = SeatedCameraLocalY;
+        owner.mainCamera.transform.localPosition = local;
+    }
+
+    private void RestoreCameraHeight()
+    {
+        if (owner.mainCamera == null || !cameraHeightCaptured)
+            return;
+
+        Vector3 local = owner.mainCamera.transform.localPosition;
+        local.y = defaultCameraLocalY;
+        owner.mainCamera.transform.localPosition = local;
     }
 
     private void UpdateSofaTvZoom()
@@ -148,23 +186,37 @@ public class PlayerSitHandler
 
     private bool IsLookingAtTv(out Transform tvRoot)
     {
-        tvRoot = currentSeat.TvTarget;
-        if (tvRoot == null)
-        {
-            TvScreenPresenter presenter = Object.FindAnyObjectByType<TvScreenPresenter>();
-            if (presenter != null)
-                tvRoot = presenter.transform;
-        }
-
-        if (tvRoot == null || owner.mainCamera == null)
+        tvRoot = null;
+        if (owner.mainCamera == null)
             return false;
 
-        Transform aim = tvRoot;
-        TvScreenPresenter onTv = tvRoot.GetComponent<TvScreenPresenter>();
-        if (onTv != null && onTv.DisplayTransform != null)
-            aim = onTv.DisplayTransform;
+        TvScreenPresenter presenter = null;
+        if (currentSeat.TvTarget != null)
+        {
+            tvRoot = currentSeat.TvTarget;
+            presenter = tvRoot.GetComponent<TvScreenPresenter>()
+                        ?? tvRoot.GetComponentInChildren<TvScreenPresenter>()
+                        ?? tvRoot.GetComponentInParent<TvScreenPresenter>();
+        }
 
-        Vector3 toTv = aim.position - owner.mainCamera.transform.position;
+        if (presenter == null)
+            presenter = Object.FindAnyObjectByType<TvScreenPresenter>();
+
+        if (presenter != null)
+            tvRoot = presenter.transform;
+
+        if (tvRoot == null)
+        {
+            GameObject named = GameObject.Find("TV");
+            if (named != null)
+                tvRoot = named.transform;
+        }
+
+        if (tvRoot == null)
+            return false;
+
+        Vector3 aimPoint = ResolveTvAimPoint(presenter, tvRoot);
+        Vector3 toTv = aimPoint - owner.mainCamera.transform.position;
         if (toTv.sqrMagnitude < 0.01f)
             return false;
 
@@ -172,14 +224,107 @@ public class PlayerSitHandler
         if (dot < TvLookDotThreshold)
             return false;
 
-        // Confirm the look ray actually hits the TV hierarchy (not something in front).
+        // RaycastAll: zoom if the TV hierarchy is along the look ray (ignore props in front
+        // only when they fully block — still accept when TV is among hits).
         Ray ray = new Ray(owner.mainCamera.transform.position, owner.mainCamera.transform.forward);
-        if (!Physics.Raycast(ray, out RaycastHit hit, TvRayLength))
-            return dot >= 0.95f; // loose fallback if TV has no collider along the ray
+        RaycastHit[] hits = Physics.RaycastAll(ray, TvRayLength, ~0, QueryTriggerInteraction.Ignore);
+        if (hits == null || hits.Length == 0)
+        {
+            // No collider along ray (TV mesh-only) — angle is enough.
+            return true;
+        }
 
-        return hit.collider.GetComponentInParent<TvScreenPresenter>() != null
-               || hit.collider.transform.IsChildOf(tvRoot)
-               || hit.collider.transform == tvRoot;
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i].collider;
+            if (col == null)
+                continue;
+
+            // Skip the seat we are sitting on / player.
+            if (currentSeat != null && col.transform.IsChildOf(currentSeat.transform))
+                continue;
+            if (col.transform.IsChildOf(owner.transform))
+                continue;
+
+            if (IsTvHit(col, presenter, tvRoot))
+                return true;
+
+            // First non-TV / non-seat solid roughly blocks the view — but if we are clearly
+            // aimed at the TV (stronger dot), still allow zoom (coffee table edge cases).
+            if (dot >= 0.85f)
+                return true;
+
+            return false;
+        }
+
+        return false;
+    }
+
+    private static bool IsTvHit(Collider col, TvScreenPresenter presenter, Transform tvRoot)
+    {
+        if (presenter != null)
+        {
+            if (col.GetComponentInParent<TvScreenPresenter>() == presenter)
+                return true;
+        }
+
+        if (tvRoot != null &&
+            (col.transform == tvRoot || col.transform.IsChildOf(tvRoot) ||
+             col.GetComponentInParent<Transform>() == tvRoot))
+            return true;
+
+        // Name fallback for Screen / Body under TV wrappers.
+        Transform t = col.transform;
+        while (t != null)
+        {
+            if (t.name == "TV" || t.name == "Screen")
+                return true;
+            t = t.parent;
+        }
+
+        return false;
+    }
+
+    private static Vector3 ResolveTvAimPoint(TvScreenPresenter presenter, Transform tvRoot)
+    {
+        if (presenter != null)
+        {
+            if (presenter.DisplayTransform != null)
+                return presenter.DisplayTransform.position;
+
+            if (presenter.ScreenRoot != null)
+            {
+                Renderer r = presenter.ScreenRenderer;
+                if (r != null)
+                    return r.bounds.center;
+                return presenter.ScreenRoot.position;
+            }
+        }
+
+        // TV wrapper root is often at room origin while the mesh/collider is offset —
+        // prefer renderer or collider bounds.
+        Renderer[] renderers = tvRoot.GetComponentsInChildren<Renderer>();
+        if (renderers != null && renderers.Length > 0)
+        {
+            Bounds b = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                b.Encapsulate(renderers[i].bounds);
+            if (b.size.sqrMagnitude > 0.0001f)
+                return b.center;
+        }
+
+        Collider[] cols = tvRoot.GetComponentsInChildren<Collider>();
+        if (cols != null && cols.Length > 0)
+        {
+            Bounds b = cols[0].bounds;
+            for (int i = 1; i < cols.Length; i++)
+                b.Encapsulate(cols[i].bounds);
+            if (b.size.sqrMagnitude > 0.0001f)
+                return b.center;
+        }
+
+        return tvRoot.position;
     }
 
     private void CaptureDefaultFov()
