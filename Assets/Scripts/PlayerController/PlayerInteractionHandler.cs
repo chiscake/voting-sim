@@ -81,7 +81,13 @@ public class PlayerInteractionHandler
                 }
             }
 
-            Outline hitOutline = hit.collider.GetComponentInParent<Outline>();
+            // Prefer the Outline on the IInteractable root (Visual+Colliders wrappers). Falling back to the
+            // collider parent chain still supports single-mesh props that keep Outline on the same object.
+            Outline hitOutline = null;
+            if (interactable is Component interactableComponent)
+                hitOutline = interactableComponent.GetComponent<Outline>();
+            if (hitOutline == null)
+                hitOutline = hit.collider.GetComponentInParent<Outline>();
             if (hitOutline != currentOutline)
             {
                 DisableCurrentOutline();
