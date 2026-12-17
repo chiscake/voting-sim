@@ -89,6 +89,7 @@ public static class BuildPryanikProps
             "Sizes m: unwrapped {0:F3}×{1:F3}×{2:F3}; wrapped {3:F3}×{4:F3}×{5:F3}",
             UnwrappedSizeX, UnwrappedSizeZ, UnwrappedHeight,
             WrappedSizeX, WrappedSizeZ, WrappedHeight));
+        Debug.Log(sb.ToString());
         return sb.ToString();
     }
 
@@ -152,12 +153,16 @@ public static class BuildPryanikProps
         label.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(label);
 
-        // Cellophane — thin warm film (see dough through wrap; match M_Glass flags)
+        // Cellophane — clear warm film (must stay texture-free; never reuse glaze albedo)
         Material cello = LoadOrCreateMat(MatDir + "/M_PryanikCellophane.mat", shader, sb);
-        cello.SetColor("_BaseColor", new Color(0.95f, 0.93f, 0.88f, 0.12f));
+        cello.SetTexture("_BaseMap", null);
+        cello.SetTexture("_MainTex", null);
+        var film = new Color(0.92f, 0.95f, 0.98f, 0.22f);
+        cello.SetColor("_BaseColor", film);
+        cello.SetColor("_Color", film);
         cello.SetFloat("_Surface", 1f); // Transparent
         cello.SetFloat("_Blend", 0f);
-        cello.SetFloat("_Smoothness", 0.9f);
+        cello.SetFloat("_Smoothness", 0.95f);
         cello.SetFloat("_Metallic", 0f);
         cello.SetFloat("_Cutoff", 0.5f);
         cello.SetFloat("_Cull", 0f); // Off — film both sides
@@ -204,6 +209,35 @@ public static class BuildPryanikProps
         sb.AppendLine("ModelImporter " + path);
     }
 
+    /// <summary>
+    /// Force project materials by mesh name so the film never keeps the cookie glaze
+    /// (Blender mesh.copy used to leave glaze in slot 0; Unity remaps alone are not enough).
+    /// </summary>
+    private static void AssignPryanikMaterials(GameObject root, StringBuilder sb)
+    {
+        Material glaze = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/M_PryanikGlaze.mat");
+        Material cello = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/M_PryanikCellophane.mat");
+        Material label = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/M_PryanikLabel.mat");
+        foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+        {
+            string n = renderer.gameObject.name;
+            Material mat = null;
+            if (n.Contains("Wrapper") || n.Contains("Cellophane"))
+                mat = cello;
+            else if (n.Contains("Label"))
+                mat = label;
+            else if (n.Contains("Pryanik"))
+                mat = glaze;
+            if (mat == null)
+                continue;
+            var mats = renderer.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+                mats[i] = mat;
+            renderer.sharedMaterials = mats;
+            sb.AppendLine("Assigned " + mat.name + " → " + n);
+        }
+    }
+
     private static string CreateWrapper(
         string name,
         string fbxPath,
@@ -225,6 +259,7 @@ public static class BuildPryanikProps
             visualInstance.transform.localPosition = Vector3.zero;
             visualInstance.transform.localRotation = Quaternion.identity;
             visualInstance.transform.localScale = Vector3.one;
+            AssignPryanikMaterials(visualInstance, sb);
         }
 
         var colliders = new GameObject("Colliders");

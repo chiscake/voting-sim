@@ -312,6 +312,8 @@ def build_tight_wrapper(cookie, name: str) -> bpy.types.Object:
     """Film = cookie offset along vertex normals + crimped tails, forced outside cookie."""
     mesh = cookie.data.copy()
     mesh.name = name
+    # Mesh.copy() keeps the cookie's material slots; clear them so faces never keep glaze.
+    mesh.materials.clear()
     wrap = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(wrap)
 
@@ -560,6 +562,7 @@ def main():
     bpy.context.scene.collection.objects.link(in_wrap)
 
     wrapper = build_tight_wrapper(cookie, "PryanikWrapper")
+    wrapper.data.materials.clear()
     wrapper.data.materials.append(make_cellophane_material())
     bpy.context.view_layer.update()
     verify_fit(cookie, wrapper)
