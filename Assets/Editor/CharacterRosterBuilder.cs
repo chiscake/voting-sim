@@ -41,6 +41,7 @@ public static class CharacterRosterBuilder
             EnsureFolder(PlayerPrefabsDir);
             EnsureFolder(ArtPrefabsDir);
 
+            ForceReimportVariantModels();
             ConfigureHumanoidRigs(ModelsDir);
             ConvertEmbeddedMaterialsToUrpLit(ModelsDir);
             BuildPrefabs();
@@ -68,6 +69,16 @@ public static class CharacterRosterBuilder
             .Where(p => VariantRegex.IsMatch(Path.GetFileNameWithoutExtension(p)))
             .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    private static void ForceReimportVariantModels()
+    {
+        foreach (string path in ListVariantModelPaths())
+        {
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        }
+        AssetDatabase.Refresh();
+        Debug.Log($"[CharacterRosterBuilder] Force-reimported {ListVariantModelPaths().Count} variant models.");
     }
 
     private static void ConfigureHumanoidRigs(string folder)

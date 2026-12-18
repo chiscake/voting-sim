@@ -269,58 +269,55 @@ MEN_FORMAL = [
     }),
 ]
 
-# Men semi-formal — neat mixes (blazer+jeans, shirt+trousers, muted worker, outdoor jacket)
+# Men semi-formal — office-adjacent only (blazer/knit + full Suit trousers). No Worker/Farmer/Adventurer/Punk.
+# Suit_Body includes a tie mesh: recolour Tie ≈ shirt so it reads open-collar / no-tie.
+# Always Suit_Legs (not Casual/Casual2 legs) so bottoms read as trousers, not jeans/shorts.
 MEN_SEMIFORMAL = [
-    ("PlayerVariant_M_SemiFormal_01", ["Casual_Head", "Suit_Body", "Casual2_Legs", "Casual2_Feet"], {
+    ("PlayerVariant_M_SemiFormal_01", ["Casual_Head", "Suit_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_LIGHT, "Hair": HAIR_BROWN, "Eyebrows": HAIR_BROWN, "Eye": "#1A120C",
-        "Suit": "#3A4555", "White": "#F3F5F8", "Tie": "#4A5565", "LightBlue": "#2E4463",
-        "Red_Dark": "#2C3542", 
+        "Suit": "#3A4555", "White": "#F3F5F8", "Tie": "#F3F5F8", "Black": "#222224",
     }),
     ("PlayerVariant_M_SemiFormal_02", ["Casual2_Head", "Casual2_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_MED, "Hair": HAIR_BLACK, "Eyebrows": HAIR_BLACK, "Eye": "#0F0A08",
         "Skin_Darker": "#C8946A", "LightBrown": "#5A6A7A", "Suit": "#2B3340", "Black": "#222224",
     }),
-    ("PlayerVariant_M_SemiFormal_03", ["Adventurer_Head", "Adventurer_Body", "Casual2_Legs", "Casual2_Feet"], {
+    ("PlayerVariant_M_SemiFormal_03", ["Suit_Head", "Suit_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_WARM, "Hair": HAIR_DARK, "Eyebrows": HAIR_DARK, "Eye": "#14100C",
-        "Green": "#3A4A58", "LightGreen": "#4A5A68", "LightBlue": "#3A4E6A",
-        "Red_Dark": "#2A3038", "White": "#E8EAEC",
+        "Suit": "#4A5565", "White": "#F5F6F8", "Tie": "#F5F6F8", "Black": "#222224",
     }),
-    ("PlayerVariant_M_SemiFormal_04", ["Suit_Head", "Worker_Body", "Worker_Legs", "Suit_Feet"], {
+    ("PlayerVariant_M_SemiFormal_04", ["Casual_Head", "Casual2_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_OLIVE, "Hair": HAIR_BROWN, "Eyebrows": HAIR_BROWN, "Eye": "#18120E",
-        "Worker_Yellow": "#E8E4DC", "Worker_Vest": "#3A4A5A", "LightBrown": "#5A5048",
-        "Brown": "#3A3A42", "Brown2": "#2A2A32", "Black": "#222224",
+        "LightBrown": "#6A7080", "Suit": "#2E3440", "Black": "#222224",
     }),
-    ("PlayerVariant_M_SemiFormal_05", ["Casual_Head", "Farmer_Body", "Farmer_Pants", "Suit_Feet"], {
+    ("PlayerVariant_M_SemiFormal_05", ["Casual2_Head", "Suit_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_LIGHT, "Hair": HAIR_AUBURN, "Eyebrows": HAIR_AUBURN, "Eye": "#2A1A10",
-        "LightBlue": "#4A5A6A", "Brown": "#5A5040", "Beige": "#C8C0B0", "Black": "#222224",
+        "Skin_Darker": "#D4A074", "Suit": "#3A3E48", "White": "#FAFAF8", "Tie": "#FAFAF8",
+        "Black": "#222224",
     }),
-    ("PlayerVariant_M_SemiFormal_06", ["Casual2_Head", "Suit_Body", "Casual_Legs", "Casual_Feet"], {
+    ("PlayerVariant_M_SemiFormal_06", ["Adventurer_Head", "Suit_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_DEEP, "Hair": HAIR_BLACK, "Eyebrows": HAIR_BLACK, "Eye": "#0C0806",
-        "Skin_Darker": "#8A5A38", "Suit": "#2A3038", "White": "#F0F1F3", "Tie": "#3A4048",
-        "LightBlue": "#2A3848", "Purple": "#3A3A42",
+        "Suit": "#2A3038", "White": "#F0F1F3", "Tie": "#F0F1F3", "Black": "#222224",
     }),
-    ("PlayerVariant_M_SemiFormal_07", ["Adventurer_Head", "Casual2_Body", "Adventurer_Legs", "Adventurer_Feet"], {
+    ("PlayerVariant_M_SemiFormal_07", ["Casual_Head", "Casual2_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_MED, "Hair": HAIR_GREY, "Eyebrows": HAIR_GREY, "Eye": "#1A1410",
-        "Skin_Darker": "#B88860", "LightBrown": "#4A5A6A", "Brown": "#3A3A40", "Brown2": "#2A2A30",
-        "Grey": "#4A4A50", "Black": "#1E1E20",
+        "Skin_Darker": "#B88860", "LightBrown": "#4A5A6A", "Suit": "#3A4555", "Black": "#1E1E20",
     }),
-    ("PlayerVariant_M_SemiFormal_08", ["Suit_Head", "Adventurer_Body", "Suit_Legs", "Suit_Feet"], {
+    ("PlayerVariant_M_SemiFormal_08", ["Suit_Head", "Casual2_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_WARM, "Hair": HAIR_BLOND, "Eyebrows": "#A88858", "Eye": "#2A2218",
-        "Green": "#2E3A48", "LightGreen": "#3A4858", "Suit": "#2B3340", "Black": "#222224",
+        "LightBrown": "#5A6878", "Suit": "#2B3340", "Black": "#222224",
     }),
-    ("PlayerVariant_M_SemiFormal_09", ["Casual_Head", "Worker_Body", "Casual2_Legs", "Casual2_Feet"], {
+    ("PlayerVariant_M_SemiFormal_09", ["Casual2_Head", "Suit_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_OLIVE, "Hair": HAIR_DARK, "Eyebrows": HAIR_DARK, "Eye": "#100C08",
-        "Worker_Yellow": "#F0EDE6", "Worker_Vest": "#4A3A30", "LightBrown": "#6A6058",
-        "LightBlue": "#354860", "Red_Dark": "#2C3542", "White": "#ECEFF2",
+        "Skin_Darker": "#A86B45", "Suit": "#354050", "White": "#F4F5F7", "Tie": "#F4F5F7",
+        "Black": "#222224",
     }),
-    ("PlayerVariant_M_SemiFormal_10", ["Casual2_Head", "Farmer_Body", "Suit_Legs", "Suit_Feet"], {
+    ("PlayerVariant_M_SemiFormal_10", ["Casual_Head", "Casual2_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_LIGHT, "Hair": HAIR_BROWN, "Eyebrows": HAIR_BROWN, "Eye": "#1A120C",
-        "Skin_Darker": "#D4A074", "LightBlue": "#3A5068", "Brown": "#5A4A3A", "Beige": "#D0C8B8",
-        "Suit": "#2E3440", "Black": "#222224",
+        "LightBrown": "#6A7A88", "Suit": "#3A5068", "Black": "#222224",
     }),
 ]
 
-# Men casual — everyday, not flashy
+# Men casual — everyday only (Casual / Casual2). No Punk/Worker/Farmer/Adventurer outfits.
 MEN_CASUAL = [
     ("PlayerVariant_M_Casual_01", ["Casual_Head", "Casual_Body", "Casual2_Legs", "Casual2_Feet"], {
         "Skin": SKIN_LIGHT, "Hair": HAIR_BROWN, "Eyebrows": HAIR_BROWN, "Eye": "#1A120C",
@@ -328,44 +325,44 @@ MEN_CASUAL = [
     }),
     ("PlayerVariant_M_Casual_02", ["Casual2_Head", "Casual2_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_MED, "Hair": HAIR_BLACK, "Eyebrows": HAIR_BLACK, "Eye": "#0F0A08",
-        "Skin_Darker": "#C8946A", "LightBrown": "#6A7A5A", "LightBlue": "#3A557A", "Purple": "#4A5560", "White": "#E8EAEC",
+        "Skin_Darker": "#C8946A", "LightBrown": "#6A7A5A", "LightBlue": "#3A557A",
+        "Purple": "#4A5560", "White": "#E8EAEC",
     }),
-    ("PlayerVariant_M_Casual_03", ["Adventurer_Head", "Adventurer_Body", "Adventurer_Legs", "Adventurer_Feet"], {
+    ("PlayerVariant_M_Casual_03", ["Suit_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_WARM, "Hair": HAIR_DARK, "Eyebrows": HAIR_DARK, "Eye": "#14100C",
-        "Green": "#3A5A40", "LightGreen": "#5A6A48", "Brown": "#4A3A2A", "Brown2": "#3A2A1A",
-        "Grey": "#5A5A58", "Black": "#2A2A28",
+        "Purple": "#3A5A6A", "LightBlue": "#2E4463", "White": "#ECEFF2",
     }),
-    ("PlayerVariant_M_Casual_04", ["Farmer_Head", "Farmer_Body", "Farmer_Pants", "Farmer_Feet"], {
+    ("PlayerVariant_M_Casual_04", ["Casual_Head", "Casual2_Body", "Casual2_Legs", "Casual_Feet"], {
         "Skin": SKIN_OLIVE, "Hair": HAIR_AUBURN, "Eyebrows": HAIR_AUBURN, "Eye": "#2A1A10",
-        "Beige": "#C8B898", "Red": "#6A4A3A", "LightBlue": "#4A6A8A", "Brown": "#5A4030", "Brown2": "#3A2818",
+        "LightBrown": "#5A6A78", "LightBlue": "#4A6080", "Purple": "#6A5A48", "White": "#E8EAEC",
     }),
-    ("PlayerVariant_M_Casual_05", ["Worker_Head", "Worker_Body", "Worker_Legs", "Worker_Feet"], {
+    ("PlayerVariant_M_Casual_05", ["Casual2_Head", "Casual_Body", "Casual2_Legs", "Casual2_Feet"], {
         "Skin": SKIN_DEEP, "Hair": HAIR_BLACK, "Eyebrows": HAIR_BLACK, "Eye": "#0C0806",
-        "Worker_Yellow": "#C8A830", "Worker_Vest": "#C45A20", "LightBrown": "#6A6050",
-        "Brown": "#3A3028", "Brown2": "#2A2018", "Grey": "#4A4A48", "Black": "#1A1A18", "Moustache": HAIR_BLACK,
-    }),
-    ("PlayerVariant_M_Casual_06", ["Punk_Head", "Punk_Body", "Punk_Legs", "Punk_Feet"], {
-        "Skin": SKIN_LIGHT, "Hair": HAIR_DARK, "Eyebrows": HAIR_DARK, "Eye": "#1A120C",
-        "Red_Dark": "#2A2A30", "Red": "#3A3A42", "Earrings": "#8A7A50",
-        "White": "#E0E2E4", "Black": "#2A2A2E", "LightBlue": "#3A4A5A",
-    }),
-    ("PlayerVariant_M_Casual_07", ["Casual_Head", "Casual2_Body", "Casual2_Legs", "Casual_Feet"], {
-        "Skin": SKIN_MED, "Hair": HAIR_BLOND, "Eyebrows": "#A88858", "Eye": "#2A2218",
-        "LightBrown": "#5A6A7A", "LightBlue": "#354860", "Purple": "#4A5A6A", "White": "#ECEFF2",
-    }),
-    ("PlayerVariant_M_Casual_08", ["Casual2_Head", "Casual_Body", "Worker_Legs", "Casual2_Feet"], {
-        "Skin": SKIN_WARM, "Hair": HAIR_BROWN, "Eyebrows": HAIR_BROWN, "Eye": "#18120E",
-        "Skin_Darker": "#C8946A", "Purple": "#3A5A6A", "Brown": "#3A3A40", "Brown2": "#2A2A30",
+        "Skin_Darker": "#8A5A38", "Purple": "#4A6A5A", "LightBlue": "#2E4463",
         "Red_Dark": "#2C3542", "White": "#ECEFF2",
     }),
-    ("PlayerVariant_M_Casual_09", ["Adventurer_Head", "Farmer_Body", "Casual_Legs", "Adventurer_Feet"], {
-        "Skin": SKIN_OLIVE, "Hair": HAIR_GREY, "Eyebrows": HAIR_GREY, "Eye": "#1A1410",
-        "LightBlue": "#4A6080", "Brown": "#6A5A48", "Beige": "#D0C8B0",
-        "Grey": "#4A4A50", "Black": "#1E1E20",
+    ("PlayerVariant_M_Casual_06", ["Adventurer_Head", "Casual2_Body", "Casual_Legs", "Casual2_Feet"], {
+        "Skin": SKIN_LIGHT, "Hair": HAIR_DARK, "Eyebrows": HAIR_DARK, "Eye": "#1A120C",
+        "LightBrown": "#7A6A58", "LightBlue": "#3A4A5A", "Purple": "#5A5A60",
+        "Red_Dark": "#2A2A30", "White": "#E0E2E4",
     }),
-    ("PlayerVariant_M_Casual_10", ["Suit_Head", "Punk_Body", "Casual2_Legs", "Punk_Feet"], {
+    ("PlayerVariant_M_Casual_07", ["Casual_Head", "Casual2_Body", "Casual2_Legs", "Casual2_Feet"], {
+        "Skin": SKIN_MED, "Hair": HAIR_BLOND, "Eyebrows": "#A88858", "Eye": "#2A2218",
+        "Skin_Darker": "#D4A074", "LightBrown": "#5A6A7A", "LightBlue": "#354860",
+        "Red_Dark": "#2C3542", "White": "#ECEFF2",
+    }),
+    ("PlayerVariant_M_Casual_08", ["Casual2_Head", "Casual_Body", "Casual_Legs", "Casual2_Feet"], {
+        "Skin": SKIN_WARM, "Hair": HAIR_BROWN, "Eyebrows": HAIR_BROWN, "Eye": "#18120E",
+        "Skin_Darker": "#C8946A", "Purple": "#6A4A3A", "LightBlue": "#3A557A",
+        "Red_Dark": "#2C3542", "White": "#ECEFF2",
+    }),
+    ("PlayerVariant_M_Casual_09", ["Suit_Head", "Casual2_Body", "Casual_Legs", "Casual_Feet"], {
+        "Skin": SKIN_OLIVE, "Hair": HAIR_GREY, "Eyebrows": HAIR_GREY, "Eye": "#1A1410",
+        "LightBrown": "#4A5A68", "LightBlue": "#4A6080", "Purple": "#5A6058", "White": "#E8EAEC",
+    }),
+    ("PlayerVariant_M_Casual_10", ["Casual_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_DEEP, "Hair": HAIR_BLACK, "Eyebrows": HAIR_BLACK, "Eye": "#0A0806",
-        "White": "#D8DAD8", "Black": "#2A2A2C", "LightBlue": "#2E4463",
+        "Purple": "#3A4A5A", "LightBlue": "#2E4463", "White": "#D8DAD8",
     }),
 ]
 
@@ -417,25 +414,24 @@ WOMEN_FORMAL = [
     }),
 ]
 
+# Women semi-formal — Suit / Formal / Casual mixes only (blouse+trousers, blazer, smart knit).
+# No Worker / Adventurer / Punk.
 WOMEN_SEMIFORMAL = [
-    ("PlayerVariant_F_SemiFormal_01", ["Casual_Head", "Adventurer_Body", "Suit_Legs", "Suit_Feet"], {
+    ("PlayerVariant_F_SemiFormal_01", ["Casual_Head", "Suit_Body", "Suit_Legs", "Casual_Feet"], {
         "Skin": SKIN_LIGHT, "Hair_Brown": HAIR_BROWN, "Hair_Blond": HAIR_BROWN, "Brown": HAIR_BROWN,
-        "White": "#F0F1F3", "Brown2": "#4A3A2A", "LightGreen": "#4A5A68", "Gold": "#7A6A48",
-        "Green": "#3A4A58", "Brown_02": "#5A4A3A", "Black": "#2B3340",
+        "Black": "#3A4555", "White": "#F0F1F3", "Grey": "#C4C9D1", "Orange": "#3A557A",
     }),
-    ("PlayerVariant_F_SemiFormal_02", ["Suit_Head", "Worker_Body", "Worker_Legs", "Suit_Feet"], {
+    ("PlayerVariant_F_SemiFormal_02", ["Suit_Head", "Casual_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_MED, "Hair_Brown": HAIR_BLACK, "Hair_Blond": HAIR_BLACK, "Brown": HAIR_BLACK,
-        "Worker_Vest": "#3A4A5A", "Worker_Yellow": "#E8E4DC", "White": "#F4F5F7",
-        "Brown_02": "#5A5048", "Brown2": "#3A3A42", "DarkBrown": HAIR_BLACK, "Black": "#222224",
+        "Orange": "#5A6A7A", "White": "#E8E4DC", "Black": "#2B3340",
     }),
-    ("PlayerVariant_F_SemiFormal_03", ["Formal_Head", "Casual_Body", "Suit_Legs", "Casual_Feet"], {
+    ("PlayerVariant_F_SemiFormal_03", ["Formal_Head", "Formal_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_WARM, "Hair_Brown": HAIR_BLOND, "Hair_Blond": HAIR_BLOND, "Brown": "#A88858",
-        "Red": HAIR_BLOND, "LimeGreen": "#4A5A6A", "Gold": "#8A7A50",
-        "Orange": "#3A557A", "White": "#688B76", "Black": "#2B3340", "Grey": "#C4C9D1",
+        "Red": HAIR_BLOND, "LimeGreen": "#4A5A6A", "Gold": "#8A7A50", "Black": "#2B3340", "White": "#F3F5F8",
     }),
     ("PlayerVariant_F_SemiFormal_04", ["Soldier_Head", "Suit_Body", "Casual_Legs", "Suit_Feet"], {
         "Skin": SKIN_OLIVE, "Hair_Brown": HAIR_DARK, "Hair_Blond": HAIR_DARK, "Brown": HAIR_DARK,
-        "Grey": "#4A4A50", "Black": "#2A3038", "Swat": "#2A3038", "White": "#F3F5F8",
+        "Grey": HAIR_DARK, "Black": "#2A3038", "Swat": HAIR_DARK, "White": "#F3F5F8",
         "Orange": "#3A4555",
     }),
     ("PlayerVariant_F_SemiFormal_05", ["Casual_Head", "Formal_Body", "Casual_Legs", "Formal_Feet"], {
@@ -443,84 +439,76 @@ WOMEN_SEMIFORMAL = [
         "LimeGreen": "#4A3A48", "Gold": "#6A5A40", "Red": "#3A2A28",
         "Orange": "#2E4463", "White": "#E8EAEC",
     }),
-    ("PlayerVariant_F_SemiFormal_06", ["Suit_Head", "Adventurer_Body", "Adventurer_Legs", "Suit_Feet"], {
+    ("PlayerVariant_F_SemiFormal_06", ["Suit_Head", "Suit_Body", "Formal_Legs", "Suit_Feet"], {
         "Skin": SKIN_LIGHT, "Hair_Brown": HAIR_GREY, "Hair_Blond": HAIR_GREY, "Brown": HAIR_GREY,
-        "White": "#E8E4DC", "Brown2": "#4A4038", "LightGreen": "#5A6058", "Gold": "#7A6A48",
-        "Green": "#3A4840", "Brown_02": "#5A5048", "Black": "#222428",
+        "Black": "#3A3E48", "White": "#FAFAF8", "LimeGreen": "#4A5565", "Gold": "#7A6A48", "Red": "#3A2828",
     }),
-    ("PlayerVariant_F_SemiFormal_07", ["Formal_Head", "Worker_Body", "Suit_Legs", "Worker_Feet"], {
+    ("PlayerVariant_F_SemiFormal_07", ["Formal_Head", "Casual_Body", "Suit_Legs", "Casual_Feet"], {
         "Skin": SKIN_MED, "Hair_Brown": HAIR_BROWN, "Hair_Blond": HAIR_BROWN, "Brown": HAIR_BROWN,
         "Red": HAIR_BROWN, "LimeGreen": "#3A4555", "Gold": "#8A7050",
-        "Worker_Vest": "#4A3A30", "Worker_Yellow": "#F0EDE6", "White": "#F5F6F8",
-        "Brown_02": "#5A5048", "Brown2": "#3A3A40", "DarkBrown": HAIR_BROWN, "Black": "#1A1A1C",
+        "Orange": "#5A6878", "White": "#F5F6F8", "Black": "#2B3340", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_SemiFormal_08", ["Soldier_Head", "Casual_Body", "Formal_Legs", "Suit_Feet"], {
+    ("PlayerVariant_F_SemiFormal_08", ["Soldier_Head", "Formal_Body", "Suit_Legs", "Suit_Feet"], {
         "Skin": SKIN_WARM, "Hair_Brown": HAIR_BLACK, "Hair_Blond": HAIR_BLACK, "Brown": HAIR_BLACK,
-        "Grey": "#5A5A58", "Black": "#222428", "Swat": "#3A4048",
-        "Orange": "#5A6A7A", "White": "#4A6A5A", "LimeGreen": "#2E3848", "Red": "#3A2828", "Gold": "#7A6A48",
+        "Grey": HAIR_BLACK, "Black": "#222428", "Swat": HAIR_BLACK,
+        "LimeGreen": "#2E3848", "Gold": "#7A6A48", "Red": "#3A2828", "White": "#F0F1F3",
     }),
-    ("PlayerVariant_F_SemiFormal_09", ["Casual_Head", "Suit_Body", "Worker_Legs", "Casual_Feet"], {
+    ("PlayerVariant_F_SemiFormal_09", ["Casual_Head", "Suit_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_OLIVE, "Hair_Brown": HAIR_BLOND, "Hair_Blond": HAIR_BLOND, "Brown": "#A88858",
-        "Black": "#2E3440", "White": "#F0F1F3",
-        "Worker_Vest": "#3A4A5A", "Worker_Yellow": "#E8E4DC", "Brown_02": "#4A4A50", "Brown2": "#3A3A42",
-        "DarkBrown": HAIR_BROWN, "Grey": "#C4C9D1", "Orange": "#3A4555",
+        "Black": "#2E3440", "White": "#F0F1F3", "Orange": "#3A557A", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_SemiFormal_10", ["Suit_Head", "Formal_Body", "Adventurer_Legs", "Formal_Feet"], {
+    ("PlayerVariant_F_SemiFormal_10", ["Suit_Head", "Formal_Body", "Formal_Legs", "Casual_Feet"], {
         "Skin": SKIN_DEEP, "Hair_Brown": HAIR_DARK, "Hair_Blond": HAIR_DARK, "Brown": HAIR_DARK,
         "LimeGreen": "#2A3848", "Gold": "#6A5A40", "Red": "#2A1A18",
-        "White": "#E8E4DC", "Brown2": "#3A3028", "LightGreen": "#4A5A58", "Green": "#2A3A38",
-        "Brown_02": "#4A4038",
+        "Grey": "#C4C9D1", "Orange": "#3A4555", "White": "#E8EAEC", "Black": "#222428",
     }),
 ]
 
+# Women casual — Casual outfit only + ordinary heads. No Punk/Worker/Adventurer.
 WOMEN_CASUAL = [
     ("PlayerVariant_F_Casual_01", ["Soldier_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_WARM, "Hair_Brown": HAIR_BROWN, "Hair_Blond": HAIR_BROWN, "Brown": HAIR_BROWN,
-        "Grey": "#5A5A58", "Black": "#2A2A2C", "Swat": "#3A4048",
+        "Grey": HAIR_BROWN, "Black": HAIR_BROWN, "Swat": HAIR_BROWN,
         "Orange": "#3A557A", "White": "#688B76",
     }),
     ("PlayerVariant_F_Casual_02", ["Casual_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_LIGHT, "Hair_Brown": HAIR_BLOND, "Hair_Blond": HAIR_BLOND, "Brown": "#A88858",
         "Orange": "#6A4A3A", "White": "#4A6A8A", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_Casual_03", ["Punk_Head", "Punk_Body", "Punk_Legs", "Punk_Feet"], {
+    ("PlayerVariant_F_Casual_03", ["Suit_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_MED, "Hair_Brown": HAIR_DARK, "Hair_Blond": HAIR_DARK, "Brown": HAIR_DARK,
-        "Pink": "#4A5A6A", "Black": "#2A2A2E", "Grey": "#5A5A58",
+        "Black": "#2A2A2E", "White": "#5A6A7A", "Orange": "#4A5A6A", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_Casual_04", ["Worker_Head", "Worker_Body", "Worker_Legs", "Worker_Feet"], {
+    ("PlayerVariant_F_Casual_04", ["Formal_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_OLIVE, "Hair_Brown": HAIR_BLACK, "Hair_Blond": HAIR_BLACK, "Brown": HAIR_BLACK,
-        "DarkBrown": HAIR_BLACK, "Worker_Vest": "#C45A20", "Worker_Yellow": "#C8A830", "White": "#E8EAEC",
-        "Brown_02": "#5A5048", "Brown2": "#3A3028", "Black": "#1A1A18",
+        "Red": HAIR_BLACK, "LimeGreen": "#5A6A7A", "Gold": "#7A6A48",
+        "Orange": "#3A557A", "White": "#E8EAEC", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_Casual_05", ["Adventurer_Head", "Adventurer_Body", "Adventurer_Legs", "Adventurer_Feet"], {
+    ("PlayerVariant_F_Casual_05", ["Casual_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_DEEP, "Hair_Brown": HAIR_AUBURN, "Hair_Blond": HAIR_AUBURN, "Brown": HAIR_AUBURN,
-        "White": "#E0D8C8", "Brown2": "#4A3A2A", "LightGreen": "#5A6A48", "Gold": "#7A6A48",
-        "Green": "#3A5A40", "Brown_02": "#5A4A3A",
+        "Orange": "#5A6A48", "White": "#3A5A70", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_Casual_06", ["Formal_Head", "Casual_Body", "Punk_Legs", "Casual_Feet"], {
+    ("PlayerVariant_F_Casual_06", ["Soldier_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_LIGHT, "Hair_Brown": HAIR_GREY, "Hair_Blond": HAIR_GREY, "Brown": HAIR_GREY,
-        "Red": HAIR_GREY, "LimeGreen": "#5A6A7A", "Gold": "#8A7A50",
-        "Orange": "#5A3A2A", "White": "#3A5A6A", "Pink": "#3A4A5A", "Black": "#2A2A2C", "Grey": "#C4C9D1",
+        "Grey": HAIR_GREY, "Black": HAIR_GREY, "Swat": HAIR_GREY,
+        "Orange": "#5A3A2A", "White": "#3A5A6A",
     }),
-    ("PlayerVariant_F_Casual_07", ["Suit_Head", "Punk_Body", "Casual_Legs", "Punk_Feet"], {
+    ("PlayerVariant_F_Casual_07", ["Suit_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_WARM, "Hair_Brown": HAIR_BROWN, "Hair_Blond": HAIR_BROWN, "Brown": HAIR_BROWN,
-        "Pink": "#5A6A5A", "Black": "#2A2A30", "Orange": "#2E4463", "White": "#7A8A70", "Grey": "#4A4A48",
+        "Black": "#2A2A30", "Orange": "#2E4463", "White": "#7A8A70", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_Casual_08", ["Soldier_Head", "Worker_Body", "Casual_Legs", "Casual_Feet"], {
+    ("PlayerVariant_F_Casual_08", ["Casual_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_MED, "Hair_Brown": HAIR_BLACK, "Hair_Blond": HAIR_BLACK, "Brown": HAIR_BLACK,
-        "Grey": "#5A5A58", "Black": "#2A2A2C", "Swat": "#3A4048",
-        "Worker_Vest": "#4A5A4A", "Worker_Yellow": "#D0C8A0", "White": "#E8EAEC",
-        "Brown_02": "#5A5048", "Brown2": "#3A3A40", "DarkBrown": HAIR_BLACK,
-        "Orange": "#3A557A",
+        "Orange": "#4A6A5A", "White": "#E8EAEC", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_Casual_09", ["Casual_Head", "Adventurer_Body", "Casual_Legs", "Adventurer_Feet"], {
+    ("PlayerVariant_F_Casual_09", ["Formal_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_OLIVE, "Hair_Brown": HAIR_DARK, "Hair_Blond": HAIR_DARK, "Brown": HAIR_DARK,
-        "White": "#D8D0C0", "Brown2": "#4A3A2A", "LightGreen": "#4A6A58", "Gold": "#7A6A48",
-        "Green": "#2A4A38", "Brown_02": "#5A4A3A", "Orange": "#4A5A6A",
+        "Red": HAIR_DARK, "LimeGreen": "#4A5A6A", "Gold": "#7A6A48",
+        "Orange": "#4A5A6A", "White": "#D8D0C0", "Grey": "#C4C9D1",
     }),
-    ("PlayerVariant_F_Casual_10", ["Formal_Head", "Casual_Body", "Casual_Legs", "Formal_Feet"], {
+    ("PlayerVariant_F_Casual_10", ["Soldier_Head", "Casual_Body", "Casual_Legs", "Casual_Feet"], {
         "Skin": SKIN_DEEP, "Hair_Brown": HAIR_BLOND, "Hair_Blond": HAIR_BLOND, "Brown": "#A88858",
-        "Red": HAIR_BLOND, "LimeGreen": "#4A5A6A", "Gold": "#8A7050",
+        "Grey": "#A88858", "Black": "#A88858", "Swat": "#A88858",
         "Orange": "#5A6A40", "White": "#3A5A70",
     }),
 ]
@@ -573,6 +561,7 @@ def build_one(name: str, sex: str, parts: list[str], colors: dict[str, str], do_
 
 def main() -> None:
     only = None
+    styles = None
     do_portraits = True
     argv = sys.argv
     if "--" in argv:
@@ -580,6 +569,8 @@ def main() -> None:
         for i, a in enumerate(args):
             if a == "--only" and i + 1 < len(args):
                 only = args[i + 1]
+            if a == "--styles" and i + 1 < len(args):
+                styles = {s.strip() for s in args[i + 1].split(",") if s.strip()}
             if a == "--no-portraits":
                 do_portraits = False
 
@@ -590,6 +581,8 @@ def main() -> None:
     recipes = list(all_recipes())
     if only:
         recipes = [r for r in recipes if r[0] == only]
+    if styles:
+        recipes = [r for r in recipes if r[2] in styles]
     print(f"Building {len(recipes)} characters (portraits={do_portraits})")
 
     for name, sex, style, parts, colors in recipes:

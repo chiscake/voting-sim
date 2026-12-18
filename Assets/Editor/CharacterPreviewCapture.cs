@@ -56,36 +56,35 @@ public static class CharacterPreviewCapture
 
     private static void EnsureBrightLighting()
     {
+        // Bright flat ambient so software-GL overview keeps albedo readable
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.55f, 0.57f, 0.60f);
+        RenderSettings.ambientLight = new Color(0.72f, 0.74f, 0.78f);
+        RenderSettings.ambientIntensity = 1.2f;
+        RenderSettings.reflectionIntensity = 0f;
 
-        bool hasKey = false;
         foreach (var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude))
         {
             if (light.type == LightType.Directional)
             {
-                light.intensity = Mathf.Max(light.intensity, 1.6f);
+                light.intensity = 2.2f;
                 light.shadows = LightShadows.None; // software GL shadows crush albedo
-                hasKey = true;
+                light.transform.rotation = Quaternion.Euler(55f, -20f, 0f);
             }
-        }
-
-        if (!hasKey)
-        {
-            var go = new GameObject("CaptureKeyLight");
-            var light = go.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1.8f;
-            light.shadows = LightShadows.None;
-            go.transform.rotation = Quaternion.Euler(50f, -25f, 0f);
         }
 
         var fillGo = new GameObject("CaptureFillLight");
         var fill = fillGo.AddComponent<Light>();
         fill.type = LightType.Directional;
-        fill.intensity = 0.7f;
+        fill.intensity = 1.1f;
         fill.shadows = LightShadows.None;
-        fillGo.transform.rotation = Quaternion.Euler(20f, 150f, 0f);
+        fillGo.transform.rotation = Quaternion.Euler(25f, 155f, 0f);
+
+        var rimGo = new GameObject("CaptureRimLight");
+        var rim = rimGo.AddComponent<Light>();
+        rim.type = LightType.Directional;
+        rim.intensity = 0.55f;
+        rim.shadows = LightShadows.None;
+        rimGo.transform.rotation = Quaternion.Euler(10f, 80f, 0f);
     }
 
     private static void CaptureOverview(string fileName)
