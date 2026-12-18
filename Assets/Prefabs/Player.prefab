@@ -1012,15 +1012,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5394289415994181054, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
       propertyPath: m_LocalScale.x
-      value: 2.4
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5394289415994181054, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
       propertyPath: m_LocalScale.y
-      value: 2.4
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5394289415994181054, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
       propertyPath: m_LocalScale.z
-      value: 2.4
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5394289415994181054, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1142,7 +1142,7 @@ MonoBehaviour:
   cameraTransform: {fileID: 4879578820398377275}
   offsetLocalPosition: {x: 0, y: 0, z: 0.45}
   offsetLocalEuler: {x: -90, y: 0, z: 0}
-  uniformScale: 2.4
+  uniformScale: 1
 --- !u!23 &7718167533269920771 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 2848064410474348680, guid: 37263f8613a602a44b44c29dda86137e, type: 3}

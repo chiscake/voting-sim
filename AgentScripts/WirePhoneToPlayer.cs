@@ -28,9 +28,10 @@ public static class WirePhoneToPlayer
             phoneInstance.SetActive(false);
 
             // Screen faces +Y on the model; -90 X faces the camera. Centered in view.
+            // Authored mesh is real-world scale; PlayerPhoneFovHandler zooms FOV toward the screen.
             phoneInstance.transform.localPosition = new Vector3(0f, 0f, 0.45f);
             phoneInstance.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            phoneInstance.transform.localScale = Vector3.one * 2.4f;
+            phoneInstance.transform.localScale = Vector3.one;
 
             var controller = playerRoot.GetComponent<PlayerController>();
             if (controller == null)

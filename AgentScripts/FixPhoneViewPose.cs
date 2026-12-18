@@ -43,6 +43,7 @@ public static class FixPhoneViewPose
                 return "ERROR: PhoneView missing";
 
             // Not under Camera — Scene view skips renderers parented to the game camera.
+            // Authored mesh is real-world scale; PlayerPhoneFovHandler zooms FOV toward the screen.
             phoneView.SetParent(playerRoot.transform, true);
 
             var anchor = phoneView.GetComponent<PhoneViewCameraAnchor>();
@@ -52,7 +53,7 @@ public static class FixPhoneViewPose
                 camera.transform,
                 new Vector3(0f, 0f, 0.45f),
                 new Vector3(-90f, 0f, 0f),
-                2.4f);
+                1f);
             phoneView.gameObject.SetActive(false);
 
             // Keep PlayerController.phoneView reference
@@ -70,7 +71,7 @@ public static class FixPhoneViewPose
             }
 
             PrefabUtility.SaveAsPrefabAsset(playerRoot, playerPath);
-            return "OK: PhoneView centered, facing camera, pos=(0,0,0.45) rot=(-90,0,0) scale=2.4";
+            return "OK: PhoneView anchored to player, facing camera, pos=(0,0,0.45) rot=(-90,0,0) scale=1";
         }
         finally
         {

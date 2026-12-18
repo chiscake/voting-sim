@@ -79,6 +79,7 @@ public class PlayerController : MonoBehaviour
     private PlayerInteractionHandler interactionHandler;
     private PlayerInventoryHandler inventoryHandler;
     private PlayerSitHandler sitHandler;
+    private PlayerPhoneFovHandler phoneFovHandler;
 
     public PlayerInventoryHandler InventoryHandler => inventoryHandler;
     public PlayerSitHandler SitHandler => sitHandler;
@@ -105,9 +106,15 @@ public class PlayerController : MonoBehaviour
         inventoryHandler = new PlayerInventoryHandler(this);
         interactionHandler = new PlayerInteractionHandler(this);
         sitHandler = new PlayerSitHandler(this);
+        phoneFovHandler = new PlayerPhoneFovHandler(this);
 
         if (worldDimPanel != null) worldDimPanel.SetActive(false);
-        if (phoneView != null) phoneView.SetActive(false);
+        if (phoneView != null)
+        {
+            // Authored Phone mesh is real-world scale (~74.5×161×8 mm); FOV zoom frames it.
+            phoneView.transform.localScale = Vector3.one;
+            phoneView.SetActive(false);
+        }
         phoneUiController?.Hide();
         if (interactionPromptText != null) interactionPromptText.text = "";
         if (interactionKeyHint != null) interactionKeyHint.Clear();
@@ -148,6 +155,9 @@ public class PlayerController : MonoBehaviour
     private void Update()
     {
         HandlePhoneInput();
+
+        // Phone FOV zoom runs while paused (timeScale=0) via unscaled delta time.
+        phoneFovHandler?.Update();
 
         if (isPaused || isDrawingMode) return;
 
@@ -203,6 +213,10 @@ public class PlayerController : MonoBehaviour
         Time.timeScale = 0f;
         UnlockCursor();
 
+        // Prefer phone FOV zoom while the modal is open — do not fight sofa→TV FOV.
+        sitHandler?.SuppressTvZoomForUi();
+        phoneFovHandler?.Begin();
+
         if (interactionPromptText != null)
             interactionPromptText.text = "";
         if (interactionKeyHint != null)
@@ -221,6 +235,9 @@ public class PlayerController : MonoBehaviour
 
     public void ClosePhoneModal()
     {
+        // Restore default FOV; sit TV zoom re-applies next Update if still looking at TV.
+        phoneFovHandler?.End();
+
         isPaused = false;
         Time.timeScale = 1f;
         LockCursor();
