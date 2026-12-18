@@ -19,7 +19,7 @@ public class PhoneScreenPresenter : MonoBehaviour
 
     private Material _runtimeMaterial;
     private GameObject _displayQuad;
-    private MeshCollider _quadCollider;
+    private BoxCollider _pickCollider;
     private MeshFilter _quadFilter;
     private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
@@ -27,7 +27,8 @@ public class PhoneScreenPresenter : MonoBehaviour
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
-    public Collider DisplayCollider => _quadCollider;
+    /// <summary>AABB pick collider (not MeshCollider) — reliable vs walls / single-sided mesh misses.</summary>
+    public Collider DisplayCollider => _pickCollider;
     public Transform DisplayTransform => _displayQuad != null ? _displayQuad.transform : transform;
     public Bounds DisplayLocalBounds { get; private set; }
 
@@ -91,6 +92,52 @@ public class PhoneScreenPresenter : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Picks the display via Transform geometry (plane + AABB). Does not use PhysX —
+    /// required while the phone modal runs at <c>timeScale=0</c>, when FixedUpdate never
+    /// syncs the pose moved in <see cref="PhoneViewCameraAnchor"/> LateUpdate.
+    /// </summary>
+    public bool TryRaycastDisplay(Ray ray, float maxDistance, out Vector3 worldPoint, out Vector2 uv)
+    {
+        worldPoint = default;
+        uv = default;
+
+        Transform dt = DisplayTransform;
+        Bounds b = DisplayLocalBounds;
+        if (b.size.sqrMagnitude < 1e-12f)
+            return false;
+
+        // Display mesh is biased along local +Y (screen normal).
+        Vector3 planePoint = dt.TransformPoint(b.center + new Vector3(0f, displayMeshOffset, 0f));
+        var plane = new Plane(dt.up, planePoint);
+        if (!plane.Raycast(ray, out float enter) || enter < 0f || enter > maxDistance)
+            return false;
+
+        worldPoint = ray.GetPoint(enter);
+        Vector3 local = dt.InverseTransformPoint(worldPoint);
+
+        // Slight pad so bezel / FOV edge clicks still register.
+        float padX = Mathf.Max(0.001f, b.size.x * 0.03f);
+        if (local.x < b.min.x - padX || local.x > b.max.x + padX)
+            return false;
+
+        bool useXy = b.size.z < 1e-5f;
+        if (useXy)
+        {
+            float padY = Mathf.Max(0.001f, b.size.y * 0.03f);
+            if (local.y < b.min.y - padY || local.y > b.max.y + padY)
+                return false;
+        }
+        else
+        {
+            float padZ = Mathf.Max(0.001f, b.size.z * 0.03f);
+            if (local.z < b.min.z - padZ || local.z > b.max.z + padZ)
+                return false;
+        }
+
+        return TryWorldPointToUv(worldPoint, out uv);
+    }
+
 #if UNITY_EDITOR
     /// <summary>
     /// Drops edit-mode preview meshes/materials that must not be saved into the scene.
@@ -105,7 +152,7 @@ public class PhoneScreenPresenter : MonoBehaviour
             DestroyImmediate(_displayQuad);
             _displayQuad = null;
             _quadFilter = null;
-            _quadCollider = null;
+            _pickCollider = null;
         }
 
         if (_runtimeMaterial != null)
@@ -205,8 +252,14 @@ public class PhoneScreenPresenter : MonoBehaviour
         quadRenderer.sharedMaterial = _runtimeMaterial;
         ConfigureDisplayRenderer(quadRenderer);
 
-        _quadCollider = _displayQuad.AddComponent<MeshCollider>();
-        _quadCollider.sharedMesh = mesh;
+        // BoxCollider (not MeshCollider): world NonAlloc often returns Wall.* only when the
+        // single-sided screen mesh is grazed/backfaced; AABB stays hittable and ignores order.
+        Bounds meshBounds = mesh.bounds;
+        Vector3 size = meshBounds.size;
+        size.y = Mathf.Max(size.y, 0.006f);
+        _pickCollider = _displayQuad.AddComponent<BoxCollider>();
+        _pickCollider.center = meshBounds.center;
+        _pickCollider.size = size;
     }
 
     private static Material CreateUnlitScreenMaterial()

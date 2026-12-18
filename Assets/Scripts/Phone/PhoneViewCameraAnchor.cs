@@ -5,6 +5,7 @@ using UnityEngine;
 /// <see cref="Camera"/> — Unity's Scene view skips renderers under active camera transforms.
 /// </summary>
 [DisallowMultipleComponent]
+[DefaultExecutionOrder(-100)]
 public class PhoneViewCameraAnchor : MonoBehaviour
 {
     [SerializeField] private Transform cameraTransform;
