@@ -2622,6 +2622,8 @@ MonoBehaviour:
   openBrowserActionReference: {fileID: 0}
   interactionPromptText: {fileID: 893505488}
   interactionKeyHint: {fileID: 0}
+  phoneZoomedFov: 32
+  phoneFovLerpSpeed: 10
   moveAction: {fileID: 7454724818989214286, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   sprintAction: {fileID: 3438433487604979822, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   jumpAction: {fileID: 36158460222966918, guid: 38386854fdec7ad4689249033a95354c, type: 3}

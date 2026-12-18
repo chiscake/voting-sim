@@ -68,10 +68,12 @@ Wire new UI from these prefabs or add the matching behaviour and call `Configure
 
 ## KeyHint — Variant 1 (approved)
 
-- Pill background `--vs-bg-hud` (`#1E293B`), `radius/pill`, height ~**53px**
-- **`padding-left: 14px`** before the square key
-- Optical vertical: key container **`padding-bottom: 4px`** (for the 4px key lip), or key up 2px — prefer padding-bottom
-- Square key with light face + secondary lip; action label Nunito body on-dark
+- Pill background `--vs-bg-hud` (`#1E293B`), `radius/pill` (999), height ~**53px** (Hug × Hug)
+- Use `T_UiPill9Slice` (full circle, borders = half); **PPU = borderPx / (height/2)** so the fill matches the Rect (PPU=1 on a tall-border sprite clips the fill and the key looks outside the pill)
+- Auto Layout: **padding 18 / 18 / 6 / 6**, **gap 12** — do not center-anchor the Key slot (HLG owns its anchors)
+- Tactile square key ~**36px**: light face + secondary lip **4px** below; soft corners (`T_UiKeySquare9Slice`)
+- Key letter: Nunito ExtraBold ~18 on `textPrimary`; action: Nunito Body on-dark
+- Optical: key face raised **2px** inside the slot so the lip reads under the face
 - Runtime: `PlayerController.InteractionKeyHint`; prompts may be plain text or `[E] Action` — `VsKeyHint.SetPrompt` parses both
 
 Do not invent alternate KeyHint layouts without an explicit design decision.

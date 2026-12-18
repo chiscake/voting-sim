@@ -29,11 +29,16 @@ public class VsPanelHudPill : MonoBehaviour
             return;
 
         background.color = t.bgHud;
-        if (t.roundedSprite != null)
+        Sprite pillSprite = t.pillSprite != null ? t.pillSprite : t.roundedSprite;
+        if (pillSprite != null)
         {
-            background.sprite = t.roundedSprite;
+            background.sprite = pillSprite;
             background.type = Image.Type.Sliced;
-            background.pixelsPerUnitMultiplier = 100f / Mathf.Max(8f, t.radiusPill > 100f ? 28f : t.radiusPill);
+            float h = ((RectTransform)background.transform).rect.height;
+            if (h < 1f)
+                h = 40f;
+            float borderPx = Mathf.Max(1f, pillSprite.border.x);
+            background.pixelsPerUnitMultiplier = borderPx / (h * 0.5f);
         }
     }
 }

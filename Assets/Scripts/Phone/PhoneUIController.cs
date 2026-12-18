@@ -56,11 +56,6 @@ public class PhoneUIController : MonoBehaviour
 
     public void Show(PhoneScreenId screenId)
     {
-        Debug.Log(
-            $"[PhoneUI] Show({screenId}) begin visible={_isVisible} timeScale={Time.timeScale} " +
-            $"phoneView={(phoneView != null && phoneView.activeSelf)} canvas={(phoneCanvas != null && phoneCanvas.gameObject.activeSelf)}",
-            this);
-
         EnsurePipeline();
         _activeScreen = screenId;
         ApplyActivePage();
@@ -84,21 +79,12 @@ public class PhoneUIController : MonoBehaviour
         WireInputBridge();
         inputBridge?.SetBridgeEnabled(true);
 
-        var displayCol = screenPresenter != null ? screenPresenter.DisplayCollider : null;
-        Debug.Log(
-            $"[PhoneUI] Show({screenId}) end bridgeOn displayCol={(displayCol != null ? displayCol.name : "null")} " +
-            $"colEnabled={(displayCol != null && displayCol.enabled)} presenter={(screenPresenter != null)} " +
-            $"eventSystem={(EventSystem.current != null ? EventSystem.current.name : "null")}",
-            this);
-
         _isVisible = true;
         VisibilityChanged?.Invoke(true);
     }
 
     public void Hide()
     {
-        Debug.Log($"[PhoneUI] Hide visible={_isVisible} timeScale={Time.timeScale}", this);
-
         if (!_isVisible)
         {
             HideImmediate();

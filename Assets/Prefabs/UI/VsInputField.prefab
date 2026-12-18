@@ -68,7 +68,7 @@ MonoBehaviour:
   m_text: Enter text...
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
-  m_sharedMaterial: {fileID: 3373625262825900631, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
+  m_sharedMaterial: {fileID: 3427236637689062493, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -205,7 +205,7 @@ MonoBehaviour:
   m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
-  m_sharedMaterial: {fileID: 3373625262825900631, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
+  m_sharedMaterial: {fileID: 3427236637689062493, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

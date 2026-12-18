@@ -111,6 +111,8 @@ public class VsUiTheme : ScriptableObject
     [Header("Shared sprites")]
     public Sprite roundedSprite;
     public Sprite keySquareSprite;
+    [Tooltip("Full-circle 9-slice for radius/pill (999) HUD capsules like KeyHint.")]
+    public Sprite pillSprite;
 
     public void MakeActive()
     {

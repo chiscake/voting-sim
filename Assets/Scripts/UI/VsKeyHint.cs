@@ -4,13 +4,20 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// KeyHint Variant 1: dark pill, padding-left 14px before square key,
-/// optical vertical fix via key container padding-bottom 4px (for 4px lip).
+/// KeyHint Variant 1 (Figma): hud pill radius 999, height 53 Hug,
+/// padding 18/18/6/6, gap 12, tactile square key with 4px lip.
 /// </summary>
 [DisallowMultipleComponent]
 public class VsKeyHint : MonoBehaviour
 {
     static readonly Regex KeyPrefix = new Regex(@"^\s*\[(?<key>[^\]]+)\]\s*(?<label>.*)$", RegexOptions.Compiled);
+
+    private const float PillHeight = 53f;
+    private const float KeyFaceSize = 36f;
+    private const float KeyLipPx = 4f;
+    private const float KeyRaiseY = 2f;
+    // Sprite border 8px — keep multiplier ~1 so Figma-like soft square corners stay visible.
+    private const float KeySlicePpuMultiplier = 1f;
 
     [SerializeField] private VsUiTheme theme;
     [SerializeField] private Image pillBackground;
@@ -21,20 +28,8 @@ public class VsKeyHint : MonoBehaviour
     [SerializeField] private TextMeshProUGUI actionLabel;
     [SerializeField] private string defaultKey = "E";
 
-    private HorizontalLayoutGroup _layout;
-    private bool _keyStackLayoutRemoved;
-
-    private void Awake()
-    {
-        EnsureKeyStackLayoutRemoved();
-        ApplyChrome();
-    }
-
-    private void OnValidate()
-    {
-        EnsureKeyStackLayoutRemoved();
-        ApplyChrome();
-    }
+    private void Awake() => ApplyChrome();
+    private void OnValidate() => ApplyChrome();
 
     public void Configure(VsUiTheme uiTheme)
     {
@@ -89,66 +84,91 @@ public class VsKeyHint : MonoBehaviour
 
         if (pillBackground == null)
             pillBackground = GetComponent<Image>();
-        if (pillBackground != null)
-        {
-            pillBackground.color = t.bgHud;
-            if (t.roundedSprite != null)
-            {
-                pillBackground.sprite = t.roundedSprite;
-                pillBackground.type = Image.Type.Sliced;
-                // Capsule ends: corner radius ~= half pill height (53px).
-                const float pillHeight = 53f;
-                pillBackground.pixelsPerUnitMultiplier = 100f / (pillHeight * 0.5f);
-            }
-        }
+
+        ApplyPillBackground(t);
 
         var rt = transform as RectTransform;
         if (rt != null)
-            rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 53f);
+            rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, PillHeight);
 
-        _layout = GetComponent<HorizontalLayoutGroup>();
-        if (_layout != null)
+        var layout = GetComponent<HorizontalLayoutGroup>();
+        if (layout != null)
         {
-            // Variant 1: padding-left 14px before square key.
-            _layout.padding = new RectOffset(14, 16, 0, 0);
-            _layout.spacing = 10f;
-            _layout.childAlignment = TextAnchor.MiddleLeft;
-            _layout.childForceExpandHeight = false;
-            _layout.childForceExpandWidth = false;
-            _layout.childControlHeight = true;
-            _layout.childControlWidth = true;
+            // Figma Auto Layout: padding 18 / 18 / 6 / 6, gap 12.
+            layout.padding = new RectOffset(18, 18, 6, 6);
+            layout.spacing = 12f;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.childForceExpandHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childControlHeight = true;
+            layout.childControlWidth = true;
+            layout.childScaleWidth = false;
+            layout.childScaleHeight = false;
         }
 
-        EnsureKeyStackLayoutRemoved();
+        var fitter = GetComponent<ContentSizeFitter>();
+        if (fitter != null)
+        {
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+        }
 
-        const float keyFaceSize = 32f;
-        const float keyRaiseY = 2f; // Variant 1: square key raised 2px in pill.
-        var facePos = new Vector2(0f, keyRaiseY);
+        RemoveKeyStackLayout();
+        ApplyKeyChrome(t);
+        ApplyLabels(t);
+    }
+
+    void ApplyPillBackground(VsUiTheme t)
+    {
+        if (pillBackground == null)
+            return;
+
+        pillBackground.color = t.bgHud;
+        Sprite pillSprite = t.pillSprite != null ? t.pillSprite : t.roundedSprite;
+        if (pillSprite == null)
+            return;
+
+        pillBackground.sprite = pillSprite;
+        pillBackground.type = Image.Type.Sliced;
+        // Stadium: visual corner radius = half height. multiplier = borderPx / targetRadius.
+        float borderPx = Mathf.Max(1f, pillSprite.border.x);
+        float targetRadius = PillHeight * 0.5f;
+        pillBackground.pixelsPerUnitMultiplier = borderPx / targetRadius;
+    }
+
+    void ApplyKeyChrome(VsUiTheme t)
+    {
+        float slotW = KeyFaceSize;
+        float slotH = KeyFaceSize + KeyLipPx;
 
         if (keyContainer != null)
         {
+            // Let HorizontalLayoutGroup own anchors/position — do not center-anchor the slot.
             var le = keyContainer.GetComponent<LayoutElement>() ?? keyContainer.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = 36f;
-            le.preferredHeight = 36f;
-            le.minWidth = 36f;
-            le.minHeight = 36f;
-            keyContainer.sizeDelta = new Vector2(36f, 36f);
-            keyContainer.anchorMin = keyContainer.anchorMax = new Vector2(0.5f, 0.5f);
-            keyContainer.pivot = new Vector2(0.5f, 0.5f);
+            le.ignoreLayout = false;
+            le.preferredWidth = slotW;
+            le.preferredHeight = slotH;
+            le.minWidth = slotW;
+            le.minHeight = slotH;
+            le.flexibleWidth = 0f;
+            le.flexibleHeight = 0f;
         }
+
+        Sprite keySprite = t.keySquareSprite != null ? t.keySquareSprite : t.roundedSprite;
+        float lipOffset = t.lipOffsetNormal > 0f ? t.lipOffsetNormal : KeyLipPx;
+        var facePos = new Vector2(0f, KeyRaiseY);
 
         if (keyLip != null)
         {
             keyLip.transform.SetAsFirstSibling();
             keyLip.raycastTarget = false;
-            keyLip.color = t.borderSecondaryLip;
-            if (t.keySquareSprite != null)
-                keyLip.sprite = t.keySquareSprite;
-            else if (t.roundedSprite != null)
-                keyLip.sprite = t.roundedSprite;
+            // Slightly stronger than secondary lip so the 4px step reads like Figma's keycap.
+            keyLip.color = Color.Lerp(t.borderSecondaryLip, t.borderStrong, 0.35f);
+            if (keySprite != null)
+                keyLip.sprite = keySprite;
             keyLip.type = Image.Type.Sliced;
-            keyLip.pixelsPerUnitMultiplier = 100f / 10f;
-            AlignKeyGraphic(keyLip.rectTransform, keyFaceSize, facePos, t.lipOffsetNormal, true);
+            keyLip.pixelsPerUnitMultiplier = KeySlicePpuMultiplier;
+            PlaceKeyGraphic(keyLip.rectTransform, KeyFaceSize, facePos.x, facePos.y - lipOffset);
             IgnoreLayout(keyLip.gameObject);
         }
 
@@ -156,27 +176,34 @@ public class VsKeyHint : MonoBehaviour
         {
             keyFace.transform.SetAsLastSibling();
             keyFace.color = t.bgSurface;
-            if (t.keySquareSprite != null)
-                keyFace.sprite = t.keySquareSprite;
-            else if (t.roundedSprite != null)
-                keyFace.sprite = t.roundedSprite;
+            if (keySprite != null)
+                keyFace.sprite = keySprite;
             keyFace.type = Image.Type.Sliced;
-            keyFace.pixelsPerUnitMultiplier = 100f / 10f;
-            AlignKeyGraphic(keyFace.rectTransform, keyFaceSize, facePos, 0f, false);
+            keyFace.pixelsPerUnitMultiplier = KeySlicePpuMultiplier;
+            PlaceKeyGraphic(keyFace.rectTransform, KeyFaceSize, facePos.x, facePos.y);
             IgnoreLayout(keyFace.gameObject);
         }
+    }
 
+    void ApplyLabels(VsUiTheme t)
+    {
         if (keyLabel != null)
         {
-            if (t.fontCaption != null)
+            TMP_FontAsset keyFont = t.fontButton != null ? t.fontButton : t.fontCaption;
+            if (keyFont != null)
             {
-                keyLabel.font = t.fontCaption;
-                keyLabel.fontSharedMaterial = t.fontCaption.material;
+                keyLabel.font = keyFont;
+                keyLabel.fontSharedMaterial = keyFont.material;
             }
 
-            keyLabel.fontSize = t.captionSize;
+            keyLabel.fontSize = 18f;
+            keyLabel.fontStyle = FontStyles.Bold;
             keyLabel.color = t.textPrimary;
             keyLabel.alignment = TextAlignmentOptions.Center;
+            keyLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            keyLabel.overflowMode = TextOverflowModes.Overflow;
+            keyLabel.margin = Vector4.zero;
+            keyLabel.raycastTarget = false;
         }
 
         if (actionLabel != null)
@@ -190,26 +217,34 @@ public class VsKeyHint : MonoBehaviour
             actionLabel.fontSize = t.bodySize;
             actionLabel.color = t.textOnDark;
             actionLabel.alignment = TextAlignmentOptions.MidlineLeft;
+            actionLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            actionLabel.overflowMode = TextOverflowModes.Overflow;
+            actionLabel.margin = Vector4.zero;
+            actionLabel.raycastTarget = false;
+
+            var actionLe = actionLabel.GetComponent<LayoutElement>() ?? actionLabel.gameObject.AddComponent<LayoutElement>();
+            actionLe.ignoreLayout = false;
+            actionLe.preferredHeight = KeyFaceSize;
+            actionLe.flexibleWidth = 0f;
+            actionLe.minWidth = 0f;
         }
     }
 
-    void EnsureKeyStackLayoutRemoved()
+    void RemoveKeyStackLayout()
     {
-        if (_keyStackLayoutRemoved || keyContainer == null)
+        if (keyContainer == null)
             return;
 
         var vertical = keyContainer.GetComponent<VerticalLayoutGroup>();
-        if (vertical != null)
-        {
-#if UNITY_EDITOR
-            if (!Application.isPlaying)
-                DestroyImmediate(vertical);
-            else
-#endif
-                Destroy(vertical);
-        }
+        if (vertical == null)
+            return;
 
-        _keyStackLayoutRemoved = true;
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+            DestroyImmediate(vertical);
+        else
+#endif
+            Destroy(vertical);
     }
 
     static void IgnoreLayout(GameObject go)
@@ -218,13 +253,13 @@ public class VsKeyHint : MonoBehaviour
         le.ignoreLayout = true;
     }
 
-    static void AlignKeyGraphic(RectTransform rt, float size, Vector2 facePos, float lipOffset, bool isLip)
+    static void PlaceKeyGraphic(RectTransform rt, float size, float x, float y)
     {
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(size, size);
-        float y = isLip ? facePos.y - lipOffset : facePos.y;
-        rt.anchoredPosition = new Vector2(facePos.x, y);
+        rt.anchoredPosition = new Vector2(x, y);
+        rt.localScale = Vector3.one;
     }
 
 #if UNITY_EDITOR

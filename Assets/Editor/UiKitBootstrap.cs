@@ -18,6 +18,7 @@ public static class UiKitBootstrap
     const string SpritesDir = "Assets/UI/Sprites";
     const string RoundedSpritePath = SpritesDir + "/T_UiRounded9Slice.png";
     const string KeySquareSpritePath = SpritesDir + "/T_UiKeySquare9Slice.png";
+    const string PillSpritePath = SpritesDir + "/T_UiPill9Slice.png";
 
     const string CharacterCreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
     const string PhoneCanvasPath = "Assets/Prefabs/PhoneUI/PhoneCanvas.prefab";
@@ -49,8 +50,9 @@ public static class UiKitBootstrap
             return fontResult;
 
         Sprite rounded = CreateOrLoadRoundedSprite(RoundedSpritePath, 64, 16);
-        Sprite keySquare = CreateOrLoadRoundedSprite(KeySquareSpritePath, 64, 10);
-        VsUiTheme theme = CreateOrUpdateTheme(rounded, keySquare);
+        Sprite keySquare = CreateOrLoadRoundedSprite(KeySquareSpritePath, 64, 12);
+        Sprite pill = CreateOrLoadPillSprite(PillSpritePath, 128);
+        VsUiTheme theme = CreateOrUpdateTheme(rounded, keySquare, pill);
 
         CreateKitPrefabs(theme);
         MigrateCharacterCreation(theme);
@@ -75,7 +77,7 @@ public static class UiKitBootstrap
         AssetDatabase.Refresh();
     }
 
-    static VsUiTheme CreateOrUpdateTheme(Sprite rounded, Sprite keySquare)
+    static VsUiTheme CreateOrUpdateTheme(Sprite rounded, Sprite keySquare, Sprite pill)
     {
         var theme = AssetDatabase.LoadAssetAtPath<VsUiTheme>(ThemePath);
         if (theme == null)
@@ -86,6 +88,7 @@ public static class UiKitBootstrap
 
         theme.roundedSprite = rounded;
         theme.keySquareSprite = keySquare;
+        theme.pillSprite = pill;
         theme.fontDisplay = NunitoTmpFontBuilder.Load("Nunito SDF ExtraBold");
         theme.fontH1 = NunitoTmpFontBuilder.Load("Nunito SDF ExtraBold");
         theme.fontH2 = NunitoTmpFontBuilder.Load("Nunito SDF Bold");
@@ -143,6 +146,53 @@ public static class UiKitBootstrap
         importer.spritePixelsPerUnit = 100f;
         importer.spriteBorder = new Vector4(cornerRadius, cornerRadius, cornerRadius, cornerRadius);
         importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    /// <summary>
+    /// Full white circle with borders at half size — 9-sliced stadium/pill (Figma radius 999).
+    /// </summary>
+    static Sprite CreateOrLoadPillSprite(string path, int size)
+    {
+        int border = size / 2;
+        bool needsWrite = !File.Exists(path);
+        if (needsWrite)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float r = border - 0.5f;
+            float cx = (size - 1) * 0.5f;
+            float cy = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - cx;
+                    float dy = y - cy;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01(r - d + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        }
+
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (importer != null)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.spritePixelsPerUnit = 100f;
+            importer.spriteBorder = new Vector4(border, border, border, border);
+            importer.SaveAndReimport();
+        }
+
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 
@@ -254,13 +304,13 @@ public static class UiKitBootstrap
         var keyRoot = new GameObject("Key", typeof(RectTransform), typeof(LayoutElement));
         keyRoot.transform.SetParent(root.transform, false);
         var keyRootRt = keyRoot.GetComponent<RectTransform>();
-        keyRootRt.sizeDelta = new Vector2(36f, 36f);
+        keyRootRt.sizeDelta = new Vector2(36f, 40f);
 
         var lip = CreateImage("KeyLip", keyRoot.transform, theme.keySquareSprite != null ? theme.keySquareSprite : theme.roundedSprite, theme.borderSecondaryLip);
-        lip.rectTransform.sizeDelta = new Vector2(32f, 32f);
+        lip.rectTransform.sizeDelta = new Vector2(36f, 36f);
         lip.raycastTarget = false;
         var face = CreateImage("KeyFace", keyRoot.transform, theme.keySquareSprite != null ? theme.keySquareSprite : theme.roundedSprite, theme.bgSurface);
-        face.rectTransform.sizeDelta = new Vector2(32f, 32f);
+        face.rectTransform.sizeDelta = new Vector2(36f, 36f);
 
         var keyLabelGo = new GameObject("KeyLabel", typeof(RectTransform));
         keyLabelGo.transform.SetParent(face.transform, false);
