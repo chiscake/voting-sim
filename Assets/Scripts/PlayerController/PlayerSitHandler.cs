@@ -116,6 +116,16 @@ public class PlayerSitHandler
             owner.interactionPromptText.text = "[Space] Встать";
     }
 
+    /// <summary>
+    /// Instantly restore default FOV when opening pause / phone UI so zoomed FOV
+    /// does not stay applied behind the modal. Zoom resumes on unpause via Update.
+    /// </summary>
+    public void ClearTvZoomForPause()
+    {
+        ClearTvZoomImmediate();
+        debugHasTvLook = false;
+    }
+
     public void StandUp()
     {
         if (!IsSitting)
@@ -297,7 +307,8 @@ public class PlayerSitHandler
 
     private void UpdateSofaTvZoom()
     {
-        if (owner.mainCamera == null || currentSeat == null || !currentSeat.EnableSofaTvZoom)
+        if (owner.mainCamera == null || currentSeat == null || !currentSeat.EnableSofaTvZoom
+            || owner.isPaused || owner.isDrawingMode)
         {
             debugHasTvLook = false;
             ClearTvZoomLerp();

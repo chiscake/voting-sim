@@ -196,6 +196,9 @@ public class PlayerController : MonoBehaviour
         Time.timeScale = 0f;
         UnlockCursor();
 
+        // Sofa→TV FOV zoom must not stay applied behind pause / phone UI.
+        sitHandler?.ClearTvZoomForPause();
+
         if (interactionPromptText != null)
             interactionPromptText.text = "";
 
