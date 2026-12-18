@@ -114,6 +114,40 @@ Do not commit the license file.
 EOF
 }
 
+# Pre-accept headed Editor Software Terms (Terms-<md5 of UnityEditorSoftwareTerms.rtf>).
+# Same helper as cloud-start.sh — keeps batchmode VMs ready for later headed Scene work.
+accept_unity_software_terms() {
+  local terms_rtf="/opt/unity/6000.6.6f1/Editor/Data/Resources/UnityEditorSoftwareTerms.rtf"
+  local prefs_dir="${HOME}/.local/share/unity3d"
+  local prefs="${prefs_dir}/prefs"
+  [[ -f "${terms_rtf}" ]] || return 0
+  local md5
+  md5="$(md5sum "${terms_rtf}" | awk '{print $1}')"
+  [[ -n "${md5}" ]] || return 0
+  local key="Terms-${md5}"
+  mkdir -p "${prefs_dir}"
+  if [[ ! -f "${prefs}" ]]; then
+    printf '%s\n' \
+      '<unity_prefs version_major="1" version_minor="1">' \
+      "	<pref name=\"${key}\" type=\"int\">1</pref>" \
+      '</unity_prefs>' >"${prefs}"
+    return 0
+  fi
+  if grep -q "name=\"${key}\"" "${prefs}"; then
+    sed -i "s|<pref name=\"${key}\" type=\"int\">[0-9]*</pref>|<pref name=\"${key}\" type=\"int\">1</pref>|" "${prefs}"
+    return 0
+  fi
+  if grep -q '</unity_prefs>' "${prefs}"; then
+    sed -i "s|</unity_prefs>|	<pref name=\"${key}\" type=\"int\">1</pref>\n</unity_prefs>|" "${prefs}"
+  else
+    printf '%s\n' \
+      '<unity_prefs version_major="1" version_minor="1">' \
+      "	<pref name=\"${key}\" type=\"int\">1</pref>" \
+      '</unity_prefs>' >"${prefs}"
+  fi
+}
+accept_unity_software_terms
+
 activate_license
 
 import_log="/tmp/unity-project-import.log"

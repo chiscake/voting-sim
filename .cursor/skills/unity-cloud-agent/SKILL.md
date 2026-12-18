@@ -80,6 +80,18 @@ Add `-executeMethod` only after a clean compile.
 
 Ignore Hub access-token noise when Personal success lines appear. Fail only on missing-license / activation errors.
 
+## Software Terms modal (headed)
+
+Headed Editor may block on **Unity Editor Software Terms** until Accept. Acceptance is stored as:
+
+`~/.local/share/unity3d/prefs` → `<pref name="Terms-<md5>" type="int">1</pref>`
+
+where `<md5>` is `md5sum` of `/opt/unity/6000.6.6f1/Editor/Data/Resources/UnityEditorSoftwareTerms.rtf` (for 6000.6.6f1: `a406f2015eeb4822cbb013b27860953b`).
+
+Cloud `start` / `install` (`.cursor/scripts/cloud-start.sh`, `cloud-install.sh`) seed this pref automatically. If a new Editor version ships new terms text, the MD5 changes — re-run start or Accept once, then the new key is written.
+
+If the modal still appears: click Accept/Agree, then continue. Do not treat it as a license failure.
+
 ## XFCE / desktop tips
 
 - Maximize Editor (title bar double-click); maximize Scene with `Shift+Space`.
