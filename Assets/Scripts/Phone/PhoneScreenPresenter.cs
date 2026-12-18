@@ -14,6 +14,8 @@ public class PhoneScreenPresenter : MonoBehaviour
 
     [SerializeField] private Renderer screenRenderer;
     [SerializeField] private MeshFilter screenMeshFilter;
+    [Tooltip("Local offset of the runtime PhoneScreenDisplayMesh along the screen normal (+Y) from the authored Screen mesh. Same role as TvScreenPresenter.displayMeshOffset.")]
+    [SerializeField] private float displayMeshOffset = 0.0025f;
 
     private Material _runtimeMaterial;
     private GameObject _displayQuad;
@@ -172,7 +174,7 @@ public class PhoneScreenPresenter : MonoBehaviour
         CacheDisplayBoundsFromSource();
         Bounds b = DisplayLocalBounds;
 
-        float forward = Mathf.Max(Mathf.Max(b.extents.y, b.extents.z), 0.0005f) * 0.05f + 0.0005f;
+        float forward = displayMeshOffset;
         Vector3 bias = new Vector3(0f, forward, 0f);
 
         Mesh mesh;

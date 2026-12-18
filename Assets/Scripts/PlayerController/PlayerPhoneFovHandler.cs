@@ -13,16 +13,15 @@ public class PlayerPhoneFovHandler
     private float defaultFov = 60f;
     private bool fovCaptured;
 
-    /// <summary>Same target as sofa→TV zoom for a consistent framing feel.</summary>
-    private const float ZoomedFov = 32f;
-    private const float FovLerpSpeed = 10f;
-
     public PlayerPhoneFovHandler(PlayerController owner)
     {
         this.owner = owner;
     }
 
     public bool IsActive => active;
+
+    private float ZoomedFov => owner != null ? owner.PhoneZoomedFov : 32f;
+    private float FovLerpSpeed => owner != null ? owner.PhoneFovLerpSpeed : 10f;
 
     /// <summary>
     /// Take FOV ownership for the phone modal. Call after TV zoom is suppressed
@@ -52,14 +51,16 @@ public class PlayerPhoneFovHandler
 
         CaptureDefaultFov();
 
+        float targetFov = ZoomedFov;
+        float lerpSpeed = FovLerpSpeed;
         float dt = Time.unscaledDeltaTime;
         owner.mainCamera.fieldOfView = Mathf.Lerp(
             owner.mainCamera.fieldOfView,
-            ZoomedFov,
-            dt * FovLerpSpeed);
+            targetFov,
+            dt * lerpSpeed);
 
-        if (Mathf.Abs(owner.mainCamera.fieldOfView - ZoomedFov) < 0.05f)
-            owner.mainCamera.fieldOfView = ZoomedFov;
+        if (Mathf.Abs(owner.mainCamera.fieldOfView - targetFov) < 0.05f)
+            owner.mainCamera.fieldOfView = targetFov;
     }
 
     private void CaptureDefaultFov()
