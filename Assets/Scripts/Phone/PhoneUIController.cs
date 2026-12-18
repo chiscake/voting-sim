@@ -230,7 +230,6 @@ public class PhoneUIController : MonoBehaviour
             phoneUiCamera.transform.localRotation = Quaternion.identity;
             phoneUiCamera.ResetProjectionMatrix();
             phoneUiCamera.orthographic = true;
-            phoneUiCamera.orthographicSize = 5f;
 
             phoneCanvas.renderMode = RenderMode.ScreenSpaceCamera;
             phoneCanvas.worldCamera = phoneUiCamera;
@@ -248,13 +247,23 @@ public class PhoneUIController : MonoBehaviour
                 canvasRt.sizeDelta = new Vector2(_rtWidth, _rtHeight);
             }
 
-            // ConstantPixelSize avoids ScaleWithScreenSize picking up Game View aspect.
+            // 1 RT pixel = 1 canvas unit. Do NOT multiply ortho by CanvasScaler.scaleFactor —
+            // that cancelled phoneFeedCanvasScale and left text looking unchanged.
+            // Legibility comes from VsUiTheme.phoneFontScale under PhoneUiRoot.
+            if (phoneCanvas.GetComponent<PhoneUiRoot>() == null)
+                phoneCanvas.gameObject.AddComponent<PhoneUiRoot>();
+
             var scaler = phoneCanvas.GetComponent<CanvasScaler>();
             if (scaler != null)
             {
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-                scaler.scaleFactor = 1f;
                 scaler.referencePixelsPerUnit = 100f;
+                scaler.scaleFactor = 1f;
+                phoneUiCamera.orthographicSize = _rtHeight / (2f * scaler.referencePixelsPerUnit);
+            }
+            else
+            {
+                phoneUiCamera.orthographicSize = _rtHeight / 200f;
             }
 
             StripBrokenRoundedMask(phoneCanvas.transform);

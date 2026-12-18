@@ -28,12 +28,31 @@ public static class FixPhoneViewPose
 
             var phoneView = camera.transform.Find("PhoneView");
             if (phoneView == null)
+            {
+                foreach (Transform t in playerRoot.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == "PhoneView")
+                    {
+                        phoneView = t;
+                        break;
+                    }
+                }
+            }
+
+            if (phoneView == null)
                 return "ERROR: PhoneView missing";
 
-            // Screen mesh faces +Y; -90 X points it at the camera (-local Z). Centered in view.
-            phoneView.localPosition = new Vector3(0f, 0f, 0.45f);
-            phoneView.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            phoneView.localScale = Vector3.one * 2.4f;
+            // Not under Camera — Scene view skips renderers parented to the game camera.
+            phoneView.SetParent(playerRoot.transform, true);
+
+            var anchor = phoneView.GetComponent<PhoneViewCameraAnchor>();
+            if (anchor == null)
+                anchor = phoneView.gameObject.AddComponent<PhoneViewCameraAnchor>();
+            anchor.Configure(
+                camera.transform,
+                new Vector3(0f, 0f, 0.45f),
+                new Vector3(-90f, 0f, 0f),
+                2.4f);
             phoneView.gameObject.SetActive(false);
 
             // Keep PlayerController.phoneView reference

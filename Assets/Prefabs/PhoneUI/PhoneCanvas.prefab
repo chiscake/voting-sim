@@ -60,14 +60,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10917, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -86,10 +86,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 663209070670356791}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Script: {fileID: 11500000, guid: 3312d7739989d2b4e91e6319e9a96d76, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
-  m_ShowMaskGraphic: 0
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RectMask2D
+  m_Padding: {x: 0, y: 0, z: 0, w: 0}
+  m_Softness: {x: 0, y: 0}
 --- !u!1 &720702318325763131
 GameObject:
   m_ObjectHideFlags: 0
@@ -223,6 +224,7 @@ GameObject:
   - component: {fileID: 7170017910041151552}
   - component: {fileID: 2159356997844413330}
   - component: {fileID: 4901596767482518402}
+  - component: {fileID: 8923145678901234001}
   m_Layer: 7
   m_Name: Header
   m_TagString: Untagged
@@ -280,8 +282,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u041B\u0435\u043D\u0442\u0430"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
-  m_sharedMaterial: {fileID: 649406389733076587, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
+  m_sharedMaterial: {fileID: -6185909655487025254, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -305,8 +307,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
+  m_fontSize: 32
+  m_fontSizeBase: 32
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -315,10 +317,10 @@ MonoBehaviour:
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: -0.3
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 25
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -350,6 +352,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8923145678901234001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 887773283319638840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61ee084d2bc34f7e812d9565aea728b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VsUiTextStyle
+  theme: {fileID: 11400000, guid: 5bd62aff44c8fae278c4c82fd8039b28, type: 2}
+  role: 1
+  useOnDarkColor: 0
 --- !u!1 &934903059534182029
 GameObject:
   m_ObjectHideFlags: 0
@@ -493,7 +510,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 0
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 1, g: 1, b: 1, a: 1}
@@ -566,7 +583,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8684108637516060595
 RectTransform:
   m_ObjectHideFlags: 0
@@ -734,6 +751,7 @@ GameObject:
   - component: {fileID: 8757349375710507695}
   - component: {fileID: 402549981274905175}
   - component: {fileID: 422988487962245143}
+  - component: {fileID: 2465449087697382431}
   m_Layer: 7
   m_Name: Body
   m_TagString: Untagged
@@ -790,8 +808,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u0422\u0430\u0439\u043D\u043E\u0435 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u0430\u043D\u0438\u0435\n\n\u041F\u043E\u043B\u0443\u0447\u0438\u0432 \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044C, \u043F\u0440\u043E\u0439\u0434\u0438\u0442\u0435 \u0432 \u043A\u0430\u0431\u0438\u043D\u0443. \u041E\u0442\u043C\u0435\u0442\u043A\u0443 \u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0442\u043E\u043B\u044C\u043A\u043E \u0432 \u043A\u0432\u0430\u0434\u0440\u0430\u0442\u0435 \u043D\u0430\u043F\u0440\u043E\u0442\u0438\u0432 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E \u043A\u0430\u043D\u0434\u0438\u0434\u0430\u0442\u0430."
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
-  m_sharedMaterial: {fileID: 5067906758165155703, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  m_sharedMaterial: {fileID: -2943117979147393165, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -815,8 +833,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 16.199999
-  m_fontSizeBase: 16.199999
+  m_fontSize: 22
+  m_fontSizeBase: 22
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -828,7 +846,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 27.272728
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -860,6 +878,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &2465449087697382431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2413824306063364447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61ee084d2bc34f7e812d9565aea728b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VsUiTextStyle
+  theme: {fileID: 11400000, guid: 5bd62aff44c8fae278c4c82fd8039b28, type: 2}
+  role: 2
+  useOnDarkColor: 0
 --- !u!1 &3143973482395931037
 GameObject:
   m_ObjectHideFlags: 0
@@ -871,6 +904,7 @@ GameObject:
   - component: {fileID: 7130742205996376922}
   - component: {fileID: 3157693635173708991}
   - component: {fileID: 4887538967427820440}
+  - component: {fileID: 736380082787912354}
   m_Layer: 7
   m_Name: Title
   m_TagString: Untagged
@@ -927,15 +961,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u041F\u0410\u0423\u0417\u0410"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
-  m_sharedMaterial: {fileID: 649406389733076587, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
+  m_sharedMaterial: {fileID: -6185909655487025254, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -952,8 +986,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
+  m_fontSize: 44
+  m_fontSizeBase: 44
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -962,10 +996,10 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: -0.5
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 18.181818
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -997,6 +1031,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &736380082787912354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3143973482395931037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61ee084d2bc34f7e812d9565aea728b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VsUiTextStyle
+  theme: {fileID: 11400000, guid: 5bd62aff44c8fae278c4c82fd8039b28, type: 2}
+  role: 0
+  useOnDarkColor: 1
 --- !u!1 &5049049024232917705
 GameObject:
   m_ObjectHideFlags: 0
@@ -1128,6 +1177,7 @@ GameObject:
   - component: {fileID: 4392939631669926578}
   - component: {fileID: 9136631445176845769}
   - component: {fileID: 4560031402796617591}
+  - component: {fileID: 8678476706501111388}
   m_Layer: 7
   m_Name: Body
   m_TagString: Untagged
@@ -1184,8 +1234,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u041D\u0430\u0431\u043B\u044E\u0434\u0430\u0442\u0435\u043B\u0438 \u0438 \u043F\u0440\u043E\u0437\u0440\u0430\u0447\u043D\u043E\u0441\u0442\u044C\n\n\u041D\u0430 \u0443\u0447\u0430\u0441\u0442\u043A\u0435 \u043C\u043E\u0433\u0443\u0442 \u043F\u0440\u0438\u0441\u0443\u0442\u0441\u0442\u0432\u043E\u0432\u0430\u0442\u044C \u043D\u0430\u0431\u043B\u044E\u0434\u0430\u0442\u0435\u043B\u0438. \u0418\u0445 \u0437\u0430\u0434\u0430\u0447\u0430 \u2014 \u0441\u043B\u0435\u0434\u0438\u0442\u044C \u0437\u0430 \u0441\u043E\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435\u043C \u043F\u0440\u043E\u0446\u0435\u0434\u0443\u0440\u044B, \u0430 \u043D\u0435 \u0432\u043C\u0435\u0448\u0438\u0432\u0430\u0442\u044C\u0441\u044F \u0432 \u0432\u0430\u0448 \u0432\u044B\u0431\u043E\u0440."
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
-  m_sharedMaterial: {fileID: 5067906758165155703, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  m_sharedMaterial: {fileID: -2943117979147393165, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1209,8 +1259,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 16.199999
-  m_fontSizeBase: 16.199999
+  m_fontSize: 22
+  m_fontSizeBase: 22
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -1222,7 +1272,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 27.272728
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -1254,6 +1304,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8678476706501111388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5267478514304813397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61ee084d2bc34f7e812d9565aea728b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VsUiTextStyle
+  theme: {fileID: 11400000, guid: 5bd62aff44c8fae278c4c82fd8039b28, type: 2}
+  role: 2
+  useOnDarkColor: 0
 --- !u!1 &5400926446713335651
 GameObject:
   m_ObjectHideFlags: 0
@@ -1404,7 +1469,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.7254902, g: 0.10980392, b: 0.10980392, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -1431,6 +1496,7 @@ GameObject:
   - component: {fileID: 2743738267691668592}
   - component: {fileID: 3933668869564419842}
   - component: {fileID: 7599009374452713545}
+  - component: {fileID: 3433473029444367985}
   m_Layer: 7
   m_Name: Body
   m_TagString: Untagged
@@ -1487,8 +1553,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u041A\u0430\u043A \u043F\u0440\u043E\u0439\u0442\u0438 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044E \u043D\u0430 \u0443\u0447\u0430\u0441\u0442\u043A\u0435\n\n\u0412\u043E\u0437\u044C\u043C\u0438\u0442\u0435 \u043F\u0430\u0441\u043F\u043E\u0440\u0442 \u0438 \u043F\u043E\u0434\u043E\u0439\u0434\u0438\u0442\u0435 \u043A \u0441\u0442\u043E\u043B\u0443 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u0438. \u041D\u0430\u0437\u043E\u0432\u0438\u0442\u0435 \u0424\u0418\u041E \u0438 \u0434\u043E\u0436\u0434\u0438\u0442\u0435\u0441\u044C \u043E\u0442\u043C\u0435\u0442\u043A\u0438 \u0432 \u0441\u043F\u0438\u0441\u043A\u0435 \u0438\u0437\u0431\u0438\u0440\u0430\u0442\u0435\u043B\u0435\u0439."
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
-  m_sharedMaterial: {fileID: 5067906758165155703, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  m_sharedMaterial: {fileID: -2943117979147393165, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1512,8 +1578,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 16.199999
-  m_fontSizeBase: 16.199999
+  m_fontSize: 22
+  m_fontSizeBase: 22
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -1525,7 +1591,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 27.272728
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -1557,6 +1623,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3433473029444367985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5666444303864659664}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61ee084d2bc34f7e812d9565aea728b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VsUiTextStyle
+  theme: {fileID: 11400000, guid: 5bd62aff44c8fae278c4c82fd8039b28, type: 2}
+  role: 2
+  useOnDarkColor: 0
 --- !u!1 &5794291479302930242
 GameObject:
   m_ObjectHideFlags: 0
@@ -1568,6 +1649,7 @@ GameObject:
   - component: {fileID: 1013442119328385090}
   - component: {fileID: 7576551275638306103}
   - component: {fileID: 2533408162946620338}
+  - component: {fileID: 4764302800691317743}
   m_Layer: 7
   m_Name: Body
   m_TagString: Untagged
@@ -1624,8 +1706,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u0415\u0441\u043B\u0438 \u043E\u0448\u0438\u0431\u043B\u0438\u0441\u044C\n\n\u041E\u0431\u0440\u0430\u0442\u0438\u0442\u0435\u0441\u044C \u043A \u0447\u043B\u0435\u043D\u0430\u043C \u043A\u043E\u043C\u0438\u0441\u0441\u0438\u0438 \u0434\u043E \u043E\u043F\u0443\u0441\u043A\u0430\u043D\u0438\u044F \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044F \u0432 \u0443\u0440\u043D\u0443. \u0418\u0441\u043F\u043E\u0440\u0447\u0435\u043D\u043D\u044B\u0439 \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044C \u043C\u043E\u0433\u0443\u0442 \u0437\u0430\u043C\u0435\u043D\u0438\u0442\u044C."
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
-  m_sharedMaterial: {fileID: 5067906758165155703, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  m_sharedMaterial: {fileID: -2943117979147393165, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1649,8 +1731,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 16.199999
-  m_fontSizeBase: 16.199999
+  m_fontSize: 22
+  m_fontSizeBase: 22
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -1662,7 +1744,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 27.272728
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -1694,6 +1776,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &4764302800691317743
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5794291479302930242}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61ee084d2bc34f7e812d9565aea728b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VsUiTextStyle
+  theme: {fileID: 11400000, guid: 5bd62aff44c8fae278c4c82fd8039b28, type: 2}
+  role: 2
+  useOnDarkColor: 0
 --- !u!1 &5930276036758952092
 GameObject:
   m_ObjectHideFlags: 0
@@ -1897,7 +1994,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 0
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 1, g: 1, b: 1, a: 1}
@@ -2162,6 +2259,7 @@ GameObject:
   - component: {fileID: 4698314132183667636}
   - component: {fileID: 6536065395335820902}
   - component: {fileID: 3081727291562001595}
+  - component: {fileID: 7068368851791269832}
   m_Layer: 7
   m_Name: Body
   m_TagString: Untagged
@@ -2218,8 +2316,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u0423\u0440\u043D\u0430 \u0434\u043B\u044F \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u0435\u0439\n\n\u0421\u043B\u043E\u0436\u0438\u0442\u0435 \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044C \u0438 \u043E\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u0432 \u0443\u0440\u043D\u0443. \u041D\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u0432\u0430\u0439\u0442\u0435 \u0437\u0430\u043F\u043E\u043B\u043D\u0435\u043D\u043D\u044B\u0439 \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044C \u0434\u0440\u0443\u0433\u0438\u043C \u043B\u0438\u0446\u0430\u043C."
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
-  m_sharedMaterial: {fileID: 5067906758165155703, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  m_sharedMaterial: {fileID: -2943117979147393165, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2243,8 +2341,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 16.199999
-  m_fontSizeBase: 16.199999
+  m_fontSize: 22
+  m_fontSizeBase: 22
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -2256,7 +2354,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 27.272728
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -2288,6 +2386,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &7068368851791269832
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7172179663631574252}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61ee084d2bc34f7e812d9565aea728b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VsUiTextStyle
+  theme: {fileID: 11400000, guid: 5bd62aff44c8fae278c4c82fd8039b28, type: 2}
+  role: 2
+  useOnDarkColor: 0
 --- !u!1 &7287042522356160010
 GameObject:
   m_ObjectHideFlags: 0
@@ -2423,7 +2536,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.11764706, g: 0.2509804, b: 0.6862745, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -2451,6 +2564,7 @@ GameObject:
   - component: {fileID: 6372213384725879881}
   - component: {fileID: 8620765802340615901}
   - component: {fileID: 2389324288111862975}
+  - component: {fileID: 4036516150861017940}
   m_Layer: 7
   m_Name: PhoneCanvas
   m_TagString: Untagged
@@ -2467,7 +2581,7 @@ RectTransform:
   m_GameObject: {fileID: 7712259219628792194}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2917369378722197842}
@@ -2514,7 +2628,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
-  m_UiScaleMode: 1
+  m_UiScaleMode: 0
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1080, y: 1920}
@@ -2542,6 +2656,18 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!114 &4036516150861017940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7712259219628792194}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fc1403f05e1cd74aa29ed7259943da3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PhoneUiRoot
 --- !u!1 &7758095931736801274
 GameObject:
   m_ObjectHideFlags: 0
@@ -2610,7 +2736,7 @@ MonoBehaviour:
   m_text: "\u0412\u044B\u0445\u043E\u0434"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
-  m_sharedMaterial: {fileID: 8761250071064316419, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
+  m_sharedMaterial: {fileID: -6185909655487025254, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -3003,7 +3129,7 @@ MonoBehaviour:
   m_text: "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
-  m_sharedMaterial: {fileID: 8761250071064316419, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
+  m_sharedMaterial: {fileID: -6185909655487025254, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

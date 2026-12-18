@@ -144,7 +144,7 @@ MonoBehaviour:
   m_text: Toggle
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
-  m_sharedMaterial: {fileID: 649406389733076587, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  m_sharedMaterial: {fileID: -2943117979147393165, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

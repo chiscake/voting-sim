@@ -23,11 +23,13 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     private Vector2 _faceRestPos;
     private bool _hasRestPos;
     private bool _pointerInside;
+    private bool _lastInteractable = true;
 
     private void Awake()
     {
         CacheRefs();
         CaptureRest();
+        SyncInteractableChanged(true);
         ApplyVisual();
     }
 
@@ -35,7 +37,13 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         CacheRefs();
         CaptureRest();
+        SyncInteractableChanged(true);
         ApplyVisual();
+    }
+
+    private void LateUpdate()
+    {
+        SyncInteractableChanged(false);
     }
 
     private void OnValidate()
@@ -65,7 +73,11 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         _pointerInside = true;
         if (!IsInteractable())
+        {
+            SetState(VsButtonVisualState.Normal);
             return;
+        }
+
         if (_state != VsButtonVisualState.Pressed)
             SetState(VsButtonVisualState.Hover);
     }
@@ -101,7 +113,24 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
     private void SetState(VsButtonVisualState state)
     {
+        if (!IsInteractable() && state != VsButtonVisualState.Normal)
+            state = VsButtonVisualState.Normal;
         _state = state;
+        ApplyVisual();
+    }
+
+    private void SyncInteractableChanged(bool force)
+    {
+        bool interactable = IsInteractable();
+        if (!force && interactable == _lastInteractable)
+            return;
+        _lastInteractable = interactable;
+        if (!interactable)
+        {
+            _pointerInside = false;
+            _state = VsButtonVisualState.Normal;
+        }
+
         ApplyVisual();
     }
 
@@ -138,10 +167,19 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         if (t == null)
             return;
 
-        bool pressed = _state == VsButtonVisualState.Pressed;
+        bool interactable = IsInteractable();
+        bool pressed = interactable && _state == VsButtonVisualState.Pressed;
+        float disabledAlpha = 0.45f;
+
+        if (lipImage != null)
+            lipImage.raycastTarget = false;
+
         if (faceImage != null)
         {
-            faceImage.color = t.FaceColor(variant, _state);
+            var faceColor = t.FaceColor(variant, interactable ? _state : VsButtonVisualState.Normal);
+            if (!interactable)
+                faceColor.a *= disabledAlpha;
+            faceImage.color = faceColor;
             if (t.roundedSprite != null)
                 faceImage.sprite = t.roundedSprite;
             faceImage.type = Image.Type.Sliced;
@@ -149,7 +187,10 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 
         if (lipImage != null)
         {
-            lipImage.color = t.LipColor(variant, pressed);
+            var lipColor = t.LipColor(variant, pressed);
+            if (!interactable)
+                lipColor.a *= disabledAlpha;
+            lipImage.color = lipColor;
             if (t.roundedSprite != null)
                 lipImage.sprite = t.roundedSprite;
             lipImage.type = Image.Type.Sliced;
@@ -178,26 +219,26 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
                 label.fontSharedMaterial = t.fontButton.material;
             }
 
-            label.fontSize = t.buttonSize;
+            float phoneScale = 1f;
+            if (GetComponentInParent<PhoneUiRoot>() != null && t.phoneFontScale > 0.01f)
+                phoneScale = t.phoneFontScale;
+            label.fontSize = t.buttonSize * phoneScale;
             label.characterSpacing = t.buttonTracking;
-            label.color = t.LabelColor(variant);
+            var labelColor = t.LabelColor(variant);
+            if (!interactable)
+                labelColor.a *= disabledAlpha;
+            label.color = labelColor;
             label.alignment = TextAlignmentOptions.Center;
         }
 
         if (button != null)
         {
-            var colors = button.colors;
-            colors.colorMultiplier = 1f;
-            colors.fadeDuration = 0f;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = Color.white;
-            colors.pressedColor = Color.white;
-            colors.selectedColor = Color.white;
-            colors.disabledColor = new Color(1f, 1f, 1f, 0.45f);
-            button.colors = colors;
-            button.transition = Selectable.Transition.ColorTint;
+            button.transition = Selectable.Transition.None;
             if (faceImage != null)
+            {
                 button.targetGraphic = faceImage;
+                faceImage.raycastTarget = interactable;
+            }
         }
     }
 

@@ -92,6 +92,9 @@ public static class UiKitBootstrap
         theme.fontBody = NunitoTmpFontBuilder.Load("Nunito SDF SemiBold");
         theme.fontButton = NunitoTmpFontBuilder.Load("Nunito SDF ExtraBold");
         theme.fontCaption = NunitoTmpFontBuilder.Load("Nunito SDF Bold");
+        theme.phoneFeedCanvasScale = 1f;
+        if (theme.phoneFontScale < 1.01f)
+            theme.phoneFontScale = 2.75f;
         theme.MakeActive();
         EditorUtility.SetDirty(theme);
         return theme;
@@ -248,9 +251,12 @@ public static class UiKitBootstrap
 
         var keyRoot = new GameObject("Key", typeof(RectTransform), typeof(LayoutElement));
         keyRoot.transform.SetParent(root.transform, false);
+        var keyRootRt = keyRoot.GetComponent<RectTransform>();
+        keyRootRt.sizeDelta = new Vector2(36f, 36f);
 
         var lip = CreateImage("KeyLip", keyRoot.transform, theme.keySquareSprite != null ? theme.keySquareSprite : theme.roundedSprite, theme.borderSecondaryLip);
         lip.rectTransform.sizeDelta = new Vector2(32f, 32f);
+        lip.raycastTarget = false;
         var face = CreateImage("KeyFace", keyRoot.transform, theme.keySquareSprite != null ? theme.keySquareSprite : theme.roundedSprite, theme.bgSurface);
         face.rectTransform.sizeDelta = new Vector2(32f, 32f);
 
@@ -315,7 +321,7 @@ public static class UiKitBootstrap
 
         var textArea = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D));
         textArea.transform.SetParent(root.transform, false);
-        Stretch(textArea.GetComponent<RectTransform>(), 12f, 8f);
+        Stretch(textArea.GetComponent<RectTransform>(), 12f, 0f);
 
         var placeholderGo = new GameObject("Placeholder", typeof(RectTransform));
         placeholderGo.transform.SetParent(textArea.transform, false);
@@ -375,13 +381,17 @@ public static class UiKitBootstrap
         Stretch(backdropRt);
         backdropRt.SetAsFirstSibling();
 
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        if (scaler != null)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1200);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+
         EnsureNamedChild(canvas.transform, "FormWindow", out var windowRt);
         var windowImage = windowRt.GetComponent<Image>() ?? windowRt.gameObject.AddComponent<Image>();
-        windowRt.anchorMin = new Vector2(1f, 0.5f);
-        windowRt.anchorMax = new Vector2(1f, 0.5f);
-        windowRt.pivot = new Vector2(1f, 0.5f);
-        windowRt.anchoredPosition = new Vector2(-48f, 0f);
-        windowRt.sizeDelta = new Vector2(420f, 520f);
         var panel = windowRt.GetComponent<VsPanelWindow>() ?? windowRt.gameObject.AddComponent<VsPanelWindow>();
         panel.Configure(theme);
 
@@ -391,7 +401,9 @@ public static class UiKitBootstrap
         ReparentIfFound(canvas.transform, windowRt, "Sex");
         ReparentIfFound(canvas.transform, windowRt, "DoneButton");
 
-        LayoutFormColumn(windowRt, theme);
+        var uiLayout = canvas.GetComponent<VsCharacterCreationUILayout>()
+            ?? canvas.gameObject.AddComponent<VsCharacterCreationUILayout>();
+        uiLayout.EditorApply(theme);
 
         RestyleButton(FindDeep(canvas.transform, "PreviousButton"), theme, VsButtonVariant.Secondary, "Назад");
         RestyleButton(FindDeep(canvas.transform, "NextButton"), theme, VsButtonVariant.Secondary, "Вперёд");
@@ -426,6 +438,11 @@ public static class UiKitBootstrap
 
             if (dropdown.captionText is TextMeshProUGUI captionTmp)
                 ApplyBodyFont(captionTmp, theme, theme.textPrimary);
+
+            dropdown.options.Clear();
+            dropdown.options.Add(new TMP_Dropdown.OptionData("Мужской"));
+            dropdown.options.Add(new TMP_Dropdown.OptionData("Женский"));
+            dropdown.RefreshShownValue();
         }
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -478,30 +495,52 @@ public static class UiKitBootstrap
                 img.color = theme.bgCanvas;
             }
 
-            StylePhoneHeader(FindDeep(root.transform, "Header"), theme);
+            var browserFeed = FindDeep(root.transform, "PhonePage_BrowserFeed");
+            if (browserFeed != null)
+                StyleBrowserFeedHeader(browserFeed.Find("Header"), theme);
+
             RestyleButton(FindDeep(root.transform, "ResumeButton"), theme, VsButtonVariant.Primary, null);
             RestyleButton(FindDeep(root.transform, "QuitButton"), theme, VsButtonVariant.Danger, null);
+
+            if (canvas != null && canvas.GetComponent<PhoneUiRoot>() == null)
+                canvas.gameObject.AddComponent<PhoneUiRoot>();
+
+            var canvasScaler = root.GetComponentInChildren<CanvasScaler>(true);
+            if (canvasScaler != null)
+            {
+                canvasScaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+                canvasScaler.scaleFactor = 1f;
+                canvasScaler.referencePixelsPerUnit = 100f;
+            }
+
+            var pausePage = FindDeep(root.transform, "PhonePage_Pause");
+            if (pausePage != null)
+            {
+                var pauseTitle = FindDeep(pausePage, "Title")?.GetComponent<TextMeshProUGUI>();
+                if (pauseTitle != null)
+                    EnsureTextStyle(pauseTitle, theme, VsTextRole.Display, true);
+            }
 
             foreach (var tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))
             {
                 if (tmp.GetComponentInParent<Button>() != null)
                     continue;
-                bool onDark = false;
-                ApplyBodyFont(tmp, theme, onDark ? theme.textOnDark : theme.textPrimary);
-                if (tmp.fontSize >= 40f)
-                {
-                    if (theme.fontH2 != null)
-                    {
-                        tmp.font = theme.fontH2;
-                        tmp.fontSharedMaterial = theme.fontH2.material;
-                    }
+                if (pausePage != null && tmp.transform.IsChildOf(pausePage) && tmp.name == "Title")
+                    continue;
 
-                    tmp.fontSize = theme.h2Size;
-                }
-                else
+                Transform titleHeader = tmp.transform.parent;
+                bool isBrowserFeedTitle = browserFeed != null && titleHeader != null &&
+                                          titleHeader.name == "Header" && titleHeader.IsChildOf(browserFeed);
+                if (isBrowserFeedTitle)
                 {
-                    tmp.fontSize = Mathf.Max(theme.bodySize, tmp.fontSize * 0.45f);
+                    EnsureTextStyle(tmp, theme, VsTextRole.H1, false);
+                    continue;
                 }
+
+                if (tmp.fontSize >= 28f)
+                    EnsureTextStyle(tmp, theme, VsTextRole.H1, false);
+                else
+                    EnsureTextStyle(tmp, theme, VsTextRole.H2, false);
             }
 
             PrefabUtility.SaveAsPrefabAsset(root, PhoneCanvasPath);
@@ -542,7 +581,32 @@ public static class UiKitBootstrap
         }
 
         foreach (var tmp in header.GetComponentsInChildren<TextMeshProUGUI>(true))
-            ApplyBodyFont(tmp, theme, theme.textOnDark);
+            EnsureTextStyle(tmp, theme, VsTextRole.Body, true);
+    }
+
+    /// <summary>
+    /// Browser feed uses in-app (light) chrome — not HUD pill header.
+    /// </summary>
+    static void StyleBrowserFeedHeader(Transform header, VsUiTheme theme)
+    {
+        if (header == null || theme == null)
+            return;
+
+        var chrome = header.Find("KitChrome");
+        if (chrome != null)
+            chrome.gameObject.SetActive(false);
+
+        foreach (var tmp in header.GetComponentsInChildren<TextMeshProUGUI>(true))
+            EnsureTextStyle(tmp, theme, VsTextRole.H1, false);
+    }
+
+    static void EnsureTextStyle(TextMeshProUGUI tmp, VsUiTheme theme, VsTextRole role, bool onDark)
+    {
+        if (tmp == null || theme == null)
+            return;
+
+        var style = tmp.GetComponent<VsUiTextStyle>() ?? tmp.gameObject.AddComponent<VsUiTextStyle>();
+        style.Configure(theme, role, onDark);
     }
 
     static void MigrateFeedCards(VsUiTheme theme)
@@ -560,25 +624,20 @@ public static class UiKitBootstrap
         {
             var card = root.GetComponent<VsPanelCard>() ?? root.AddComponent<VsPanelCard>();
             card.Configure(theme);
+            var layout = root.GetComponent<LayoutElement>();
+            if (layout != null)
+            {
+                layout.minHeight = 148f;
+                layout.preferredHeight = 160f;
+            }
+
             foreach (var tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))
             {
                 bool isTitle = tmp.name == "Name" || tmp.name == "Title";
                 if (isTitle)
-                {
-                    if (theme.fontH2 != null)
-                    {
-                        tmp.font = theme.fontH2;
-                        tmp.fontSharedMaterial = theme.fontH2.material;
-                    }
-
-                    tmp.fontSize = theme.h2Size;
-                    tmp.color = theme.textPrimary;
-                }
+                    EnsureTextStyle(tmp, theme, VsTextRole.H1, false);
                 else
-                {
-                    ApplyBodyFont(tmp, theme, theme.textSecondary);
-                    tmp.fontSize = theme.bodySize;
-                }
+                    EnsureTextStyle(tmp, theme, VsTextRole.H2, false);
             }
 
             PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -798,6 +857,9 @@ public static class UiKitBootstrap
         {
             lipImage = lip.GetComponent<Image>();
         }
+
+        if (lipImage != null)
+            lipImage.raycastTarget = false;
 
         var label = buttonTransform.GetComponentInChildren<TextMeshProUGUI>(true);
         if (label != null && labelOverride != null)

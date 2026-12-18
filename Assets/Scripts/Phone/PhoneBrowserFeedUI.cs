@@ -74,8 +74,20 @@ public class PhoneBrowserFeedUI : MonoBehaviour
         textGo.transform.SetParent(card.transform, false);
         var tmpText = textGo.AddComponent<TextMeshProUGUI>();
         tmpText.text = introTitle + "\n\n" + introBody;
-        tmpText.fontSize = 36f;
-        tmpText.color = new Color(0.12f, 0.12f, 0.14f, 1f);
+        var theme = VsUiTheme.Active;
+        if (theme != null && theme.fontBody != null)
+        {
+            tmpText.font = theme.fontBody;
+            tmpText.fontSharedMaterial = theme.fontBody.material;
+            float phoneScale = theme.phoneFontScale > 0.01f ? theme.phoneFontScale : 1f;
+            tmpText.fontSize = theme.bodySize * phoneScale;
+            tmpText.color = theme.textSecondary;
+        }
+        else
+        {
+            tmpText.fontSize = 16f;
+            tmpText.color = new Color(0.12f, 0.12f, 0.14f, 1f);
+        }
         var rt = textGo.GetComponent<RectTransform>();
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;

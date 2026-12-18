@@ -92,6 +92,10 @@ public class VsUiTextStyle : MonoBehaviour
             _tmp.fontSharedMaterial = font.material;
         }
 
+        float phoneScale = ResolvePhoneFontScale(t);
+        size *= phoneScale;
+        line *= phoneScale;
+
         _tmp.fontSize = size;
         _tmp.lineSpacing = Mathf.Max(0f, (line - size) / size * 100f);
         _tmp.characterSpacing = tracking;
@@ -100,5 +104,12 @@ public class VsUiTextStyle : MonoBehaviour
             _tmp.color = role == VsTextRole.Caption ? t.textSecondary : t.textPrimary;
         else
             _tmp.color = t.textOnDark;
+    }
+
+    private float ResolvePhoneFontScale(VsUiTheme t)
+    {
+        if (t == null || GetComponentInParent<PhoneUiRoot>() == null)
+            return 1f;
+        return t.phoneFontScale > 0.01f ? t.phoneFontScale : 1f;
     }
 }

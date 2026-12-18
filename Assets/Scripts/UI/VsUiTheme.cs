@@ -100,6 +100,12 @@ public class VsUiTheme : ScriptableObject
     public float captionLine = 18f;
     public float captionTracking = 0.2f;
 
+    [Header("Phone in-world RT")]
+    [Tooltip("Deprecated no-op for apparent size (was cancelled by orthoSize). Kept at 1 for 1:1 RT mapping.")]
+    public float phoneFeedCanvasScale = 1f;
+    [Tooltip("Multiplies kit font sizes under PhoneUiRoot (pause, feed, etc.) so RT copy stays legible on the 3D screen.")]
+    public float phoneFontScale = 2.75f;
+
     [Header("Shared sprites")]
     public Sprite roundedSprite;
     public Sprite keySquareSprite;

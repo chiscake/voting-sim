@@ -46,6 +46,8 @@ Prefer reading colors/spacing from `VsUiTheme` rather than hard-coding hex in ne
 
 **Typography (Nunito, Cyrillic required):** Display ExtraBold 44/52 −0.5; H1 ExtraBold 32/40 −0.3; H2 Bold 22/28; Body SemiBold 16/24; Button ExtraBold 18/22 +0.2; Caption Bold 13/18 +0.2. Apply via `VsUiTextStyle` or theme font fields.
 
+**Phone in-world RT:** canvas stays **1:1** with the RT (`CanvasScaler.scaleFactor = 1`, ortho sized to RT height — do not multiply ortho by scaleFactor). Legibility is `VsUiTheme.phoneFontScale` (default **2.75**) under marker `PhoneUiRoot` on `PhoneCanvas`: `VsUiTextStyle` / `VsButton` multiply kit token sizes. Effective ≈ Button **50**, H1 **88**, Body **44**, Display title **121**. Pause title uses **Display + onDark**.
+
 **Effects:** card shadow `(0,−6)` blur vibe / `rgba(30,41,59,0.09)`; window shadow `(0,−16)` / `0.18` alpha. Button lip **y=4** (pressed **y=1**); face sinks **3px** when pressed (`VsButton`).
 
 ## Components

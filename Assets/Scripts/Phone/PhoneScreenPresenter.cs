@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Shows the phone RT on a copy of the Screen mesh with planar 0..1 UVs over the AABB.
@@ -9,6 +10,8 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class PhoneScreenPresenter : MonoBehaviour
 {
+    private const float ScreenEmissionBoost = 1.15f;
+
     [SerializeField] private Renderer screenRenderer;
     [SerializeField] private MeshFilter screenMeshFilter;
 
@@ -20,6 +23,7 @@ public class PhoneScreenPresenter : MonoBehaviour
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
     public Collider DisplayCollider => _quadCollider;
     public Transform DisplayTransform => _displayQuad != null ? _displayQuad.transform : transform;
@@ -40,11 +44,12 @@ public class PhoneScreenPresenter : MonoBehaviour
         if (screenMeshFilter == null)
             screenMeshFilter = GetComponent<MeshFilter>();
 
-        // Bounds come from the imported mesh AABB (no CPU vertex access required).
         CacheDisplayBoundsFromSource();
 
         if (_displayQuad == null)
             BuildDisplayMesh();
+
+        HideAuthoredScreen();
     }
 
     private void OnDestroy()
@@ -61,25 +66,7 @@ public class PhoneScreenPresenter : MonoBehaviour
         if (_runtimeMaterial == null || texture == null)
             return;
 
-        if (_runtimeMaterial.HasProperty(BaseColorId))
-            _runtimeMaterial.SetColor(BaseColorId, Color.white);
-        if (_runtimeMaterial.HasProperty(ColorId))
-            _runtimeMaterial.SetColor(ColorId, Color.white);
-
-        // No scale/offset flips — RT orientation must already be correct.
-        if (_runtimeMaterial.HasProperty(BaseMapId))
-        {
-            _runtimeMaterial.SetTexture(BaseMapId, texture);
-            _runtimeMaterial.SetTextureScale(BaseMapId, Vector2.one);
-            _runtimeMaterial.SetTextureOffset(BaseMapId, Vector2.zero);
-        }
-
-        if (_runtimeMaterial.HasProperty(MainTexId))
-        {
-            _runtimeMaterial.SetTexture(MainTexId, texture);
-            _runtimeMaterial.SetTextureScale(MainTexId, Vector2.one);
-            _runtimeMaterial.SetTextureOffset(MainTexId, Vector2.zero);
-        }
+        BindTexture(_runtimeMaterial, texture);
     }
 
     public bool TryWorldPointToUv(Vector3 worldPoint, out Vector2 uv)
@@ -95,6 +82,77 @@ public class PhoneScreenPresenter : MonoBehaviour
 
         uv = new Vector2(Mathf.Clamp01(u), Mathf.Clamp01(v));
         return true;
+    }
+
+#if UNITY_EDITOR
+    /// <summary>
+    /// Drops edit-mode preview meshes/materials that must not be saved into the scene.
+    /// </summary>
+    public void CleanupEditorPreview()
+    {
+        if (Application.isPlaying)
+            return;
+
+        if (_displayQuad != null)
+        {
+            DestroyImmediate(_displayQuad);
+            _displayQuad = null;
+            _quadFilter = null;
+            _quadCollider = null;
+        }
+
+        if (_runtimeMaterial != null)
+        {
+            DestroyImmediate(_runtimeMaterial);
+            _runtimeMaterial = null;
+        }
+
+        if (screenRenderer != null)
+            screenRenderer.enabled = true;
+
+        var col = GetComponent<MeshCollider>();
+        if (col != null)
+            col.enabled = true;
+    }
+#endif
+
+    private static void BindTexture(Material mat, RenderTexture texture)
+    {
+        ApplySelfLitColors(mat);
+
+        if (mat.HasProperty(BaseMapId))
+        {
+            mat.SetTexture(BaseMapId, texture);
+            mat.SetTextureScale(BaseMapId, Vector2.one);
+            mat.SetTextureOffset(BaseMapId, Vector2.zero);
+        }
+
+        if (mat.HasProperty(MainTexId))
+        {
+            mat.SetTexture(MainTexId, texture);
+            mat.SetTextureScale(MainTexId, Vector2.one);
+            mat.SetTextureOffset(MainTexId, Vector2.zero);
+        }
+    }
+
+    /// <summary>
+    /// URP Unlit base + optional emission so the panel reads self-lit and ignores scene lights.
+    /// </summary>
+    private static void ApplySelfLitColors(Material mat)
+    {
+        Color glow = Color.white * ScreenEmissionBoost;
+
+        if (mat.HasProperty(BaseColorId))
+            mat.SetColor(BaseColorId, glow);
+        if (mat.HasProperty(ColorId))
+            mat.SetColor(ColorId, glow);
+
+        if (mat.HasProperty(EmissionColorId))
+        {
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor(EmissionColorId, glow);
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        }
     }
 
     private void CacheDisplayBoundsFromSource()
@@ -114,7 +172,6 @@ public class PhoneScreenPresenter : MonoBehaviour
         CacheDisplayBoundsFromSource();
         Bounds b = DisplayLocalBounds;
 
-        // Slight forward bias avoids z-fighting with the disabled original Screen renderer.
         float forward = Mathf.Max(Mathf.Max(b.extents.y, b.extents.z), 0.0005f) * 0.05f + 0.0005f;
         Vector3 bias = new Vector3(0f, forward, 0f);
 
@@ -130,33 +187,45 @@ public class PhoneScreenPresenter : MonoBehaviour
         _displayQuad = new GameObject("PhoneScreenDisplayMesh");
         _displayQuad.transform.SetParent(transform, false);
         _displayQuad.layer = gameObject.layer;
+        if (!Application.isPlaying)
+            _displayQuad.hideFlags = HideFlags.DontSave;
 
         _quadFilter = _displayQuad.AddComponent<MeshFilter>();
         _quadFilter.sharedMesh = mesh;
 
         var quadRenderer = _displayQuad.AddComponent<MeshRenderer>();
-        // Clone shared off-screen mat (or a fresh Unlit) so RT binds never touch the asset.
-        if (screenRenderer != null && screenRenderer.sharedMaterial != null)
-        {
-            _runtimeMaterial = new Material(screenRenderer.sharedMaterial)
-            {
-                name = "PhoneScreenRT_Runtime"
-            };
-        }
-        else
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null)
-                shader = Shader.Find("Unlit/Texture");
-            _runtimeMaterial = new Material(shader) { name = "PhoneScreenRT_Runtime" };
-        }
-
-        if (_runtimeMaterial.HasProperty(BaseColorId))
-            _runtimeMaterial.SetColor(BaseColorId, Color.white);
+        _runtimeMaterial = CreateUnlitScreenMaterial();
         quadRenderer.sharedMaterial = _runtimeMaterial;
+        ConfigureDisplayRenderer(quadRenderer);
 
         _quadCollider = _displayQuad.AddComponent<MeshCollider>();
         _quadCollider.sharedMesh = mesh;
+    }
+
+    private static Material CreateUnlitScreenMaterial()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null)
+            shader = Shader.Find("Unlit/Texture");
+
+        var mat = new Material(shader) { name = "PhoneScreenRT_Runtime" };
+        ApplySelfLitColors(mat);
+        return mat;
+    }
+
+    private static void ConfigureDisplayRenderer(Renderer renderer)
+    {
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        renderer.lightProbeUsage = LightProbeUsage.Off;
+        renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+    }
+
+    private void HideAuthoredScreen()
+    {
+        if (!Application.isPlaying)
+            return;
 
         if (screenRenderer != null)
             screenRenderer.enabled = false;
@@ -166,9 +235,6 @@ public class PhoneScreenPresenter : MonoBehaviour
             originalCol.enabled = false;
     }
 
-    /// <summary>
-    /// Copies the Screen silhouette and writes planar UVs (requires import Read/Write).
-    /// </summary>
     private static Mesh CreateDisplayMeshFromSource(Mesh source, Bounds b, Vector3 bias)
     {
         Vector3[] srcVerts = source.vertices;
@@ -199,10 +265,6 @@ public class PhoneScreenPresenter : MonoBehaviour
         return mesh;
     }
 
-    /// <summary>
-    /// Readable runtime AABB quad when the import is non-readable.
-    /// Screen in Phone.fbx is XZ-flat with +Y normal; winding must face +Y or URP culls it black.
-    /// </summary>
     private static Mesh CreatePlanarDisplayMesh(Bounds b, float forward)
     {
         bool useXy = b.size.z < 1e-5f;
@@ -234,7 +296,6 @@ public class PhoneScreenPresenter : MonoBehaviour
             new Vector2(1f, 1f),
             new Vector2(0f, 1f)
         };
-        // Clockwise when viewed from +Y / +Z so front faces the phone camera side.
         mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();

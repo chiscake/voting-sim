@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TextAlignmentOptions = TMPro.TextAlignmentOptions;
 
 /// <summary>
 /// Styles a TMP_InputField to kit InputField (surface, border, Nunito body).
@@ -8,6 +9,7 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public class VsInputFieldStyle : MonoBehaviour
 {
+    private const TextAlignmentOptions InputTextAlignment = TextAlignmentOptions.MidlineLeft;
     [SerializeField] private VsUiTheme theme;
     [SerializeField] private TMP_InputField inputField;
     [SerializeField] private Image background;
@@ -54,14 +56,22 @@ public class VsInputFieldStyle : MonoBehaviour
 
         if (inputField.textComponent != null)
         {
+            var text = inputField.textComponent;
             if (t.fontBody != null)
             {
-                inputField.textComponent.font = t.fontBody;
-                inputField.textComponent.fontSharedMaterial = t.fontBody.material;
+                text.font = t.fontBody;
+                text.fontSharedMaterial = t.fontBody.material;
             }
 
-            inputField.textComponent.fontSize = t.bodySize;
-            inputField.textComponent.color = t.textPrimary;
+            text.fontSize = t.bodySize;
+            text.color = t.textPrimary;
+            text.alignment = InputTextAlignment;
+            text.horizontalAlignment = HorizontalAlignmentOptions.Left;
+            text.verticalAlignment = VerticalAlignmentOptions.Geometry;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.extraPadding = false;
+            text.margin = Vector4.zero;
+            StretchToParent(text.rectTransform);
         }
 
         if (inputField.placeholder is TextMeshProUGUI placeholder)
@@ -75,6 +85,37 @@ public class VsInputFieldStyle : MonoBehaviour
             placeholder.fontSize = t.bodySize;
             placeholder.fontStyle = FontStyles.Italic;
             placeholder.color = t.textMuted;
+            placeholder.alignment = InputTextAlignment;
+            placeholder.horizontalAlignment = HorizontalAlignmentOptions.Left;
+            placeholder.verticalAlignment = VerticalAlignmentOptions.Geometry;
+            placeholder.textWrappingMode = TextWrappingModes.NoWrap;
+            placeholder.extraPadding = false;
+            placeholder.margin = Vector4.zero;
+            StretchToParent(placeholder.rectTransform);
         }
+
+        inputField.lineType = TMP_InputField.LineType.SingleLine;
+        inputField.pointSize = t.bodySize;
+
+        if (inputField.textViewport is RectTransform viewport)
+        {
+            float padX = Mathf.Max(t.spaceSm, 12f);
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = new Vector2(padX, 0f);
+            viewport.offsetMax = new Vector2(-padX, 0f);
+        }
+    }
+
+    private static void StretchToParent(RectTransform rt)
+    {
+        if (rt == null)
+            return;
+
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+        rt.pivot = new Vector2(0.5f, 0.5f);
     }
 }
