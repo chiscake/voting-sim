@@ -117,8 +117,28 @@ public class PlayerSitHandler
     }
 
     /// <summary>
-    /// Instantly restore default FOV when opening pause / phone UI so zoomed FOV
-    /// does not stay applied behind the modal. Zoom resumes on unpause via Update.
+    /// Captured gameplay FOV (before sofa→TV zoom). Used by phone FOV zoom so a
+    /// mid-TV-zoom value is never treated as the restore default.
+    /// </summary>
+    public bool TryGetDefaultFov(out float fov)
+    {
+        fov = defaultFov;
+        return fovCaptured;
+    }
+
+    /// <summary>
+    /// Stop sofa→TV zoom ownership without changing FOV so phone UI can take over
+    /// smoothly (prefer phone zoom while the modal is open).
+    /// </summary>
+    public void SuppressTvZoomForUi()
+    {
+        tvZoomApplied = false;
+        debugHasTvLook = false;
+    }
+
+    /// <summary>
+    /// Instantly restore default FOV and clear TV zoom state (e.g. when UI does not
+    /// apply its own zoom). Zoom resumes on unpause via Update when still looking at TV.
     /// </summary>
     public void ClearTvZoomForPause()
     {

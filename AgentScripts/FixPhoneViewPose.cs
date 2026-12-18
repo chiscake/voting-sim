@@ -31,9 +31,10 @@ public static class FixPhoneViewPose
                 return "ERROR: PhoneView missing";
 
             // Screen mesh faces +Y; -90 X points it at the camera (-local Z). Centered in view.
+            // Authored mesh is real-world scale; PlayerPhoneFovHandler zooms FOV toward the screen.
             phoneView.localPosition = new Vector3(0f, 0f, 0.45f);
             phoneView.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            phoneView.localScale = Vector3.one * 2.4f;
+            phoneView.localScale = Vector3.one;
             phoneView.gameObject.SetActive(false);
 
             // Keep PlayerController.phoneView reference
@@ -51,7 +52,7 @@ public static class FixPhoneViewPose
             }
 
             PrefabUtility.SaveAsPrefabAsset(playerRoot, playerPath);
-            return "OK: PhoneView centered, facing camera, pos=(0,0,0.45) rot=(-90,0,0) scale=2.4";
+            return "OK: PhoneView centered, facing camera, pos=(0,0,0.45) rot=(-90,0,0) scale=1";
         }
         finally
         {
