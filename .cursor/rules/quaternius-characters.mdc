@@ -1,0 +1,13 @@
+---
+description: Quaternius modular character assembly runbook routing
+globs: ArtSources/Quaternius/**, Assets/Art/Quaternius/Characters/**
+alwaysApply: false
+---
+
+# Quaternius characters
+
+Before assembling, adding, or re-exporting Quaternius characters, read [`docs/agents/quaternius-characters.md`](../../docs/agents/quaternius-characters.md).
+
+- Keep `.blend` masters only in `ArtSources/Quaternius/Characters/` (outside `Assets/`); never edit them in place.
+- Export rigged T-pose FBX to `Assets/Art/Quaternius/Characters/Models/` with `add_leaf_bones=False`, `bake_anim=False`; apply `Mirror` modifiers first, never the `Armature` modifier.
+- Humanoid rig, prefabs, and `CharactersPreview.unity` are produced by **Tools → Quaternius → Setup Materials & Build Preview Scenes**.

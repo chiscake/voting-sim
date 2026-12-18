@@ -45,6 +45,7 @@
 | `docs/ROADMAP.md`                                         | Product roadmap (Russian; human planning)                             |
 | docs/CREDITS.md                                         | Third-party asset attribution (Quaternius and others)                 |
 | `docs/agents/blender-unity-textures.md`                   | Bake/resolution + Blender↔Unity MCP material/texture runbook          |
+| `docs/agents/quaternius-characters.md`                    | Quaternius modular character assembly runbook                         |
 | `.cursor/rules/`                                          | Cursor agent rules (skills routing, conventions)                      |
 | `.gitignore` / `.gitattributes`                           | Unity ignore + YAML merge + Git LFS                                   |
 
