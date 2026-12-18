@@ -47,6 +47,12 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private InputActionReference pauseActionReference;
     [SerializeField] private InputActionReference openBrowserActionReference;
     public TextMeshProUGUI interactionPromptText;
+    [SerializeField] private VsKeyHint interactionKeyHint;
+    public VsKeyHint InteractionKeyHint => interactionKeyHint;
+
+#if UNITY_EDITOR
+    public void EditorSetInteractionKeyHint(VsKeyHint hint) => interactionKeyHint = hint;
+#endif
 
     [Header("Input References")]
     public InputActionReference moveAction;
@@ -104,6 +110,7 @@ public class PlayerController : MonoBehaviour
         if (phoneView != null) phoneView.SetActive(false);
         phoneUiController?.Hide();
         if (interactionPromptText != null) interactionPromptText.text = "";
+        if (interactionKeyHint != null) interactionKeyHint.Clear();
     }
 
     private void OnEnable()
@@ -198,6 +205,8 @@ public class PlayerController : MonoBehaviour
 
         if (interactionPromptText != null)
             interactionPromptText.text = "";
+        if (interactionKeyHint != null)
+            interactionKeyHint.Clear();
 
         SetCrosshairVisible(false);
 

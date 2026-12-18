@@ -177,6 +177,7 @@ MonoBehaviour:
   pauseActionReference: {fileID: 3512862317450162974, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   openBrowserActionReference: {fileID: 11400000, guid: d07374dc71e71de4c82b232aa490d496, type: 2}
   interactionPromptText: {fileID: 8824919893427357781}
+  interactionKeyHint: {fileID: 2822322139967948477}
   moveAction: {fileID: 7454724818989214286, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   sprintAction: {fileID: 3438433487604979822, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   jumpAction: {fileID: 36158460222966918, guid: 38386854fdec7ad4689249033a95354c, type: 3}
@@ -961,6 +962,17 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 2494510706504432376, guid: 2fa7fa5596f21b945949ba767e76f6e1, type: 3}
   m_PrefabInstance: {fileID: 2849169957845833852}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2822322139967948477 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 45229455972441793, guid: 2fa7fa5596f21b945949ba767e76f6e1, type: 3}
+  m_PrefabInstance: {fileID: 2849169957845833852}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a4bceec36784e09b57bc1398c2a8abe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VsKeyHint
 --- !u!224 &3289446747327544389 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 733029663388476473, guid: 2fa7fa5596f21b945949ba767e76f6e1, type: 3}
