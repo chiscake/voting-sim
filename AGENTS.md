@@ -19,7 +19,7 @@
 | Engine | Unity **6000.6.6f1**                                  |
 | Render | URP (`com.unity.render-pipelines.universal` 17.6)     |
 | Input  | New Input System (`Assets/InputActions.inputactions`) |
-| UI     | uGUI + TextMesh Pro (core only; no Examples & Extras) |
+| UI     | uGUI + TextMesh Pro (core only; no Examples & Extras); Figma UI Kit — see [`docs/agents/ui-kit.md`](docs/agents/ui-kit.md) |
 | Target | Windows desktop MVP                                   |
 
 ## Repo layout
@@ -32,7 +32,9 @@
 | `Assets/Scenes/SampleScene.unity`                         | Dev/test sandbox — keep; do not replace with the polling station      |
 | `Assets/Scenes/PollingStation.unity`                      | Sports-hall greybox 12×24×6 (specs); windows W, doors E               |
 | `Assets/Prefabs/Player.prefab`                            | FPS player extracted from SampleScene                                 |
-| `Assets/Prefabs/PlayerHUD.prefab`                         | Canvas (pause / inventory / prompts)                                  |
+| `Assets/Prefabs/PlayerHUD.prefab`                         | Canvas (inventory / KeyHint / crosshair)                              |
+| `Assets/Scripts/UI/`, `Assets/Prefabs/UI/`, `Assets/UI/`  | Figma UI Kit (theme tokens, kit components, Nunito)                   |
+| `Assets/Fonts/Nunito/`                                    | Nunito TTFs (Cyrillic) for TMP kit fonts                              |
 | `Assets/Settings/`                                        | URP PC/Mobile assets + volume profile                                 |
 | `Assets/QuickOutline/`                                    | Outline plugin (Scripts + Resources only)                             |
 | `Art/Source/`                                             | Blender sources (outside Unity). Mirror: `Shared/`, `Interior/<Loc>/` |
@@ -46,7 +48,8 @@
 | docs/CREDITS.md                                         | Third-party asset attribution (Quaternius and others)                 |
 | `docs/agents/blender-unity-textures.md`                   | Bake/resolution + Blender↔Unity MCP material/texture runbook          |
 | `docs/agents/quaternius-characters.md`                    | Quaternius modular character assembly runbook                         |
-| `.cursor/rules/`                                          | Cursor agent rules (skills routing, conventions)                      |
+| `docs/agents/ui-kit.md`                                   | uGUI UI Kit tokens, components, KeyHint Variant 1, scope              |
+| `.cursor/rules/`                                          | Cursor agent rules (skills routing, conventions); `ui-kit.mdc`        |
 | `.gitignore` / `.gitattributes`                           | Unity ignore + YAML merge + Git LFS                                   |
 
 ## Art naming and materials
@@ -66,9 +69,9 @@
 
 ## Current gameplay state
 
-Implemented (prototype in `SampleScene`): FPS walk/look/sprint/jump; raycast interact (E); grab/throw/drop; inventory hotbar; ballot draw UI; pause menu; QuickOutline highlights. Candidate catalog ScriptableObjects; ElectionSession picks X per playthrough; phone BrowserFeed lists intro + selected candidates; CandidateStandDisplay stub for world stands.
+Implemented (prototype in `SampleScene`): FPS walk/look/sprint/jump; raycast interact (E); grab/throw/drop; inventory hotbar; ballot draw UI; pause menu; QuickOutline highlights. Candidate catalog ScriptableObjects; ElectionSession picks X per playthrough; phone BrowserFeed lists intro + selected candidates; CandidateStandDisplay stub for world stands. App chrome UI Kit (Nunito Cyrillic, tactile buttons, Character Creation + phone + HUD KeyHint) — see [`docs/agents/ui-kit.md`](docs/agents/ui-kit.md).
 
-Not done yet (roadmap Stage 1–2+): furnish polling station (desk/booth/urn); registration desk flow; ballot validation; ballot box; on-screen guidance; main menu; Windows build polish.
+Not done yet (roadmap Stage 1–2+): furnish polling station (desk/booth/urn); registration desk flow; ballot validation; ballot box; on-screen guidance; main menu / ballot **paper** UI (out of UI Kit scope for now); Windows build polish.
 
 Greybox room scene exists: `PollingStation.unity` (rebuild via menu **Voting Sim → Build Polling Station Greybox Scene** or `PollingStationSceneBuilder.Build`).
 
@@ -81,7 +84,8 @@ Agent skills live under the user's installed skills roots (e.g. `.agents/skills/
 | Any Unity `.cs` / MonoBehaviour                       | `unity-csharp-scripting`                                                                                                           |
 | Input / `.inputactions` / actions                     | `unity-input-system`                                                                                                               |
 | UI without named framework                            | `ui` (then route)                                                                                                                  |
-| Canvas / RectTransform / uGUI                         | `ui-ugui`                                                                                                                          |
+| Canvas / RectTransform / uGUI                         | `ui-ugui` (+ [`docs/agents/ui-kit.md`](docs/agents/ui-kit.md) for kit screens)                                                      |
+| Voting Sim UI Kit / Nunito / KeyHint                  | Read [`docs/agents/ui-kit.md`](docs/agents/ui-kit.md); rule `.cursor/rules/ui-kit.mdc`                                              |
 | Colliders, triggers, raycasts miss                    | `physics-3d-collision`                                                                                                             |
 | Drive Editor / scenes / batch / tests                 | `unity-cli` (+ `unity-pipeline` if Editor is open)                                                                                 |
 | Cloud Agent Unity launch / Scene Unlit / Safe Mode    | `unity-cloud-agent` (`.cursor/skills/`) — prefer over bare `unity-cli` help on this env                                            |

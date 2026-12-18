@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 921dcde9f29248e596a42a28b3258e40, type: 3}
+  m_Name: VsUiThemeLight
+  m_EditorClassIdentifier: Assembly-CSharp::VsUiTheme
+  bgPaper: {r: 1, g: 0.99215686, b: 0.96862745, a: 1}
+  bgCanvas: {r: 0.94509804, g: 0.9607843, b: 0.9764706, a: 1}
+  bgSurface: {r: 1, g: 1, b: 1, a: 1}
+  bgMuted: {r: 0.8862745, g: 0.9098039, b: 0.9411765, a: 1}
+  bgHud: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 1}
+  bgPrimary: {r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 1}
+  bgPrimaryHover: {r: 0.23137255, g: 0.50980395, b: 0.9647059, a: 1}
+  bgPrimaryPressed: {r: 0.11372549, g: 0.30588236, b: 0.84705883, a: 1}
+  bgSecondary: {r: 1, g: 0.99215686, b: 0.96862745, a: 1}
+  bgSecondaryHover: {r: 0.99607843, g: 0.9529412, b: 0.78039217, a: 1}
+  bgSecondaryPressed: {r: 0.99215686, g: 0.9019608, b: 0.5411765, a: 1}
+  bgAccent: {r: 0.9607843, g: 0.61960787, b: 0.043137256, a: 1}
+  bgSuccess: {r: 0.0627451, g: 0.7254902, b: 0.5058824, a: 1}
+  bgSuccessHover: {r: 0.20392157, g: 0.827451, b: 0.6, a: 1}
+  bgSuccessPressed: {r: 0.019607844, g: 0.5882353, b: 0.4117647, a: 1}
+  bgDanger: {r: 0.9372549, g: 0.26666668, b: 0.26666668, a: 1}
+  bgDangerHover: {r: 0.972549, g: 0.44313726, b: 0.44313726, a: 1}
+  bgDangerPressed: {r: 0.8627451, g: 0.14901961, b: 0.14901961, a: 1}
+  bgBadgeBlue: {r: 0.85882354, g: 0.91764706, b: 0.99607843, a: 1}
+  bgBadgeAmber: {r: 0.99607843, g: 0.9529412, b: 0.78039217, a: 1}
+  bgBadgeGreen: {r: 0.81960785, g: 0.98039216, b: 0.8980392, a: 1}
+  textPrimary: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 1}
+  textSecondary: {r: 0.2784314, g: 0.33333334, b: 0.4117647, a: 1}
+  textMuted: {r: 0.5803922, g: 0.6392157, b: 0.72156864, a: 1}
+  textOnDark: {r: 1, g: 1, b: 1, a: 1}
+  textBrand: {r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 1}
+  textSuccess: {r: 0.015686275, g: 0.47058824, b: 0.34117648, a: 1}
+  textAccent: {r: 0.7058824, g: 0.3254902, b: 0.03529412, a: 1}
+  borderDefault: {r: 0.79607844, g: 0.8352941, b: 0.88235295, a: 1}
+  borderStrong: {r: 0.5803922, g: 0.6392157, b: 0.72156864, a: 1}
+  borderPrimaryLip: {r: 0.11764706, g: 0.2509804, b: 0.6862745, a: 1}
+  borderSecondaryLip: {r: 0.79607844, g: 0.8352941, b: 0.88235295, a: 1}
+  borderSuccessLip: {r: 0.015686275, g: 0.47058824, b: 0.34117648, a: 1}
+  borderDangerLip: {r: 0.7254902, g: 0.10980392, b: 0.10980392, a: 1}
+  borderAccent: {r: 0.9607843, g: 0.61960787, b: 0.043137256, a: 1}
+  lipPressed: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.28}
+  spaceXs: 6
+  spaceSm: 10
+  spaceMd: 16
+  spaceLg: 24
+  spaceXl: 32
+  radiusSm: 8
+  radiusMd: 14
+  radiusLg: 20
+  radiusXl: 28
+  radiusPill: 999
+  lipOffsetNormal: 4
+  lipOffsetPressed: 1
+  buttonPressSink: 3
+  cardShadowDistance: {x: 0, y: -6}
+  cardShadowBlur: 16
+  cardShadowColor: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.09}
+  windowShadowDistance: {x: 0, y: -16}
+  windowShadowBlur: 36
+  windowShadowColor: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.18}
+  fontDisplay: {fileID: 11400000, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
+  fontH1: {fileID: 11400000, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
+  fontH2: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  fontBody: {fileID: 11400000, guid: a701b5d54a83b45d89cb654631b8fe1f, type: 2}
+  fontButton: {fileID: 11400000, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
+  fontCaption: {fileID: 11400000, guid: 9a4e6c4d07cace46eaf16cc63804a525, type: 2}
+  displaySize: 44
+  displayLine: 52
+  displayTracking: -0.5
+  h1Size: 32
+  h1Line: 40
+  h1Tracking: -0.3
+  h2Size: 22
+  h2Line: 28
+  bodySize: 16
+  bodyLine: 24
+  buttonSize: 18
+  buttonLine: 22
+  buttonTracking: 0.2
+  captionSize: 13
+  captionLine: 18
+  captionTracking: 0.2
+  phoneFeedCanvasScale: 1
+  phoneFontScale: 1.5
+  phoneButtonFontScale: 2.25
+  roundedSprite: {fileID: 21300000, guid: 97e9f0c69b34f3f31bab6bf2a29b9d6b, type: 3}
+  keySquareSprite: {fileID: 21300000, guid: a6cb973c0f972aa369812a7b77b637fe, type: 3}
+  pillSprite: {fileID: 21300000, guid: 1650017244104716bd9ca5f6f63d534c, type: 3}

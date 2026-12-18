@@ -2611,23 +2611,29 @@ MonoBehaviour:
   cameraObstacleMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  holdPosition: {fileID: 1485427758}
+  handSocket: {fileID: 0}
   pickUpRange: 3
-  throwForce: 12
   inventorySize: 3
   itemDropPoint: {fileID: 1038206607}
-  pauseMenuPanel: {fileID: 1180448059}
+  worldDimPanel: {fileID: 0}
+  phoneView: {fileID: 0}
+  phoneUiController: {fileID: 0}
   pauseActionReference: {fileID: 3512862317450162974, guid: 38386854fdec7ad4689249033a95354c, type: 3}
+  openBrowserActionReference: {fileID: 0}
   interactionPromptText: {fileID: 893505488}
+  interactionKeyHint: {fileID: 0}
+  phoneZoomedFov: 32
+  phoneFovLerpSpeed: 10
   moveAction: {fileID: 7454724818989214286, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   sprintAction: {fileID: 3438433487604979822, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   jumpAction: {fileID: 36158460222966918, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   lookAction: {fileID: -1300229472182566452, guid: 38386854fdec7ad4689249033a95354c, type: 3}
-  grabAction: {fileID: 7396710725056086888, guid: 38386854fdec7ad4689249033a95354c, type: 3}
-  throwAction: {fileID: -143306547848127570, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   dropAction: {fileID: -1313368200609467504, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   pickAction: {fileID: 8896741546356719291, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   interactAction: {fileID: -4369263749239813703, guid: 38386854fdec7ad4689249033a95354c, type: 3}
+  useAction: {fileID: 0}
+  freeHandsAction: {fileID: 0}
+  closeAction: {fileID: 0}
   mainCamera: {fileID: 0}
   characterController: {fileID: 0}
   isPaused: 0

@@ -113,9 +113,31 @@ public class PlayerInteractionHandler
 
     private void SetPromptText(string text)
     {
-        if (owner.interactionPromptText != null)
+        VsKeyHint hint = owner.InteractionKeyHint;
+        if (hint != null)
         {
-            owner.interactionPromptText.text = text;
+            if (string.IsNullOrWhiteSpace(text))
+                hint.Clear();
+            else
+                hint.SetPrompt(text, InferDefaultKey(text));
+
+            if (owner.interactionPromptText != null)
+                owner.interactionPromptText.text = string.Empty;
+            return;
         }
+
+        if (owner.interactionPromptText != null)
+            owner.interactionPromptText.text = text;
+    }
+
+    private static string InferDefaultKey(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return "E";
+        if (text.IndexOf("[F]", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            return "F";
+        if (text.IndexOf("[G]", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            return "G";
+        return "E";
     }
 }

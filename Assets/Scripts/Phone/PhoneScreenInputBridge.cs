@@ -5,14 +5,14 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Maps gameplay-camera ray hits on the phone display quad to uGUI pointer events.
+/// Maps gameplay-camera rays on the phone display to uGUI pointer events.
 /// UV space matches the RT / display quad (origin bottom-left).
+/// Picks via Transform geometry so input works while paused at timeScale=0.
 /// </summary>
 [DisallowMultipleComponent]
+[DefaultExecutionOrder(100)]
 public class PhoneScreenInputBridge : MonoBehaviour
 {
-    private static readonly RaycastHit[] HitBuffer = new RaycastHit[16];
-
     [SerializeField] private Camera gameplayCamera;
     [SerializeField] private Camera uiCamera;
     [SerializeField] private Canvas phoneCanvas;
@@ -60,12 +60,22 @@ public class PhoneScreenInputBridge : MonoBehaviour
 
         _bridgeEnabled = enabled;
         if (!enabled)
+        {
             ReleasePointer();
+        }
+        else
+        {
+            // Pose is applied in LateUpdate; PhysX won't auto-sync while timeScale=0.
+            Physics.SyncTransforms();
+        }
     }
 
-    private void Update()
+    private void LateUpdate()
     {
-        if (!_bridgeEnabled || gameplayCamera == null || uiCamera == null || phoneCanvas == null)
+        if (!_bridgeEnabled)
+            return;
+
+        if (gameplayCamera == null || uiCamera == null || phoneCanvas == null)
             return;
 
         if (EventSystem.current == null || Mouse.current == null)
@@ -85,37 +95,21 @@ public class PhoneScreenInputBridge : MonoBehaviour
         if (screenPresenter == null)
             return false;
 
-        Collider displayCol = screenPresenter.DisplayCollider;
-        if (displayCol == null)
+        if (screenPresenter.DisplayTransform == null ||
+            !screenPresenter.gameObject.activeInHierarchy)
             return false;
 
         Vector2 mouse = Mouse.current.position.ReadValue();
         Ray ray = gameplayCamera.ScreenPointToRay(mouse);
-        int hitCount = Physics.RaycastNonAlloc(ray, HitBuffer, maxRayDistance, ~0, QueryTriggerInteraction.Ignore);
-        if (hitCount <= 0)
+
+        if (!screenPresenter.TryRaycastDisplay(ray, maxRayDistance, out _, out Vector2 uv))
             return false;
 
-        RaycastHit? screenHit = null;
-        float bestDist = float.MaxValue;
-        for (int i = 0; i < hitCount; i++)
-        {
-            RaycastHit hit = HitBuffer[i];
-            if (hit.collider != displayCol)
-                continue;
-            if (hit.distance < bestDist)
-            {
-                bestDist = hit.distance;
-                screenHit = hit;
-            }
-        }
+        return MapUvToUiPixels(uv, out uiPixelPos);
+    }
 
-        if (screenHit == null)
-            return false;
-
-        if (!screenPresenter.TryWorldPointToUv(screenHit.Value.point, out Vector2 uv))
-            return false;
-
-        // Map UV → RT pixels (not Game View). Origin bottom-left, matching uGUI.
+    private bool MapUvToUiPixels(Vector2 uv, out Vector2 uiPixelPos)
+    {
         RenderTexture target = uiCamera.targetTexture;
         float w = target != null ? target.width : Mathf.Max(1, uiCamera.pixelWidth);
         float h = target != null ? target.height : Mathf.Max(1, uiCamera.pixelHeight);
@@ -197,11 +191,11 @@ public class PhoneScreenInputBridge : MonoBehaviour
                 ExecuteEvents.Execute(_pressTarget, _pointerData, ExecuteEvents.pointerUpHandler);
 
             GameObject clickHandler = _pressTarget;
-            if (clickHandler != null && (newHover == clickHandler || IsChildOf(newHover, clickHandler) ||
-                                         (newHover != null && ExecuteEvents.GetEventHandler<IPointerClickHandler>(newHover) == clickHandler)))
-            {
+            bool willClick = clickHandler != null && (newHover == clickHandler || IsChildOf(newHover, clickHandler) ||
+                                         (newHover != null && ExecuteEvents.GetEventHandler<IPointerClickHandler>(newHover) == clickHandler));
+
+            if (willClick)
                 ExecuteEvents.Execute(clickHandler, _pointerData, ExecuteEvents.pointerClickHandler);
-            }
 
             _pointerData.pointerDrag = null;
             _pointerData.dragging = false;

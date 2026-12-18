@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -31,6 +32,8 @@ public class CharacterCreationController : MonoBehaviour
 
     private void Start()
     {
+        ConfigureSexDropdown();
+
         // Подписываемся на изменение пола в Dropdown
         if (sexDropdown != null)
         {
@@ -49,6 +52,17 @@ public class CharacterCreationController : MonoBehaviour
 
         UpdateCharacterPreview();
         ValidateInputs(); // Проверяем состояние кнопки при старте игры
+    }
+
+    private void ConfigureSexDropdown()
+    {
+        if (sexDropdown == null)
+            return;
+
+        sexDropdown.ClearOptions();
+        sexDropdown.AddOptions(new List<string> { "Мужской", "Женский" });
+        sexDropdown.value = Mathf.Clamp(sexDropdown.value, 0, 1);
+        sexDropdown.RefreshShownValue();
     }
 
     // Вызывается при смене пола в выпадающем списке

@@ -1,0 +1,25 @@
+---
+description: Voting Sim uGUI UI Kit — tokens, components, KeyHint Variant 1, out-of-scope paper UIs
+globs:
+  - Assets/Scripts/UI/**
+  - Assets/Prefabs/UI/**
+  - Assets/UI/**
+  - Assets/Prefabs/PhoneUI/**
+  - Assets/Prefabs/PlayerHUD.prefab
+  - Assets/Scenes/CharacterCreationScene.unity
+  - Assets/Editor/UiKitBootstrap.cs
+  - Assets/Editor/NunitoTmpFontBuilder.cs
+  - docs/agents/ui-kit.md
+---
+
+# UI Kit (uGUI)
+
+Before changing app chrome UI: read [`docs/agents/ui-kit.md`](docs/agents/ui-kit.md).
+
+- Stack: **uGUI + TMP** only for kit screens (not UI Toolkit).
+- Tokens / fonts: `Assets/UI/Theme/VsUiThemeLight.asset`, Nunito Cyrillic under `Assets/Fonts/Nunito/`.
+- Prefer kit prefabs in `Assets/Prefabs/UI/` and behaviours in `Assets/Scripts/UI/`.
+- **In scope:** Character Creation, phone screens, HUD KeyHint / HotbarSlot / PanelHudPill.
+- **Out of scope:** main menu, ballot (world paper later) — do not force-kit those.
+- **KeyHint = Variant 1 only:** hud pill ~53, padding 18/18/6/6, gap 12, soft 40px key + 4px lip (soft slice PPU).
+- Rebuild: menu **Voting Sim → UI Kit → Bootstrap And Migrate** / `UiKitBootstrap.BootstrapBatch`.

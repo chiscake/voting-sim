@@ -28,12 +28,33 @@ public static class FixPhoneViewPose
 
             var phoneView = camera.transform.Find("PhoneView");
             if (phoneView == null)
+            {
+                foreach (Transform t in playerRoot.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == "PhoneView")
+                    {
+                        phoneView = t;
+                        break;
+                    }
+                }
+            }
+
+            if (phoneView == null)
                 return "ERROR: PhoneView missing";
 
-            // Screen mesh faces +Y; -90 X points it at the camera (-local Z). Centered in view.
-            phoneView.localPosition = new Vector3(0f, 0f, 0.45f);
-            phoneView.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            phoneView.localScale = Vector3.one * 2.4f;
+            // Not under Camera — Scene view skips renderers parented to the game camera.
+            // Authored mesh is real-world scale; PlayerPhoneFovHandler zooms FOV toward the screen.
+            phoneView.SetParent(playerRoot.transform, true);
+
+            var anchor = phoneView.GetComponent<PhoneViewCameraAnchor>();
+            if (anchor == null)
+                anchor = phoneView.gameObject.AddComponent<PhoneViewCameraAnchor>();
+            // Screen +Y → camera; Y180 keeps volume rocker on the viewer's right.
+            anchor.Configure(
+                camera.transform,
+                new Vector3(0f, 0f, 0.45f),
+                new Vector3(90f, 180f, 0f),
+                1f);
             phoneView.gameObject.SetActive(false);
 
             // Keep PlayerController.phoneView reference
@@ -51,7 +72,7 @@ public static class FixPhoneViewPose
             }
 
             PrefabUtility.SaveAsPrefabAsset(playerRoot, playerPath);
-            return "OK: PhoneView centered, facing camera, pos=(0,0,0.45) rot=(-90,0,0) scale=2.4";
+            return "OK: PhoneView anchored to player, facing camera, pos=(0,0,0.45) rot=(90,180,0) scale=1";
         }
         finally
         {
