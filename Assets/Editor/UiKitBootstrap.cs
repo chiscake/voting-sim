@@ -93,8 +93,10 @@ public static class UiKitBootstrap
         theme.fontButton = NunitoTmpFontBuilder.Load("Nunito SDF ExtraBold");
         theme.fontCaption = NunitoTmpFontBuilder.Load("Nunito SDF Bold");
         theme.phoneFeedCanvasScale = 1f;
-        if (theme.phoneFontScale < 1.01f)
-            theme.phoneFontScale = 2.75f;
+        if (theme.phoneFontScale < 1.01f || theme.phoneFontScale > 2.2f)
+            theme.phoneFontScale = 1.5f;
+        if (theme.phoneButtonFontScale < 1.01f)
+            theme.phoneButtonFontScale = 2.25f;
         theme.MakeActive();
         EditorUtility.SetDirty(theme);
         return theme;
@@ -516,9 +518,24 @@ public static class UiKitBootstrap
             var pausePage = FindDeep(root.transform, "PhonePage_Pause");
             if (pausePage != null)
             {
+                var pauseBg = pausePage.GetComponent<Image>() ?? pausePage.gameObject.AddComponent<Image>();
+                pauseBg.color = theme.bgCanvas;
+                // Must stay false — a full-page raycast target steals phone UI clicks from VsButtons.
+                pauseBg.raycastTarget = false;
                 var pauseTitle = FindDeep(pausePage, "Title")?.GetComponent<TextMeshProUGUI>();
                 if (pauseTitle != null)
-                    EnsureTextStyle(pauseTitle, theme, VsTextRole.Display, true);
+                    EnsureTextStyle(pauseTitle, theme, VsTextRole.Display, false);
+            }
+
+            // Baked Article placeholders collide with runtime PhoneBrowserFeedUI spawns.
+            if (content != null)
+            {
+                for (int i = content.childCount - 1; i >= 0; i--)
+                {
+                    var child = content.GetChild(i);
+                    if (child.name == "Article" || child.name.StartsWith("Article", System.StringComparison.Ordinal))
+                        Object.DestroyImmediate(child.gameObject);
+                }
             }
 
             foreach (var tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))
@@ -600,13 +617,13 @@ public static class UiKitBootstrap
             EnsureTextStyle(tmp, theme, VsTextRole.H1, false);
     }
 
-    static void EnsureTextStyle(TextMeshProUGUI tmp, VsUiTheme theme, VsTextRole role, bool onDark)
+    static void EnsureTextStyle(TextMeshProUGUI tmp, VsUiTheme theme, VsTextRole role, bool onDark, bool secondary = false)
     {
         if (tmp == null || theme == null)
             return;
 
         var style = tmp.GetComponent<VsUiTextStyle>() ?? tmp.gameObject.AddComponent<VsUiTextStyle>();
-        style.Configure(theme, role, onDark);
+        style.Configure(theme, role, onDark, secondary);
     }
 
     static void MigrateFeedCards(VsUiTheme theme)
@@ -627,8 +644,9 @@ public static class UiKitBootstrap
             var layout = root.GetComponent<LayoutElement>();
             if (layout != null)
             {
-                layout.minHeight = 148f;
-                layout.preferredHeight = 160f;
+                // Content-sized; phoneFontScale 1.5 keeps name+bio readable without giant rows.
+                layout.minHeight = 96f;
+                layout.preferredHeight = -1f;
             }
 
             foreach (var tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))
@@ -637,7 +655,7 @@ public static class UiKitBootstrap
                 if (isTitle)
                     EnsureTextStyle(tmp, theme, VsTextRole.H1, false);
                 else
-                    EnsureTextStyle(tmp, theme, VsTextRole.H2, false);
+                    EnsureTextStyle(tmp, theme, VsTextRole.H2, false, secondary: true);
             }
 
             PrefabUtility.SaveAsPrefabAsset(root, path);

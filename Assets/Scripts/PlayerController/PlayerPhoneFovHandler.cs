@@ -31,6 +31,8 @@ public class PlayerPhoneFovHandler
     {
         CaptureDefaultFov();
         active = true;
+        if (FovLerpSpeed <= 0.0001f && owner.mainCamera != null)
+            owner.mainCamera.fieldOfView = ZoomedFov;
     }
 
     /// <summary>
@@ -53,6 +55,13 @@ public class PlayerPhoneFovHandler
 
         float targetFov = ZoomedFov;
         float lerpSpeed = FovLerpSpeed;
+        // lerp speed 0 → snap immediately (no ease-in).
+        if (lerpSpeed <= 0.0001f)
+        {
+            owner.mainCamera.fieldOfView = targetFov;
+            return;
+        }
+
         float dt = Time.unscaledDeltaTime;
         owner.mainCamera.fieldOfView = Mathf.Lerp(
             owner.mainCamera.fieldOfView,

@@ -11,6 +11,7 @@ public class VsUiTextStyle : MonoBehaviour
     [SerializeField] private VsUiTheme theme;
     [SerializeField] private VsTextRole role = VsTextRole.Body;
     [SerializeField] private bool useOnDarkColor;
+    [SerializeField] private bool useSecondaryColor;
 
     private TextMeshProUGUI _tmp;
 
@@ -24,11 +25,12 @@ public class VsUiTextStyle : MonoBehaviour
         Apply();
     }
 
-    public void Configure(VsUiTheme uiTheme, VsTextRole textRole, bool onDark = false)
+    public void Configure(VsUiTheme uiTheme, VsTextRole textRole, bool onDark = false, bool secondary = false)
     {
         theme = uiTheme;
         role = textRole;
         useOnDarkColor = onDark;
+        useSecondaryColor = secondary;
         Apply();
     }
 
@@ -94,16 +96,21 @@ public class VsUiTextStyle : MonoBehaviour
 
         float phoneScale = ResolvePhoneFontScale(t);
         size *= phoneScale;
-        line *= phoneScale;
+        if (phoneScale > 1.01f)
+            line = size * 1.12f;
+        else
+            line *= phoneScale;
 
         _tmp.fontSize = size;
         _tmp.lineSpacing = Mathf.Max(0f, (line - size) / size * 100f);
         _tmp.characterSpacing = tracking;
         _tmp.fontStyle = FontStyles.Normal;
-        if (!useOnDarkColor)
-            _tmp.color = role == VsTextRole.Caption ? t.textSecondary : t.textPrimary;
-        else
+        if (useOnDarkColor)
             _tmp.color = t.textOnDark;
+        else if (useSecondaryColor || role == VsTextRole.Caption)
+            _tmp.color = t.textSecondary;
+        else
+            _tmp.color = t.textPrimary;
     }
 
     private float ResolvePhoneFontScale(VsUiTheme t)

@@ -53,7 +53,7 @@ public class PlayerController : MonoBehaviour
     [Header("Phone FOV Zoom")]
     [Tooltip("Gameplay camera FOV while the phone modal is open (default standing FOV is typically ~60).")]
     [SerializeField] private float phoneZoomedFov = 32f;
-    [Tooltip("Unscaled-time lerp speed toward phoneZoomedFov while the modal is open.")]
+    [Tooltip("Unscaled-time lerp speed toward phoneZoomedFov. Set to 0 for an instant snap.")]
     [SerializeField] private float phoneFovLerpSpeed = 10f;
     public float PhoneZoomedFov => phoneZoomedFov;
     public float PhoneFovLerpSpeed => phoneFovLerpSpeed;

@@ -9,7 +9,8 @@ public class PhoneViewCameraAnchor : MonoBehaviour
 {
     [SerializeField] private Transform cameraTransform;
     [SerializeField] private Vector3 offsetLocalPosition = new Vector3(0f, 0f, 0.45f);
-    [SerializeField] private Vector3 offsetLocalEuler = new Vector3(-90f, 0f, 0f);
+    // Screen faces +Y on the mesh. (90,180,0) points it at the camera with volume keys on the right.
+    [SerializeField] private Vector3 offsetLocalEuler = new Vector3(90f, 180f, 0f);
     [SerializeField] private float uniformScale = 1f;
 
     public void Configure(Transform gameplayCamera, Vector3 localPosition, Vector3 localEuler, float scale)

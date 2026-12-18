@@ -220,8 +220,13 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
             }
 
             float phoneScale = 1f;
-            if (GetComponentInParent<PhoneUiRoot>() != null && t.phoneFontScale > 0.01f)
-                phoneScale = t.phoneFontScale;
+            if (GetComponentInParent<PhoneUiRoot>() != null)
+            {
+                float buttonScale = t.phoneButtonFontScale > 0.01f ? t.phoneButtonFontScale : t.phoneFontScale;
+                if (buttonScale > 0.01f)
+                    phoneScale = buttonScale;
+            }
+
             label.fontSize = t.buttonSize * phoneScale;
             label.characterSpacing = t.buttonTracking;
             var labelColor = t.LabelColor(variant);

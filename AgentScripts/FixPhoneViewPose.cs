@@ -49,10 +49,11 @@ public static class FixPhoneViewPose
             var anchor = phoneView.GetComponent<PhoneViewCameraAnchor>();
             if (anchor == null)
                 anchor = phoneView.gameObject.AddComponent<PhoneViewCameraAnchor>();
+            // Screen +Y → camera; Y180 keeps volume rocker on the viewer's right.
             anchor.Configure(
                 camera.transform,
                 new Vector3(0f, 0f, 0.45f),
-                new Vector3(-90f, 0f, 0f),
+                new Vector3(90f, 180f, 0f),
                 1f);
             phoneView.gameObject.SetActive(false);
 
@@ -71,7 +72,7 @@ public static class FixPhoneViewPose
             }
 
             PrefabUtility.SaveAsPrefabAsset(playerRoot, playerPath);
-            return "OK: PhoneView anchored to player, facing camera, pos=(0,0,0.45) rot=(-90,0,0) scale=1";
+            return "OK: PhoneView anchored to player, facing camera, pos=(0,0,0.45) rot=(90,180,0) scale=1";
         }
         finally
         {

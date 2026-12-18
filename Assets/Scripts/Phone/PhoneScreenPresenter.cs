@@ -82,6 +82,11 @@ public class PhoneScreenPresenter : MonoBehaviour
         if (b.size.z < 1e-5f)
             v = Mathf.InverseLerp(b.min.y, b.max.y, local.y);
 
+        // Pose (90,180,0) mirrors the mesh relative to RT origin — flip U/V so UI reads
+        // correctly and pointer UV stays locked to what the player sees.
+        u = 1f - u;
+        v = 1f - v;
+
         uv = new Vector2(Mathf.Clamp01(u), Mathf.Clamp01(v));
         return true;
     }
@@ -251,7 +256,8 @@ public class PhoneScreenPresenter : MonoBehaviour
             float vv = Mathf.InverseLerp(b.min.z, b.max.z, srcVerts[i].z);
             if (b.size.z < 1e-5f)
                 vv = Mathf.InverseLerp(b.min.y, b.max.y, srcVerts[i].y);
-            uvs[i] = new Vector2(u, vv);
+            // Match pose (90,180,0): RT U/V run opposite to authored mesh axes.
+            uvs[i] = new Vector2(1f - u, 1f - vv);
         }
 
         var mesh = new Mesh { name = "PhoneScreenDisplayMesh" };
@@ -291,12 +297,13 @@ public class PhoneScreenPresenter : MonoBehaviour
 
         var mesh = new Mesh { name = "PhoneScreenDisplayMesh" };
         mesh.vertices = new[] { v0, v1, v2, v3 };
+        // U/V flipped for pose (90,180,0) — same as CreateDisplayMeshFromSource.
         mesh.uv = new[]
         {
-            new Vector2(0f, 0f),
-            new Vector2(1f, 0f),
             new Vector2(1f, 1f),
-            new Vector2(0f, 1f)
+            new Vector2(0f, 1f),
+            new Vector2(0f, 0f),
+            new Vector2(1f, 0f)
         };
         mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
         mesh.RecalculateNormals();

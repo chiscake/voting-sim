@@ -103,8 +103,10 @@ public class VsUiTheme : ScriptableObject
     [Header("Phone in-world RT")]
     [Tooltip("Deprecated no-op for apparent size (was cancelled by orthoSize). Kept at 1 for 1:1 RT mapping.")]
     public float phoneFeedCanvasScale = 1f;
-    [Tooltip("Multiplies kit font sizes under PhoneUiRoot (pause, feed, etc.) so RT copy stays legible on the 3D screen.")]
-    public float phoneFontScale = 2.75f;
+    [Tooltip("Multiplies kit font sizes under PhoneUiRoot. Tuned for a 1080-wide RT seen through phone FOV zoom (~1.5 → H1 48 / H2 33).")]
+    public float phoneFontScale = 1.5f;
+    [Tooltip("Separate multiplier for VsButton labels on phone (pause etc.). Feed copy uses phoneFontScale; buttons need a larger face.")]
+    public float phoneButtonFontScale = 2.25f;
 
     [Header("Shared sprites")]
     public Sprite roundedSprite;
