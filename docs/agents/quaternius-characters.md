@@ -9,11 +9,16 @@ Agent-facing runbook for assembling modular characters from the Quaternius maste
 | `ArtSources/Quaternius/Characters/Humans_Master.blend` | Men master (Ultimate Modular Men, Humanoid Rig) |
 | `ArtSources/Quaternius/Characters/Humanoid Rig.blend` | Women master (Ultimate Modular Women, Humanoid Rig) |
 | `ArtSources/Quaternius/Characters/License.txt` | Quaternius CC0 1.0 license |
-| `Assets/Art/Quaternius/Characters/Models/` | Exported character FBX (`man_1.fbx`, `man_2.fbx`, `woman_1.fbx`, `woman_2.fbx`) |
+| `Assets/Art/Quaternius/Characters/Models/` | Exported character FBX (legacy `man_*/woman_*` plus 60 `PlayerVariant_*` roster models) |
 | `Assets/Art/Quaternius/Characters/Animations/Animations.fbx` | Shared Quaternius animation clips (24 clips, e.g. `CharacterArmature\|Idle`, `\|Walk`, `\|Run`, `\|Wave`, `\|Interact`) |
 | `Assets/Art/Quaternius/Characters/Prefabs/` | Prefabs generated from `Models/` |
-| `Assets/Scenes/Preview/CharactersPreview.unity` | Preview scene with all character prefabs in a row |
+| `Assets/Prefabs/Characters/` | Player-facing `PlayerVariant_{M\|F}_{Formal\|SemiFormal\|Casual}_01..10` prefabs (60) |
+| `Assets/Sprites/PassportPhoto/` | Passport portraits matching each PlayerVariant |
+| `Assets/Scenes/CharacterPreview.unity` | Grid preview of all 60 roster variants (Formal/SemiFormal/Casual × M/F) |
+| `Assets/Scenes/Preview/CharactersPreview.unity` | Legacy preview of art pack prefabs in a row |
 | `Assets/Editor/QuaterniusShowcaseBuilder.cs` | Menu **Tools → Quaternius → Setup Materials & Build Preview Scenes** |
+| `Assets/Editor/CharacterRosterBuilder.cs` | Menu **Tools → Voting Sim → Build Character Roster** (humanoid, prefabs, CharacterPreview, CharacterCreation wiring) |
+| `AgentScripts/build_character_roster.py` | Blender batch export of the 60 modular outfits + passport PNGs |
 
 Rules:
 
