@@ -30,6 +30,10 @@ public class PassportOpenable : MonoBehaviour, IInteractable
     private const float GutterLift = 0.0003f;
 
     private bool _initialized;
+    private Quaternion _closedWorldRotation;
+    private Vector3 _closedWorldPosition;
+    private Vector3 _closedCenter;
+    private Vector3 _turnAxis = Vector3.up;
     private Vector3 _closedHingePosition;
     private Quaternion _closedHingeRotation;
     private float _halfGap;
@@ -171,7 +175,24 @@ public class PassportOpenable : MonoBehaviour, IInteractable
             CachePageEdges();
         }
 
+        _closedWorldRotation = transform.rotation;
+        _closedWorldPosition = transform.position;
+        _closedCenter = RendererCenter();
+        _turnAxis = transform.up.sqrMagnitude > 1e-6f ? transform.up.normalized : Vector3.up;
+
         _initialized = true;
+    }
+
+    private Vector3 RendererCenter()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0)
+            return transform.position;
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+        return bounds.center;
     }
 
     private void ApplyPose(float progress01)
@@ -189,6 +210,13 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         hinge.localRotation = _closedHingeRotation * Quaternion.AngleAxis(-theta * Mathf.Rad2Deg, Vector3.forward);
 
         RebuildSpine(alpha, arcLength);
+
+        // Closed, the spine stays on the side. Opening turns the book 90 degrees
+        // so the reading pose shows one page above the other.
+        Quaternion turn = Quaternion.AngleAxis(eased * 90f, _turnAxis);
+        transform.SetPositionAndRotation(
+            _closedCenter + turn * (_closedWorldPosition - _closedCenter),
+            turn * _closedWorldRotation);
     }
 
     /// <summary>End of an arc of fixed length that starts at the origin heading +X and turns left by alpha.</summary>

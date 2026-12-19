@@ -260,12 +260,12 @@ public class PassportDataPage : MonoBehaviour
     {
         RectTransform root = canvas.GetComponent<RectTransform>();
 
-        MakeLabel(root, "HeaderBy", "РЭСПУБЛІКА БЕЛАРУСЬ / РЕСПУБЛИКА БЕЛАРУСЬ", 18, _bold, TextAlignmentOptions.Center,
+        MakeLabel(root, "HeaderBy", "РЭСПУБЛІКА БЕЛАРУСЬ / РЕСПУБЛИКА БЕЛАРУСЬ", 26, _bold, TextAlignmentOptions.Center,
             new Vector2(0.04f, 0.948f), new Vector2(0.96f, 0.988f), LabelInk);
-        MakeLabel(root, "HeaderEn", "REPUBLIC OF BELARUS", 14, _sans, TextAlignmentOptions.Center,
+        MakeLabel(root, "HeaderEn", "REPUBLIC OF BELARUS", 20, _sans, TextAlignmentOptions.Center,
             new Vector2(0.04f, 0.918f), new Vector2(0.96f, 0.948f), LabelInk);
 
-        MakeLabel(root, "DocTitle", "ПАШПАРТ\nПАСПОРТ\nPASSPORT", 14, _bold, TextAlignmentOptions.TopLeft,
+        MakeLabel(root, "DocTitle", "ПАШПАРТ\nПАСПОРТ\nPASSPORT", 20, _bold, TextAlignmentOptions.TopLeft,
             new Vector2(0.355f, 0.838f), new Vector2(0.56f, 0.912f), Ink);
 
         MakeCaption(root, "TypeCap", "ТЫП/ТИП/TYPE", 0.57f, 0.882f, 0.66f, 0.912f);
@@ -305,25 +305,25 @@ public class PassportDataPage : MonoBehaviour
 
         MakeCaption(root, "PobCap", "МЕСЦА НАРАДЖЭННЯ/PLACE OF BIRTH", 0.48f, 0.528f, 0.985f, 0.558f);
         _pob = MakeValue(root, "PobVal", 0.48f, 0.448f, 0.985f, 0.528f);
-        _pob.fontSize = 15f;
+        _pob.fontSize = 22f;
 
         MakeCaption(root, "IssueCap", "ДАТА ВЫДАЧЫ/DATE OF ISSUE", 0.045f, 0.355f, 0.33f, 0.388f);
         _issue = MakeValue(root, "IssueVal", 0.045f, 0.312f, 0.33f, 0.355f);
 
         MakeCaption(root, "AuthCap", "ОРГАН, ЯКІ ВЫДАЎ/AUTHORITY", 0.34f, 0.355f, 0.70f, 0.388f);
         _authority = MakeValue(root, "AuthVal", 0.34f, 0.292f, 0.70f, 0.355f);
-        _authority.fontSize = 13f;
+        _authority.fontSize = 18f;
         _authority.textWrappingMode = TextWrappingModes.Normal;
 
         MakeCaption(root, "ExpCap", "ТЭРМІН ДЗЕЯННЯ/DATE OF EXPIRY", 0.71f, 0.355f, 0.985f, 0.388f);
         _expiry = MakeValue(root, "ExpVal", 0.71f, 0.312f, 0.985f, 0.355f);
 
-        _mrz = MakeLabel(root, "Mrz", string.Empty, 20, _mrzFace, TextAlignmentOptions.Center,
+        _mrz = MakeLabel(root, "Mrz", string.Empty, 28, _mrzFace, TextAlignmentOptions.Center,
             new Vector2(0.03f, 0.028f), new Vector2(0.97f, 0.178f), Ink);
         _mrz.characterSpacing = 0.2f;
-        _mrz.lineSpacing = 16f;
+        _mrz.lineSpacing = 18f;
         _mrz.enableAutoSizing = false;
-        _mrz.fontSize = 20f;
+        _mrz.fontSize = 28f;
         _mrz.textWrappingMode = TextWrappingModes.NoWrap;
         _mrz.overflowMode = TextOverflowModes.Overflow;
     }
@@ -332,20 +332,20 @@ public class PassportDataPage : MonoBehaviour
     {
         RectTransform root = canvas.GetComponent<RectTransform>();
         MakeLabel(root, "LeftHeader", "РЭСПУБЛІКА БЕЛАРУСЬ / РЕСПУБЛИКА БЕЛАРУСЬ\nREPUBLIC OF BELARUS",
-            20, _bold, TextAlignmentOptions.Top,
+            28, _bold, TextAlignmentOptions.Top,
             new Vector2(0.08f, 0.86f), new Vector2(0.92f, 0.97f), LabelInk);
         MakeLabel(root, "Signature", "ПОДПІС УЛАДАЛЬНІКА\nПОДПИС ВЛАДЕЛЬЦА\nHOLDER'S SIGNATURE",
-            16, _sans, TextAlignmentOptions.TopLeft,
+            22, _sans, TextAlignmentOptions.TopLeft,
             new Vector2(0.10f, 0.70f), new Vector2(0.78f, 0.84f), LabelInk);
         MakeLabel(root, "Issuer",
             "ОРГАН, ЯКІ ВЫДАЎ ПАШПАРТ\nОРГАН, ВЫДАВШИЙ ПАСПОРТ\nAUTHORITY ISSUING THE PASSPORT",
-            15, _sans, TextAlignmentOptions.Center,
+            20, _sans, TextAlignmentOptions.Center,
             new Vector2(0.10f, 0.08f), new Vector2(0.90f, 0.22f), LabelInk);
     }
 
     private void MakeCaption(RectTransform parent, string name, string text, float x0, float y0, float x1, float y1)
     {
-        TextMeshProUGUI caption = MakeLabel(parent, name, text, 11, _sans, TextAlignmentOptions.BottomLeft,
+        TextMeshProUGUI caption = MakeLabel(parent, name, text, 16, _sans, TextAlignmentOptions.BottomLeft,
             new Vector2(x0, y0), new Vector2(x1, y1), LabelInk);
         caption.textWrappingMode = TextWrappingModes.NoWrap;
         caption.overflowMode = TextOverflowModes.Overflow;
@@ -353,7 +353,7 @@ public class PassportDataPage : MonoBehaviour
 
     private TextMeshProUGUI MakeValue(RectTransform parent, string name, float x0, float y0, float x1, float y1)
     {
-        TextMeshProUGUI value = MakeLabel(parent, name, string.Empty, 17, _bold, TextAlignmentOptions.TopLeft,
+        TextMeshProUGUI value = MakeLabel(parent, name, string.Empty, 24, _bold, TextAlignmentOptions.TopLeft,
             new Vector2(x0, y0), new Vector2(x1, y1), Ink);
         value.textWrappingMode = TextWrappingModes.NoWrap;
         value.overflowMode = TextOverflowModes.Overflow;

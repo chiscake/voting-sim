@@ -171,6 +171,7 @@ public static class PassportDataPageShot
         Bounds closed = RendererBounds();
         Transform p = _passport.transform;
         Vector3 side = p.TransformDirection(Vector3.forward);
+        Vector3 closedUp = -p.TransformDirection(Vector3.forward);
 
         _cam.fieldOfView = 22f;
         Aim(closed.center + side * 0.24f + Vector3.up * 0.22f, closed.center);
@@ -187,46 +188,14 @@ public static class PassportDataPageShot
         yield return 0.2f;
         CheckDisplayedFields(data);
 
-        Transform pageRight = FindDeep(_passport.transform, "PageRight");
-        Transform pageLeft = FindDeep(_passport.transform, "PageLeft");
+        // Opening already turns the book into the reading pose: one page above
+        // the other, with the camera kept on the closed-cover view.
         Bounds open = RendererBounds();
-        Vector3 dataCenter = pageRight != null ? pageRight.GetComponent<Renderer>().bounds.center : open.center;
-        Vector3 spreadCenter = open.center;
-
-        // Open and not rotated: pages left and right, text reading left to right.
-        Vector3 pageUp = -p.TransformDirection(Vector3.forward);
-        LookDown(spreadCenter, pageUp, 0.40f, 32f);
+        LookDown(open.center, closedUp, 0.36f, 30f);
         if (page != null)
             page.OrientForView(_cam);
-        Shot("passport-open-spread.png");
+        Shot("passport-open.png");
 
-        // Open and turned 90 degrees. The camera stays fixed, so one page is
-        // above the other. Drawn text turns with the reading view and stays upright.
-        Quaternion openRotation = p.rotation;
-        Vector3 heldUp = -p.TransformDirection(Vector3.forward);
-        p.rotation = openRotation * Quaternion.Euler(0f, 90f, 0f);
-        Physics.SyncTransforms();
-        Bounds turned = RendererBounds();
-        LookDown(turned.center, heldUp, 0.36f, 30f);
-        if (page != null)
-            page.OrientForView(_cam);
-        Shot("passport-open-turned.png");
-
-        Transform turnedRight = FindDeep(_passport.transform, "PageRight");
-        Vector3 turnedData = turnedRight != null ? turnedRight.GetComponent<Renderer>().bounds.center : turned.center;
-        LookDown(turnedData, -p.TransformDirection(Vector3.forward), 0.28f, 28f);
-        Shot("passport-data-page.png");
-
-        Check(pageLeft != null, "left page present for shot", "PageLeft missing for left-page shot");
-        if (pageLeft != null)
-        {
-            Vector3 leftCenter = pageLeft.GetComponent<Renderer>().bounds.center;
-            LookDown(leftCenter, -p.TransformDirection(Vector3.forward), 0.28f, 28f);
-            Shot("passport-left-page.png");
-        }
-
-        p.rotation = openRotation;
-        Physics.SyncTransforms();
         _cam.fieldOfView = _camFov;
         _passport.SetOpen(false, instant: true);
     }
