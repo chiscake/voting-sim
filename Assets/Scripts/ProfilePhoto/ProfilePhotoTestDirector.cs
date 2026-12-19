@@ -1,22 +1,34 @@
 using UnityEngine;
 
 /// <summary>
-/// Test-only scene driver: photograph two candidate prefabs and show each
-/// model beside its captured sprite. Does not write CandidateData or the feed.
+/// Test-only scene driver. Shows the two character-choice casual models with
+/// passport crops, and two candidate models with their captured sprites.
+/// Does not write CandidateData or the feed.
 /// </summary>
 public class ProfilePhotoTestDirector : MonoBehaviour
 {
+    [SerializeField] private GameObject playerMalePrefab;
+    [SerializeField] private GameObject playerFemalePrefab;
     [SerializeField] private GameObject candidateAPrefab;
     [SerializeField] private GameObject candidateBPrefab;
     [SerializeField] private RuntimeAnimatorController idleController;
+    [SerializeField] private RuntimeAnimatorController previewIdleController;
+    [SerializeField] private Transform playerMaleAnchor;
+    [SerializeField] private Transform playerFemaleAnchor;
     [SerializeField] private Transform candidateAAnchor;
     [SerializeField] private Transform candidateBAnchor;
+    [SerializeField] private Transform playerMalePortraitAnchor;
+    [SerializeField] private Transform playerFemalePortraitAnchor;
     [SerializeField] private Transform portraitAAnchor;
     [SerializeField] private Transform portraitBAnchor;
 
     public bool Ready { get; private set; }
+    public ProfilePhoto PlayerMalePhoto { get; private set; }
+    public ProfilePhoto PlayerFemalePhoto { get; private set; }
     public ProfilePhoto CandidateAPhoto { get; private set; }
     public ProfilePhoto CandidateBPhoto { get; private set; }
+    public GameObject PlayerMaleInstance { get; private set; }
+    public GameObject PlayerFemaleInstance { get; private set; }
     public GameObject CandidateAInstance { get; private set; }
     public GameObject CandidateBInstance { get; private set; }
 
@@ -26,49 +38,75 @@ public class ProfilePhotoTestDirector : MonoBehaviour
         if (idleController != null)
             session.SetIdleController(idleController);
 
-        CandidateAInstance = SpawnDisplayModel(candidateAPrefab, candidateAAnchor, "CandidateA");
-        CandidateBInstance = SpawnDisplayModel(candidateBPrefab, candidateBAnchor, "CandidateB");
+        PlayerMaleInstance = SpawnPlayerModel(playerMalePrefab, playerMaleAnchor, "PlayerMale");
+        PlayerFemaleInstance = SpawnPlayerModel(playerFemalePrefab, playerFemaleAnchor, "PlayerFemale");
+        CandidateAInstance = SpawnCandidateModel(candidateAPrefab, candidateAAnchor, "CandidateA");
+        CandidateBInstance = SpawnCandidateModel(candidateBPrefab, candidateBAnchor, "CandidateB");
 
         // Let URP initialize lighting before the first off-screen booth render.
         yield return null;
         yield return null;
 
+        // Passport crop for the player models. Capture() keeps the session player
+        // photo untouched so this test scene does not replace gameplay data.
+        PlayerMalePhoto = session.Capture(playerMalePrefab, passportStyle: true);
+        PlayerFemalePhoto = session.Capture(playerFemalePrefab, passportStyle: true);
         CandidateAPhoto = session.Capture(candidateAPrefab);
         CandidateBPhoto = session.Capture(candidateBPrefab);
 
+        ShowPortrait(PlayerMalePhoto, playerMalePortraitAnchor, "PlayerMalePortrait");
+        ShowPortrait(PlayerFemalePhoto, playerFemalePortraitAnchor, "PlayerFemalePortrait");
         ShowPortrait(CandidateAPhoto, portraitAAnchor, "CandidateAPortrait");
         ShowPortrait(CandidateBPhoto, portraitBAnchor, "CandidateBPortrait");
 
-        Ready = CandidateAPhoto != null && CandidateAPhoto.IsValid
-                && CandidateBPhoto != null && CandidateBPhoto.IsValid;
+        Ready = IsValid(PlayerMalePhoto) && IsValid(PlayerFemalePhoto)
+                && IsValid(CandidateAPhoto) && IsValid(CandidateBPhoto);
         if (!Ready)
-            Debug.LogError("ProfilePhotoTestDirector: candidate capture failed.");
+            Debug.LogError("ProfilePhotoTestDirector: profile photo capture failed.");
         else
-            Debug.Log("ProfilePhotoTestDirector: captured two candidate portraits.");
+            Debug.Log("ProfilePhotoTestDirector: captured player passport photos and two candidate portraits.");
     }
 
     private void OnDestroy()
     {
-        if (CandidateAPhoto != null)
-            CandidateAPhoto.Release();
-        if (CandidateBPhoto != null)
-            CandidateBPhoto.Release();
+        ReleasePhoto(PlayerMalePhoto);
+        ReleasePhoto(PlayerFemalePhoto);
+        ReleasePhoto(CandidateAPhoto);
+        ReleasePhoto(CandidateBPhoto);
+        PlayerMalePhoto = null;
+        PlayerFemalePhoto = null;
         CandidateAPhoto = null;
         CandidateBPhoto = null;
     }
 
-    private GameObject SpawnDisplayModel(GameObject prefab, Transform anchor, string name)
+    private static void ReleasePhoto(ProfilePhoto photo)
     {
-        if (prefab == null)
-        {
-            Debug.LogError("ProfilePhotoTestDirector: missing prefab for " + name);
-            return null;
-        }
+        if (photo != null)
+            photo.Release();
+    }
 
-        Vector3 pos = anchor != null ? anchor.position : Vector3.zero;
-        Quaternion rot = anchor != null ? anchor.rotation : Quaternion.Euler(0f, 180f, 0f);
-        GameObject instance = Instantiate(prefab, pos, rot);
-        instance.name = name;
+    private static bool IsValid(ProfilePhoto photo)
+    {
+        return photo != null && photo.IsValid;
+    }
+
+    private GameObject SpawnPlayerModel(GameObject prefab, Transform anchor, string name)
+    {
+        GameObject instance = SpawnAtAnchor(prefab, anchor, name);
+        if (instance == null)
+            return null;
+
+        var pose = instance.AddComponent<CharacterPreviewPose>();
+        pose.Apply(previewIdleController != null ? previewIdleController : idleController);
+        SnapFeet(instance);
+        return instance;
+    }
+
+    private GameObject SpawnCandidateModel(GameObject prefab, Transform anchor, string name)
+    {
+        GameObject instance = SpawnAtAnchor(prefab, anchor, name);
+        if (instance == null)
+            return null;
 
         Animator animator = instance.GetComponentInChildren<Animator>();
         if (animator != null)
@@ -81,6 +119,21 @@ public class ProfilePhotoTestDirector : MonoBehaviour
         }
 
         SnapFeet(instance);
+        return instance;
+    }
+
+    private static GameObject SpawnAtAnchor(GameObject prefab, Transform anchor, string name)
+    {
+        if (prefab == null)
+        {
+            Debug.LogError("ProfilePhotoTestDirector: missing prefab for " + name);
+            return null;
+        }
+
+        Vector3 pos = anchor != null ? anchor.position : Vector3.zero;
+        Quaternion rot = anchor != null ? anchor.rotation : Quaternion.Euler(0f, 180f, 0f);
+        GameObject instance = Instantiate(prefab, pos, rot);
+        instance.name = name;
         return instance;
     }
 

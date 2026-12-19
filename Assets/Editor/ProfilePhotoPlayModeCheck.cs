@@ -129,23 +129,35 @@ public static class ProfilePhotoPlayModeCheck
         if (director == null)
             yield break;
 
-        float timeout = 4f;
+        float timeout = 12f;
         while (!director.Ready && timeout > 0f)
         {
             timeout -= 0.1f;
             yield return 0.1f;
         }
 
-        Check(director.Ready, "candidate captures ready", "candidate captures not ready");
+        Check(director.Ready, "test captures ready", "test captures not ready");
+        Check(director.PlayerMaleInstance != null && director.PlayerFemaleInstance != null,
+            "both player models spawned", "player models missing");
         Check(director.CandidateAInstance != null && director.CandidateBInstance != null,
             "both candidate models spawned", "candidate models missing");
+        Check(director.PlayerMaleInstance != null && director.PlayerMaleInstance.GetComponent<CharacterPreviewPose>() != null,
+            "male player uses preview pose", "male player missing preview pose");
+        Check(director.PlayerFemaleInstance != null && director.PlayerFemaleInstance.GetComponent<CharacterPreviewPose>() != null,
+            "female player uses preview pose", "female player missing preview pose");
+        CheckPhoto(director.PlayerMalePhoto, "player male");
+        CheckPhoto(director.PlayerFemalePhoto, "player female");
         CheckPhoto(director.CandidateAPhoto, "candidate A");
         CheckPhoto(director.CandidateBPhoto, "candidate B");
         CheckGameplayCameraHidesBooth();
 
-        SaveSprite(director.CandidateAPhoto, "02-candidate-man1-sprite.png");
-        SaveSprite(director.CandidateBPhoto, "03-candidate-woman1-sprite.png");
+        SaveSprite(director.PlayerMalePhoto, "06-test-player-male-passport.png");
+        SaveSprite(director.PlayerFemalePhoto, "07-test-player-female-passport.png");
+        SaveSprite(director.CandidateAPhoto, "02-candidate-man2-sprite.png");
+        SaveSprite(director.CandidateBPhoto, "03-candidate-woman2-sprite.png");
         ShotMainCamera("01-test-scene-models-and-sprites.png");
+        ShotMainCameraAt("08-test-scene-players.png", new Vector3(-1.9f, 1.22f, -4.6f), new Vector3(-1.9f, 1.08f, 0f));
+        ShotMainCameraAt("09-test-scene-candidates.png", new Vector3(2.9f, 1.22f, -4.6f), new Vector3(2.9f, 1.08f, 0f));
         yield return 0.1f;
     }
 
@@ -257,6 +269,24 @@ public static class ProfilePhotoPlayModeCheck
         File.WriteAllBytes(Path.Combine(ShotDir, fileName), png);
         File.WriteAllBytes(Path.Combine(ArtifactDir, fileName), png);
         Out("wrote sprite " + fileName);
+    }
+
+    private static void ShotMainCameraAt(string fileName, Vector3 position, Vector3 lookAt)
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+        {
+            Out("WARN no camera for " + fileName);
+            return;
+        }
+
+        Vector3 oldPos = cam.transform.position;
+        Quaternion oldRot = cam.transform.rotation;
+        cam.transform.position = position;
+        cam.transform.LookAt(lookAt);
+        ShotMainCamera(fileName);
+        cam.transform.position = oldPos;
+        cam.transform.rotation = oldRot;
     }
 
     private static void ShotMainCamera(string fileName)

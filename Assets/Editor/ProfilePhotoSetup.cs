@@ -18,8 +18,11 @@ public static class ProfilePhotoSetup
     public const string IdleControllerPath = "Assets/Art/Quaternius/Characters/Prefabs/ProfilePhotoIdle.controller";
     private const string CreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
     private const string AnimPath = "Assets/Art/Quaternius/Characters/Animations/Animations.fbx";
-    private const string CandidateAPath = "Assets/Art/Quaternius/Characters/Prefabs/man_1.prefab";
-    private const string CandidateBPath = "Assets/Art/Quaternius/Characters/Prefabs/woman_1.prefab";
+    private const string PlayerMalePath = "Assets/Prefabs/Characters/PlayerVariant_M_Casual_01.prefab";
+    private const string PlayerFemalePath = "Assets/Prefabs/Characters/PlayerVariant_F_Casual_01.prefab";
+    private const string CandidateAPath = "Assets/Art/Quaternius/Characters/Prefabs/man_2.prefab";
+    private const string CandidateBPath = "Assets/Art/Quaternius/Characters/Prefabs/woman_2.prefab";
+    private const string PreviewIdleControllerPath = "Assets/Art/Quaternius/Characters/Prefabs/CharacterCreationIdle.controller";
 
     [MenuItem("Tools/Voting Sim/Setup Profile Photo Capture")]
     public static void SetupFromMenu()
@@ -44,10 +47,14 @@ public static class ProfilePhotoSetup
         if (idle == null)
             return "FAIL missing idle clip / controller";
 
+        RuntimeAnimatorController previewIdle = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(PreviewIdleControllerPath);
+        if (previewIdle == null)
+            return "FAIL missing " + PreviewIdleControllerPath;
+
         string previous = SceneManager.GetActiveScene().path;
         try
         {
-            BuildTestScene(idle);
+            BuildTestScene(idle, previewIdle);
             WireCharacterCreation(idle);
             AddSceneToBuildSettings(TestScenePath, enabled: false);
             AssetDatabase.SaveAssets();
@@ -130,7 +137,7 @@ public static class ProfilePhotoSetup
         return fallback;
     }
 
-    private static void BuildTestScene(RuntimeAnimatorController idle)
+    private static void BuildTestScene(RuntimeAnimatorController idle, RuntimeAnimatorController previewIdle)
     {
         Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -148,7 +155,8 @@ public static class ProfilePhotoSetup
 
         GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Ground";
-        ground.transform.localScale = new Vector3(1.4f, 1f, 1.1f);
+        ground.transform.position = new Vector3(0.6f, 0f, 0f);
+        ground.transform.localScale = new Vector3(2.2f, 1f, 1.2f);
         if (urpLit != null)
         {
             var mat = new Material(urpLit);
@@ -157,28 +165,36 @@ public static class ProfilePhotoSetup
             ground.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
-        Transform aAnchor = CreateAnchor("CandidateAAnchor", new Vector3(-1.35f, 0f, 0f));
-        Transform bAnchor = CreateAnchor("CandidateBAnchor", new Vector3(1.35f, 0f, 0f));
-        Transform aPortrait = CreateAnchor("PortraitAAnchor", new Vector3(-0.35f, 1.18f, 0f));
-        Transform bPortrait = CreateAnchor("PortraitBAnchor", new Vector3(2.35f, 1.18f, 0f));
-        aAnchor.rotation = Quaternion.Euler(0f, 180f, 0f);
-        bAnchor.rotation = Quaternion.Euler(0f, 180f, 0f);
+        Transform playerMaleAnchor = CreateFacingAnchor("PlayerMaleAnchor", new Vector3(-3.55f, 0f, 0f));
+        Transform playerFemaleAnchor = CreateFacingAnchor("PlayerFemaleAnchor", new Vector3(-1.25f, 0f, 0f));
+        Transform aAnchor = CreateFacingAnchor("CandidateAAnchor", new Vector3(1.25f, 0f, 0f));
+        Transform bAnchor = CreateFacingAnchor("CandidateBAnchor", new Vector3(3.55f, 0f, 0f));
+        Transform playerMalePortrait = CreateAnchor("PlayerMalePortraitAnchor", new Vector3(-2.55f, 1.18f, 0f));
+        Transform playerFemalePortrait = CreateAnchor("PlayerFemalePortraitAnchor", new Vector3(-0.25f, 1.18f, 0f));
+        Transform aPortrait = CreateAnchor("PortraitAAnchor", new Vector3(2.25f, 1.18f, 0f));
+        Transform bPortrait = CreateAnchor("PortraitBAnchor", new Vector3(4.55f, 1.18f, 0f));
 
-        CreateLabel("LabelA", "man_1", new Vector3(-1.35f, 2.18f, 0f));
-        CreateLabel("LabelB", "woman_1", new Vector3(1.35f, 2.18f, 0f));
-        CreateLabel("LabelPhotoA", "sprite", new Vector3(-0.22f, 1.88f, 0f));
-        CreateLabel("LabelPhotoB", "sprite", new Vector3(2.42f, 1.88f, 0f));
+        CreateLabel("LabelPlayers", "players", new Vector3(-2.4f, 2.42f, 0f));
+        CreateLabel("LabelCandidates", "candidates", new Vector3(2.4f, 2.42f, 0f));
+        CreateLabel("LabelPlayerMale", "Casual_01 M", new Vector3(-3.55f, 2.12f, 0f));
+        CreateLabel("LabelPlayerFemale", "Casual_01 F", new Vector3(-1.25f, 2.12f, 0f));
+        CreateLabel("LabelA", "man_2", new Vector3(1.25f, 2.12f, 0f));
+        CreateLabel("LabelB", "woman_2", new Vector3(3.55f, 2.12f, 0f));
+        CreateLabel("LabelPlayerMalePhoto", "passport", new Vector3(-2.55f, 1.88f, 0f));
+        CreateLabel("LabelPlayerFemalePhoto", "passport", new Vector3(-0.25f, 1.88f, 0f));
+        CreateLabel("LabelPhotoA", "sprite", new Vector3(2.25f, 1.88f, 0f));
+        CreateLabel("LabelPhotoB", "sprite", new Vector3(4.55f, 1.88f, 0f));
 
         var camGo = new GameObject("Main Camera");
         camGo.tag = "MainCamera";
         var cam = camGo.AddComponent<Camera>();
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.70f, 0.74f, 0.80f);
-        cam.fieldOfView = 36f;
+        cam.fieldOfView = 38f;
         cam.nearClipPlane = 0.1f;
         cam.farClipPlane = 40f;
-        camGo.transform.position = new Vector3(0.5f, 1.32f, -5.35f);
-        camGo.transform.LookAt(new Vector3(0.5f, 1.08f, 0f));
+        camGo.transform.position = new Vector3(0.5f, 1.28f, -8.6f);
+        camGo.transform.LookAt(new Vector3(0.5f, 1.12f, 0f));
         camGo.AddComponent<AudioListener>();
 
         var sessionGo = new GameObject("ProfilePhotoSession");
@@ -190,11 +206,18 @@ public static class ProfilePhotoSetup
         var directorGo = new GameObject("ProfilePhotoTestDirector");
         var director = directorGo.AddComponent<ProfilePhotoTestDirector>();
         var so = new SerializedObject(director);
+        so.FindProperty("playerMalePrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerMalePath);
+        so.FindProperty("playerFemalePrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerFemalePath);
         so.FindProperty("candidateAPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(CandidateAPath);
         so.FindProperty("candidateBPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(CandidateBPath);
         so.FindProperty("idleController").objectReferenceValue = idle;
+        so.FindProperty("previewIdleController").objectReferenceValue = previewIdle;
+        so.FindProperty("playerMaleAnchor").objectReferenceValue = playerMaleAnchor;
+        so.FindProperty("playerFemaleAnchor").objectReferenceValue = playerFemaleAnchor;
         so.FindProperty("candidateAAnchor").objectReferenceValue = aAnchor;
         so.FindProperty("candidateBAnchor").objectReferenceValue = bAnchor;
+        so.FindProperty("playerMalePortraitAnchor").objectReferenceValue = playerMalePortrait;
+        so.FindProperty("playerFemalePortraitAnchor").objectReferenceValue = playerFemalePortrait;
         so.FindProperty("portraitAAnchor").objectReferenceValue = aPortrait;
         so.FindProperty("portraitBAnchor").objectReferenceValue = bPortrait;
         so.ApplyModifiedPropertiesWithoutUndo();
@@ -231,6 +254,13 @@ public static class ProfilePhotoSetup
         var go = new GameObject(name);
         go.transform.position = position;
         return go.transform;
+    }
+
+    private static Transform CreateFacingAnchor(string name, Vector3 position)
+    {
+        Transform anchor = CreateAnchor(name, position);
+        anchor.rotation = Quaternion.Euler(0f, 180f, 0f);
+        return anchor;
     }
 
     private static void CreateLabel(string name, string text, Vector3 position)
