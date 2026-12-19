@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -25,6 +26,7 @@ public class CharacterCreationController : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private Transform modelSpawnPoint;
     [SerializeField] private string gameSceneName = "GameScene";
+    [SerializeField] private RuntimeAnimatorController previewIdleController;
 
     [Header("Election")]
     [SerializeField] private CandidateCatalog candidateCatalog;
@@ -32,6 +34,8 @@ public class CharacterCreationController : MonoBehaviour
     private int currentModelIndex = 0;
     private GameObject currentSpawnedModel;
     private bool maleSelected = true;
+    private Transform[] previewFingerBones;
+    private Quaternion[] previewFingerRestRotations;
 
     private void Start()
     {
@@ -52,6 +56,16 @@ public class CharacterCreationController : MonoBehaviour
         UpdateCharacterPreview();
         RefreshCarouselNav();
         ValidateInputs();
+    }
+
+    private void LateUpdate()
+    {
+        StraightenPreviewFingers();
+    }
+
+    private void OnDestroy()
+    {
+        ClearPreviewFingerPose();
     }
 
     private void CacheSexButtons()
@@ -193,6 +207,7 @@ public class CharacterCreationController : MonoBehaviour
 
     private void UpdateCharacterPreview()
     {
+        ClearPreviewFingerPose();
         if (currentSpawnedModel != null)
         {
             Destroy(currentSpawnedModel);
@@ -218,6 +233,84 @@ public class CharacterCreationController : MonoBehaviour
         {
             currentSpawnedModel = Instantiate(prefabToSpawn, Vector3.zero, Quaternion.identity);
         }
+
+        CachePreviewFingerRestPose(currentSpawnedModel);
+        ApplyPreviewIdlePose(currentSpawnedModel);
+        StraightenPreviewFingers();
+    }
+
+    // Prefabs ship with Idle_Gun. Creation preview uses Idle_Neutral for the body,
+    // then restores bind-pose finger rotations so the hands stay straight.
+    private void ApplyPreviewIdlePose(GameObject model)
+    {
+        if (model == null || previewIdleController == null)
+            return;
+
+        Animator animator = model.GetComponentInChildren<Animator>();
+        if (animator == null)
+            return;
+
+        animator.runtimeAnimatorController = previewIdleController;
+        animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        animator.Play(0, 0, 0f);
+        animator.Update(0f);
+    }
+
+    // Bind pose has straight, aligned fingers. Cache those local rotations before
+    // the Animator evaluates, then reapply them after each idle frame.
+    private void CachePreviewFingerRestPose(GameObject model)
+    {
+        ClearPreviewFingerPose();
+        if (model == null)
+            return;
+
+        var bones = new List<Transform>();
+        CollectFingerBones(model.transform, bones);
+        previewFingerBones = bones.ToArray();
+        previewFingerRestRotations = new Quaternion[previewFingerBones.Length];
+        for (int i = 0; i < previewFingerBones.Length; i++)
+            previewFingerRestRotations[i] = previewFingerBones[i].localRotation;
+    }
+
+    private void StraightenPreviewFingers()
+    {
+        if (previewFingerBones == null || previewFingerRestRotations == null)
+            return;
+
+        for (int i = 0; i < previewFingerBones.Length; i++)
+        {
+            if (previewFingerBones[i] != null)
+                previewFingerBones[i].localRotation = previewFingerRestRotations[i];
+        }
+    }
+
+    private static void CollectFingerBones(Transform root, List<Transform> bones)
+    {
+        if (root == null)
+            return;
+
+        if (IsFingerBoneName(root.name))
+            bones.Add(root);
+
+        for (int i = 0; i < root.childCount; i++)
+            CollectFingerBones(root.GetChild(i), bones);
+    }
+
+    private static bool IsFingerBoneName(string boneName)
+    {
+        return boneName.Contains("Thumb")
+            || boneName.Contains("Index")
+            || boneName.Contains("Middle")
+            || boneName.Contains("Ring")
+            || boneName.Contains("Little")
+            || boneName.Contains("Pinky");
+    }
+
+    private void ClearPreviewFingerPose()
+    {
+        previewFingerBones = null;
+        previewFingerRestRotations = null;
     }
 
     public void SubmitCharacter()

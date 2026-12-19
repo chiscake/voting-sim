@@ -1,6 +1,7 @@
 using System.IO;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -24,6 +25,9 @@ public static class CharacterChoiceSliceWiring
     private const string PrimaryButtonPrefabPath = "Assets/Prefabs/UI/VsButton_Primary.prefab";
     private const string SecondaryButtonPrefabPath = "Assets/Prefabs/UI/VsButton_Secondary.prefab";
     private const string ThemePath = "Assets/UI/Theme/VsUiThemeLight.asset";
+    private const string AnimationsPath = "Assets/Art/Quaternius/Characters/Animations/Animations.fbx";
+    private const string PreviewIdleControllerPath = "Assets/Art/Quaternius/Characters/Prefabs/CharacterCreationIdle.controller";
+    private const string NeutralIdleClipName = "CharacterArmature|Idle_Neutral";
 
     [MenuItem("Tools/Voting Sim/Wire Character Choice (two models)")]
     public static void WireFromMenu()
@@ -75,6 +79,10 @@ public static class CharacterChoiceSliceWiring
             AssignObject(so, "nextButton", nextNav);
             AssignObject(so, "maleSexButton", FindButton("MaleSexButton"));
             AssignObject(so, "femaleSexButton", FindButton("FemaleSexButton"));
+            RuntimeAnimatorController previewIdle = EnsurePreviewIdleController();
+            if (previewIdle == null)
+                return "FAIL missing Idle_Neutral clip for character-creation preview.";
+            AssignObject(so, "previewIdleController", previewIdle);
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(controller);
 
@@ -234,6 +242,57 @@ public static class CharacterChoiceSliceWiring
         }
 
         EditorUtility.SetDirty(buttonGo);
+    }
+
+    /// <summary>
+    /// Preview-only idle controller. Shared CharacterIdle stays on Idle_Gun.
+    /// </summary>
+    private static RuntimeAnimatorController EnsurePreviewIdleController()
+    {
+        AnimationClip idleClip = FindAnimationClip(NeutralIdleClipName);
+        if (idleClip == null)
+        {
+            Debug.LogError("[CharacterChoiceSliceWiring] Missing clip " + NeutralIdleClipName);
+            return null;
+        }
+
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(PreviewIdleControllerPath);
+        if (controller == null)
+        {
+            controller = AnimatorController.CreateAnimatorControllerAtPathWithClip(
+                PreviewIdleControllerPath, idleClip);
+        }
+        else
+        {
+            AnimatorStateMachine machine = controller.layers[0].stateMachine;
+            AnimatorState state = machine.defaultState;
+            if (state == null && machine.states.Length > 0)
+                state = machine.states[0].state;
+            if (state != null)
+            {
+                if (state.motion != idleClip)
+                    state.motion = idleClip;
+                if (state.name != idleClip.name)
+                    state.name = idleClip.name;
+                EditorUtility.SetDirty(controller);
+            }
+        }
+
+        return controller;
+    }
+
+    private static AnimationClip FindAnimationClip(string clipName)
+    {
+        Object[] assets = AssetDatabase.LoadAllAssetsAtPath(AnimationsPath);
+        for (int i = 0; i < assets.Length; i++)
+        {
+            var clip = assets[i] as AnimationClip;
+            if (clip == null || clip.name.StartsWith("__preview__", System.StringComparison.Ordinal))
+                continue;
+            if (clip.name == clipName || clip.name.EndsWith("|" + clipName, System.StringComparison.Ordinal))
+                return clip;
+        }
+        return null;
     }
 
     private static GameObject LoadPrefab(string name)

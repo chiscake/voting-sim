@@ -2980,6 +2980,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: fa3739f02fa900518a8100288e6ab64d, type: 3}
   modelSpawnPoint: {fileID: 500172340}
   gameSceneName: Home
+  previewIdleController: {fileID: 9100000, guid: bbfffb15203fd04c98d5efeb88d8a367, type: 2}
   candidateCatalog: {fileID: 11400000, guid: f6ceded7ef4cadefdbfaa14fd810e309, type: 2}
 --- !u!4 &1588847619
 Transform:
