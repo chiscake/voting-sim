@@ -161,7 +161,10 @@ public class PassportDataPage : MonoBehaviour
         // into the page so the printed face is the front, then put text-up on the
         // page edge that reads as the top when the book lies open.
         Vector3 outward = printedFacePositiveY ? Vector3.up : Vector3.down;
-        Vector3 textUp = printedFacePositiveY ? Vector3.back : Vector3.forward;
+        // PageLeft rides CoverFront through a 180 deg flip, and its local Z does
+        // not reverse. Both pages therefore use the same local text-up so the
+        // open spread reads the same way on the left and right pages.
+        Vector3 textUp = Vector3.back;
         go.transform.localRotation = Quaternion.LookRotation(-outward, textUp);
         go.transform.localScale = Vector3.one * 0.0001f;
 
@@ -257,15 +260,15 @@ public class PassportDataPage : MonoBehaviour
     {
         RectTransform root = canvas.GetComponent<RectTransform>();
         MakeLabel(root, "LeftHeader", "РЭСПУБЛІКА БЕЛАРУСЬ / РЕСПУБЛИКА БЕЛАРУСЬ\nREPUBLIC OF BELARUS",
-            18, _bold, TextAlignmentOptions.Top,
+            20, _bold, TextAlignmentOptions.Top,
             new Vector2(0.08f, 0.86f), new Vector2(0.92f, 0.97f), LabelInk);
         MakeLabel(root, "Signature", "ПОДПІС УЛАДАЛЬНІКА\nПОДПИС ВЛАДЕЛЬЦА\nHOLDER'S SIGNATURE",
-            14, _sans, TextAlignmentOptions.TopLeft,
-            new Vector2(0.08f, 0.74f), new Vector2(0.70f, 0.85f), LabelInk);
+            16, _sans, TextAlignmentOptions.TopLeft,
+            new Vector2(0.10f, 0.70f), new Vector2(0.78f, 0.84f), LabelInk);
         MakeLabel(root, "Issuer",
             "ОРГАН, ЯКІ ВЫДАЎ ПАШПАРТ\nОРГАН, ВЫДАВШИЙ ПАСПОРТ\nAUTHORITY ISSUING THE PASSPORT",
-            13, _sans, TextAlignmentOptions.Center,
-            new Vector2(0.10f, 0.08f), new Vector2(0.90f, 0.20f), LabelInk);
+            15, _sans, TextAlignmentOptions.Center,
+            new Vector2(0.10f, 0.08f), new Vector2(0.90f, 0.22f), LabelInk);
     }
 
     private void MakeCaption(RectTransform parent, string name, string text, float x0, float y0, float x1, float y1)

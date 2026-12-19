@@ -16,7 +16,8 @@ public static class PassportDataPageShot
     private const string ShotDir = "/cursor/stores/self/media/passport";
     private const string LogPath = "/tmp/passport-datapage-shot.txt";
     private const string ActiveKey = "PassportDataPageShot.Active";
-    private const string PortraitPath = "Assets/Sprites/PassportPhoto/PlayerVariant_F_Casual_01.png";
+    private const string FemalePrefabPath = "Assets/Prefabs/Characters/PlayerVariant_F_Casual_01.prefab";
+    private const string IdleControllerPath = "Assets/Art/Quaternius/Characters/Prefabs/ProfilePhotoIdle.controller";
 
     private static IEnumerator _flow;
     private static readonly System.Collections.Generic.Stack<IEnumerator> FlowStack = new System.Collections.Generic.Stack<IEnumerator>();
@@ -110,6 +111,15 @@ public static class PassportDataPageShot
         if (_passport == null || _player == null)
             yield break;
 
+        Transform coverFront = FindDeep(_passport.transform, "CoverFront");
+        Transform pageRightCheck = FindDeep(_passport.transform, "PageRight");
+        Transform pageLeftCheck = FindDeep(_passport.transform, "PageLeft");
+        Check(coverFront != null && pageRightCheck != null && pageLeftCheck != null,
+            "passport meshes present",
+            "passport FBX children missing (CoverFront/PageRight/PageLeft)");
+        if (coverFront == null || pageRightCheck == null || pageLeftCheck == null)
+            yield break;
+
         Application.runInBackground = true;
         _cam = _player.GetComponentInChildren<Camera>();
         _camFov = _cam.fieldOfView;
@@ -143,12 +153,12 @@ public static class PassportDataPageShot
         Transform p = _passport.transform;
         Vector3 side = p.TransformDirection(Vector3.forward);
 
-        _cam.fieldOfView = 24f;
-        Aim(closed.center + side * 0.30f + Vector3.up * 0.30f, closed.center);
+        _cam.fieldOfView = 22f;
+        Aim(closed.center + side * 0.24f + Vector3.up * 0.22f, closed.center);
         Shot("passport-cover.png");
 
         _cam.fieldOfView = 22f;
-        Aim(closed.center + Vector3.up * 0.28f + side * 0.06f, closed.center);
+        Aim(closed.center + Vector3.up * 0.26f + side * 0.05f, closed.center);
         Shot("passport-cover-top.png");
 
         _passport.SetOpen(true, instant: true);
@@ -167,13 +177,14 @@ public static class PassportDataPageShot
         LookDown(spreadCenter, pageUp, 0.36f, 34f);
         Shot("passport-open-spread.png");
 
-        LookDown(dataCenter, pageUp, 0.26f, 30f);
+        LookDown(dataCenter, pageUp, 0.25f, 30f);
         Shot("passport-data-page.png");
 
+        Check(pageLeft != null, "left page present for shot", "PageLeft missing for left-page shot");
         if (pageLeft != null)
         {
             Vector3 leftCenter = pageLeft.GetComponent<Renderer>().bounds.center;
-            LookDown(leftCenter, pageUp, 0.22f, 26f);
+            LookDown(leftCenter, pageUp, 0.24f, 28f);
             Shot("passport-left-page.png");
         }
 
@@ -198,23 +209,24 @@ public static class PassportDataPageShot
     private static void SeedSession()
     {
         PlayerData data = PlayerData.EnsureExists();
-        Sprite portrait = LoadPortrait();
-        data.SetCharacterData("Alena", "Kazlouskaya", "F", 0, portrait);
+        data.SetCharacterData("Alena", "Kazlouskaya", "F", 0, null);
 
         ProfilePhotoSession session = ProfilePhotoSession.Ensure();
-        if (portrait != null && portrait.texture != null)
-            session.ReplacePlayerPhoto(new ProfilePhoto(portrait.texture, portrait));
-    }
+        var idle = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(IdleControllerPath);
+        if (idle != null)
+            session.SetIdleController(idle);
 
-    private static Sprite LoadPortrait()
-    {
-        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PortraitPath);
-        if (sprite != null)
-            return sprite;
-        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PortraitPath);
-        if (tex == null)
-            return null;
-        return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FemalePrefabPath);
+        Check(prefab != null, "female prefab loaded", "missing " + FemalePrefabPath);
+        if (prefab != null)
+            session.CapturePlayer(prefab);
+
+        Sprite captured = session.PlayerSprite;
+        Check(captured != null && captured.texture != null && captured.texture.height > captured.texture.width,
+            "passport crop sprite " + (captured != null && captured.texture != null
+                ? captured.texture.width + "x" + captured.texture.height
+                : "missing"),
+            "ProfilePhotoSession.PlayerSprite is not the passport crop");
     }
 
     private static void LookDown(Vector3 target, Vector3 pageUp, float height, float fov)
@@ -246,7 +258,7 @@ public static class PassportDataPageShot
 
     private static void Shot(string name)
     {
-        const int w = 1600, h = 900;
+        const int w = 2400, h = 1500;
         var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
         var old = _cam.targetTexture;
         _cam.targetTexture = rt;
