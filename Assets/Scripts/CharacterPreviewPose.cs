@@ -31,6 +31,13 @@ public class CharacterPreviewPose : MonoBehaviour
         HumanBodyBones.UpperChest
     };
 
+    // Clavicles. Idle_Neutral can leave these rotated after the torso is squared.
+    private static readonly HumanBodyBones[] ShoulderBones =
+    {
+        HumanBodyBones.LeftShoulder,
+        HumanBodyBones.RightShoulder
+    };
+
     private Transform[] _fingerBones;
     private Quaternion[] _fingerRestRotations;
     private Transform[] _stanceBones;
@@ -38,6 +45,8 @@ public class CharacterPreviewPose : MonoBehaviour
     private Vector3[] _stanceRestPositions;
     private Transform[] _torsoBones;
     private Quaternion[] _torsoRestRotations;
+    private Transform[] _shoulderBones;
+    private Quaternion[] _shoulderRestRotations;
     private bool _female;
 
     public void Apply(RuntimeAnimatorController idleController)
@@ -51,9 +60,11 @@ public class CharacterPreviewPose : MonoBehaviour
         CacheFingerRestPose();
         CacheStanceRestPose();
         CacheTorsoRestPose();
+        CacheShoulderRestPose();
         ApplyIdle(idleController);
         ApplyStance();
         ApplyTorso();
+        ApplyShoulders();
         ClearFemaleArms();
         StraightenFingers();
     }
@@ -62,6 +73,7 @@ public class CharacterPreviewPose : MonoBehaviour
     {
         ApplyStance();
         ApplyTorso();
+        ApplyShoulders();
         ClearFemaleArms();
         StraightenFingers();
     }
@@ -104,6 +116,15 @@ public class CharacterPreviewPose : MonoBehaviour
                 torsoRot[i] = torso[i].localRotation;
         }
 
+        var shoulderRot = new Quaternion[ShoulderBones.Length];
+        var shoulders = new Transform[ShoulderBones.Length];
+        for (int i = 0; i < ShoulderBones.Length; i++)
+        {
+            shoulders[i] = animator.GetBoneTransform(ShoulderBones[i]);
+            if (shoulders[i] != null)
+                shoulderRot[i] = shoulders[i].localRotation;
+        }
+
         animator.runtimeAnimatorController = controller;
         animator.Rebind();
         animator.Update(0f);
@@ -120,6 +141,12 @@ public class CharacterPreviewPose : MonoBehaviour
         {
             if (torso[i] != null)
                 torso[i].localRotation = torsoRot[i];
+        }
+
+        for (int i = 0; i < shoulders.Length; i++)
+        {
+            if (shoulders[i] != null)
+                shoulders[i].localRotation = shoulderRot[i];
         }
     }
 
@@ -249,6 +276,41 @@ public class CharacterPreviewPose : MonoBehaviour
         _torsoRestRotations = new Quaternion[_torsoBones.Length];
         for (int i = 0; i < _torsoBones.Length; i++)
             _torsoRestRotations[i] = _torsoBones[i].localRotation;
+    }
+
+    private void CacheShoulderRestPose()
+    {
+        Animator animator = GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+        {
+            _shoulderBones = null;
+            return;
+        }
+
+        var bones = new List<Transform>();
+        for (int i = 0; i < ShoulderBones.Length; i++)
+        {
+            Transform bone = animator.GetBoneTransform(ShoulderBones[i]);
+            if (bone != null)
+                bones.Add(bone);
+        }
+
+        _shoulderBones = bones.ToArray();
+        _shoulderRestRotations = new Quaternion[_shoulderBones.Length];
+        for (int i = 0; i < _shoulderBones.Length; i++)
+            _shoulderRestRotations[i] = _shoulderBones[i].localRotation;
+    }
+
+    private void ApplyShoulders()
+    {
+        if (_shoulderBones == null || _shoulderRestRotations == null)
+            return;
+
+        for (int i = 0; i < _shoulderBones.Length; i++)
+        {
+            if (_shoulderBones[i] != null)
+                _shoulderBones[i].localRotation = _shoulderRestRotations[i];
+        }
     }
 
     private void ApplyTorso()

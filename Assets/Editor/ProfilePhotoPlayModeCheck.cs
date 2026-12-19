@@ -149,6 +149,10 @@ public static class ProfilePhotoPlayModeCheck
             "candidate A uses straight pose", "candidate A missing straight pose");
         Check(director.CandidateBInstance != null && director.CandidateBInstance.GetComponent<CharacterPreviewPose>() != null,
             "candidate B uses straight pose", "candidate B missing straight pose");
+        CheckShouldersSquare(director.PlayerMaleInstance, "male player");
+        CheckShouldersSquare(director.PlayerFemaleInstance, "female player");
+        CheckShouldersSquare(director.CandidateAInstance, "candidate A");
+        CheckShouldersSquare(director.CandidateBInstance, "candidate B");
         CheckPhoto(director.PlayerMalePhoto, "player male");
         CheckPhoto(director.PlayerFemalePhoto, "player female");
         CheckPhoto(director.CandidateAPhoto, "candidate A");
@@ -250,6 +254,40 @@ public static class ProfilePhotoPlayModeCheck
                 varied++;
         }
         return varied > 20;
+    }
+
+    private static void CheckShouldersSquare(GameObject model, string label)
+    {
+        if (model == null)
+        {
+            Check(false, label + " shoulders square", label + " missing for shoulder check");
+            return;
+        }
+
+        Animator animator = model.GetComponentInChildren<Animator>();
+        Transform left = animator != null ? animator.GetBoneTransform(HumanBodyBones.LeftUpperArm) : null;
+        Transform right = animator != null ? animator.GetBoneTransform(HumanBodyBones.RightUpperArm) : null;
+        if (left == null || right == null)
+        {
+            Check(false, label + " shoulders square", label + " missing shoulder bones");
+            return;
+        }
+
+        Vector3 line = right.position - left.position;
+        line.y = 0f;
+        if (line.sqrMagnitude < 0.0001f)
+        {
+            Check(false, label + " shoulders square", label + " shoulder line too short");
+            return;
+        }
+
+        line.Normalize();
+        float yaw = Mathf.Abs(Vector3.Dot(line, model.transform.forward));
+        float heightDelta = Mathf.Abs(left.position.y - right.position.y);
+        Out(label + " shoulder yaw " + yaw.ToString("0.000") + " height " + heightDelta.ToString("0.000"));
+        Check(yaw < 0.08f && heightDelta < 0.03f,
+            label + " shoulders square",
+            label + " shoulders still rotated yaw " + yaw.ToString("0.000") + " height " + heightDelta.ToString("0.000"));
     }
 
     private static void CheckGameplayCameraHidesBooth()
