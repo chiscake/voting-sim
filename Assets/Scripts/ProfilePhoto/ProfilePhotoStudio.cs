@@ -23,6 +23,7 @@ public class ProfilePhotoStudio : MonoBehaviour
     private GameObject _backdrop;
     private Light _keyLight;
     private Light _fillLight;
+    private Light _faceLight;
     private int _layer = -1;
     private bool _built;
 
@@ -56,6 +57,11 @@ public class ProfilePhotoStudio : MonoBehaviour
 
     public ProfilePhoto Capture(GameObject prefab)
     {
+        return Capture(prefab, passportStyle: false);
+    }
+
+    public ProfilePhoto Capture(GameObject prefab, bool passportStyle)
+    {
         EnsureBuilt();
         if (!_built || prefab == null || _photoCamera == null)
             return null;
@@ -68,15 +74,22 @@ public class ProfilePhotoStudio : MonoBehaviour
 
         PrepareSubject(subject);
         ApplyIdlePose(subject);
+        if (passportStyle)
+        {
+            FreezeAnimator(subject);
+            AlignPassportHead(subject);
+        }
         SnapFeetToStudio(subject);
-        FrameHeadAndShoulders(subject);
+        FrameHeadAndShoulders(subject, passportStyle);
         PlaceBackdrop(subject);
+        ConfigureCaptureLights(passportStyle);
 
         IsolateSceneLights(true);
         // First URP off-screen submit in a session can return an unlit frame.
         RenderReadableTexture(applyPixels: false);
         Texture2D texture = RenderReadableTexture(applyPixels: true);
         IsolateSceneLights(false);
+        RestoreCandidateLights();
 
         DestroyImmediate(subject);
 
@@ -155,6 +168,8 @@ public class ProfilePhotoStudio : MonoBehaviour
     {
         _keyLight = CreateBoothLight("ProfilePhotoKeyLight", new Color(1f, 0.98f, 0.95f), 1.85f, Quaternion.Euler(16f, 188f, 0f));
         _fillLight = CreateBoothLight("ProfilePhotoFillLight", new Color(0.86f, 0.90f, 1f), 0.95f, Quaternion.Euler(10f, 150f, 0f));
+        _faceLight = CreateBoothLight("ProfilePhotoFaceLight", new Color(1f, 0.97f, 0.93f), 0f, Quaternion.identity);
+        _faceLight.enabled = false;
     }
 
     private Light CreateBoothLight(string name, Color color, float intensity, Quaternion rotation)
@@ -222,6 +237,39 @@ public class ProfilePhotoStudio : MonoBehaviour
         animator.Update(0.45f);
     }
 
+    private static void FreezeAnimator(GameObject subject)
+    {
+        Animator animator = subject.GetComponentInChildren<Animator>();
+        if (animator != null)
+            animator.enabled = false;
+    }
+
+    private static void AlignPassportHead(GameObject subject)
+    {
+        Animator animator = subject.GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+        if (head == null)
+            return;
+
+        Vector3 desired = subject.transform.forward;
+        desired.y = 0f;
+        if (desired.sqrMagnitude < 0.0001f)
+            desired = Vector3.back;
+        desired.Normalize();
+
+        Vector3 current = head.forward.normalized;
+        // Idle already faces the booth camera. Only correct a small residual turn.
+        if (Vector3.Dot(current, desired) < 0.55f)
+            return;
+
+        Transform neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+        Transform pivot = neck != null ? neck : head;
+        pivot.rotation = Quaternion.FromToRotation(current, desired) * pivot.rotation;
+    }
+
     private static void SnapFeetToStudio(GameObject subject)
     {
         Bounds bounds = ComputeBounds(subject);
@@ -233,7 +281,59 @@ public class ProfilePhotoStudio : MonoBehaviour
         subject.transform.position = pos;
     }
 
-    private void FrameHeadAndShoulders(GameObject subject)
+    private void ConfigureCaptureLights(bool passportStyle)
+    {
+        if (!passportStyle)
+        {
+            RestoreCandidateLights();
+            return;
+        }
+
+        Vector3 lookAt = _photoCamera.transform.position + _photoCamera.transform.forward * 1.2f;
+        Vector3 keyPos = _photoCamera.transform.position
+                         + _photoCamera.transform.up * 0.22f
+                         + _photoCamera.transform.right * 0.28f;
+        Vector3 fillPos = _photoCamera.transform.position
+                          - _photoCamera.transform.up * 0.06f
+                          - _photoCamera.transform.right * 0.30f;
+
+        _keyLight.transform.position = keyPos;
+        _keyLight.transform.LookAt(lookAt);
+        _keyLight.intensity = 0.58f;
+        _keyLight.color = new Color(1f, 0.96f, 0.92f);
+
+        _fillLight.transform.position = fillPos;
+        _fillLight.transform.LookAt(lookAt);
+        _fillLight.intensity = 0.50f;
+        _fillLight.color = new Color(0.88f, 0.92f, 1f);
+
+        _faceLight.enabled = true;
+        _faceLight.transform.position = _photoCamera.transform.position + _photoCamera.transform.up * 0.04f;
+        _faceLight.transform.LookAt(lookAt);
+        _faceLight.intensity = 0.36f;
+        _faceLight.color = new Color(1f, 0.98f, 0.95f);
+    }
+
+    private void RestoreCandidateLights()
+    {
+        _keyLight.transform.localPosition = Vector3.zero;
+        _keyLight.transform.rotation = Quaternion.Euler(16f, 188f, 0f);
+        _keyLight.intensity = 1.85f;
+        _keyLight.color = new Color(1f, 0.98f, 0.95f);
+
+        _fillLight.transform.localPosition = Vector3.zero;
+        _fillLight.transform.rotation = Quaternion.Euler(10f, 150f, 0f);
+        _fillLight.intensity = 0.95f;
+        _fillLight.color = new Color(0.86f, 0.90f, 1f);
+
+        if (_faceLight != null)
+        {
+            _faceLight.enabled = false;
+            _faceLight.intensity = 0f;
+        }
+    }
+
+    private void FrameHeadAndShoulders(GameObject subject, bool passportStyle)
     {
         Bounds bounds = ComputeBounds(subject);
         // Passport crop: full head plus shoulders, looking at the face.
@@ -250,6 +350,19 @@ public class ProfilePhotoStudio : MonoBehaviour
                 lookAt.z = head.position.z;
                 lookAt.y = Mathf.Max(lookAt.y, head.position.y - 0.08f);
             }
+
+            if (passportStyle)
+            {
+                Transform leftEye = animator.GetBoneTransform(HumanBodyBones.LeftEye);
+                Transform rightEye = animator.GetBoneTransform(HumanBodyBones.RightEye);
+                if (leftEye != null && rightEye != null)
+                {
+                    Vector3 eyeMid = (leftEye.position + rightEye.position) * 0.5f;
+                    lookAt.x = eyeMid.x;
+                    lookAt.z = eyeMid.z;
+                    lookAt.y = eyeMid.y - 0.10f;
+                }
+            }
         }
 
         float halfFovRad = _photoCamera.fieldOfView * 0.5f * Mathf.Deg2Rad;
@@ -263,8 +376,11 @@ public class ProfilePhotoStudio : MonoBehaviour
         faceForward.y = 0f;
         faceForward.Normalize();
 
-        _photoCamera.transform.position = lookAt + faceForward * distance + Vector3.up * 0.03f;
-        _photoCamera.transform.LookAt(lookAt);
+        // Passport camera sits at eye level so the subject looks straight into the lens.
+        float lift = passportStyle ? 0f : 0.03f;
+        Vector3 cameraAim = passportStyle ? lookAt + Vector3.up * 0.10f : lookAt;
+        _photoCamera.transform.position = cameraAim + faceForward * distance + Vector3.up * lift;
+        _photoCamera.transform.LookAt(cameraAim);
         _photoCamera.aspect = (float)PhotoWidth / PhotoHeight;
     }
 
@@ -332,7 +448,7 @@ public class ProfilePhotoStudio : MonoBehaviour
             for (int i = 0; i < lights.Length; i++)
             {
                 Light light = lights[i];
-                if (light == null || light == _keyLight || light == _fillLight)
+                if (light == null || light == _keyLight || light == _fillLight || light == _faceLight)
                     continue;
                 _sceneLights.Add(light);
                 _sceneLightMasks.Add(light.cullingMask);

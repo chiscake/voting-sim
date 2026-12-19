@@ -67,16 +67,21 @@ public class ProfilePhotoSession : MonoBehaviour
 
     public ProfilePhoto Capture(GameObject prefab)
     {
+        return Capture(prefab, passportStyle: false);
+    }
+
+    public ProfilePhoto Capture(GameObject prefab, bool passportStyle)
+    {
         EnsureStudio();
         if (_studio == null)
             return null;
         _studio.HideFromGameplayCameras();
-        return _studio.Capture(prefab);
+        return _studio.Capture(prefab, passportStyle);
     }
 
     public void CapturePlayer(GameObject prefab)
     {
-        ProfilePhoto photo = Capture(prefab);
+        ProfilePhoto photo = Capture(prefab, passportStyle: true);
         ReplacePlayerPhoto(photo);
         if (photo != null && photo.IsValid)
             Debug.Log("ProfilePhotoSession: captured player photo " + photo.Texture.width + "x" + photo.Texture.height);
