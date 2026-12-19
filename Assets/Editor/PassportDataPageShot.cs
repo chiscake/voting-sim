@@ -193,27 +193,37 @@ public static class PassportDataPageShot
         Vector3 dataCenter = pageRight != null ? pageRight.GetComponent<Renderer>().bounds.center : open.center;
         Vector3 spreadCenter = open.center;
 
-        // Open and not rotated: spine stays along the view's vertical, pages left and right.
+        // Open and not rotated: pages left and right, text reading left to right.
         Vector3 pageUp = -p.TransformDirection(Vector3.forward);
         LookDown(spreadCenter, pageUp, 0.40f, 32f);
         Shot("passport-open-spread.png");
 
-        // Usual hold: the open book is turned 90 degrees, so one page is above the other.
-        Vector3 turnedUp = p.TransformDirection(Vector3.right);
-        LookDown(spreadCenter, turnedUp, 0.36f, 30f);
+        // Open and turned 90 degrees: pages stack, and the text still reads upright.
+        Quaternion openRotation = p.rotation;
+        Vector3 heldUp = -p.TransformDirection(Vector3.forward);
+        p.rotation = openRotation * Quaternion.Euler(0f, 90f, 0f);
+        Physics.SyncTransforms();
+        Bounds turned = RendererBounds();
+        // Fixed view of the open book after a 90 degree turn: pages stack.
+        Vector3 turnedUp = heldUp;
+        LookDown(turned.center, turnedUp, 0.36f, 30f);
         Shot("passport-open-turned.png");
 
-        LookDown(dataCenter, turnedUp, 0.28f, 28f);
+        Transform turnedRight = FindDeep(_passport.transform, "PageRight");
+        Vector3 turnedData = turnedRight != null ? turnedRight.GetComponent<Renderer>().bounds.center : turned.center;
+        LookDown(turnedData, -p.TransformDirection(Vector3.forward), 0.28f, 28f);
         Shot("passport-data-page.png");
 
         Check(pageLeft != null, "left page present for shot", "PageLeft missing for left-page shot");
         if (pageLeft != null)
         {
             Vector3 leftCenter = pageLeft.GetComponent<Renderer>().bounds.center;
-            LookDown(leftCenter, turnedUp, 0.28f, 28f);
+            LookDown(leftCenter, -p.TransformDirection(Vector3.forward), 0.28f, 28f);
             Shot("passport-left-page.png");
         }
 
+        p.rotation = openRotation;
+        Physics.SyncTransforms();
         _cam.fieldOfView = _camFov;
         _passport.SetOpen(false, instant: true);
     }

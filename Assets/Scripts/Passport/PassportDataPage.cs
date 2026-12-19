@@ -158,16 +158,13 @@ public class PassportDataPage : MonoBehaviour
         float faceY = printedFacePositiveY ? b.max.y + 0.00018f : b.min.y - 0.00018f;
         go.transform.localPosition = new Vector3(b.center.x, faceY, b.center.z);
         // World-space uGUI is read from the canvas -Z side. Point canvas forward
-        // into the page so the printed face is the front. The booklet stays
-        // portrait with the spine on the long edge; the drawn page is rotated
-        // 90 degrees so each page uses a horizontal layout. Open and unrotated,
-        // the pages sit left and right. Turned 90 degrees, one page is above
-        // the other and the horizontal text reads upright.
+        // into the page so the printed face is the front, then put text-up on the
+        // page edge that reads as the top when the book lies open.
         Vector3 outward = printedFacePositiveY ? Vector3.up : Vector3.down;
-        // PageLeft rides CoverFront through a 180 deg flip, and its local X does
-        // not reverse relative to the printed face. Both pages use the same
-        // text-up so the horizontal layout reads the same way on both pages.
-        Vector3 textUp = Vector3.right;
+        // PageLeft rides CoverFront through a 180 deg flip, and its local Z does
+        // not reverse. Both pages therefore use the same local text-up so the
+        // open spread reads the same way on the left and right pages.
+        Vector3 textUp = Vector3.back;
         go.transform.localRotation = Quaternion.LookRotation(-outward, textUp);
         go.transform.localScale = Vector3.one * 0.0001f;
 
@@ -177,8 +174,8 @@ public class PassportDataPage : MonoBehaviour
         canvas.sortingOrder = 20;
 
         var rt = go.GetComponent<RectTransform>();
-        float widthMm = Mathf.Max(0.05f, b.size.z) * 10000f;
-        float heightMm = Mathf.Max(0.05f, b.size.x) * 10000f;
+        float widthMm = Mathf.Max(0.05f, b.size.x) * 10000f;
+        float heightMm = Mathf.Max(0.05f, b.size.z) * 10000f;
         rt.sizeDelta = new Vector2(widthMm, heightMm);
         rt.pivot = new Vector2(0.5f, 0.5f);
 
@@ -210,7 +207,7 @@ public class PassportDataPage : MonoBehaviour
 
         var photoGo = new GameObject("Photo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         photoGo.transform.SetParent(root, false);
-        Stretch(photoGo.GetComponent<RectTransform>(), 0.045f, 0.455f, 0.335f, 0.828f);
+        Stretch(photoGo.GetComponent<RectTransform>(), 0.045f, 0.395f, 0.335f, 0.828f);
         _photo = photoGo.GetComponent<Image>();
         _photo.color = new Color(0.93f, 0.93f, 0.91f, 1f);
         _photo.preserveAspect = true;
@@ -238,23 +235,23 @@ public class PassportDataPage : MonoBehaviour
         _pob = MakeValue(root, "PobVal", 0.48f, 0.448f, 0.985f, 0.528f);
         _pob.fontSize = 15f;
 
-        MakeCaption(root, "IssueCap", "ДАТА ВЫДАЧЫ/DATE OF ISSUE", 0.045f, 0.400f, 0.33f, 0.438f);
-        _issue = MakeValue(root, "IssueVal", 0.045f, 0.358f, 0.33f, 0.400f);
+        MakeCaption(root, "IssueCap", "ДАТА ВЫДАЧЫ/DATE OF ISSUE", 0.045f, 0.355f, 0.33f, 0.388f);
+        _issue = MakeValue(root, "IssueVal", 0.045f, 0.312f, 0.33f, 0.355f);
 
-        MakeCaption(root, "AuthCap", "ОРГАН, ЯКІ ВЫДАЎ/AUTHORITY", 0.34f, 0.400f, 0.70f, 0.438f);
-        _authority = MakeValue(root, "AuthVal", 0.34f, 0.338f, 0.70f, 0.400f);
+        MakeCaption(root, "AuthCap", "ОРГАН, ЯКІ ВЫДАЎ/AUTHORITY", 0.34f, 0.355f, 0.70f, 0.388f);
+        _authority = MakeValue(root, "AuthVal", 0.34f, 0.292f, 0.70f, 0.355f);
         _authority.fontSize = 13f;
         _authority.textWrappingMode = TextWrappingModes.Normal;
 
-        MakeCaption(root, "ExpCap", "ТЭРМІН ДЗЕЯННЯ/DATE OF EXPIRY", 0.71f, 0.400f, 0.985f, 0.438f);
-        _expiry = MakeValue(root, "ExpVal", 0.71f, 0.358f, 0.985f, 0.400f);
+        MakeCaption(root, "ExpCap", "ТЭРМІН ДЗЕЯННЯ/DATE OF EXPIRY", 0.71f, 0.355f, 0.985f, 0.388f);
+        _expiry = MakeValue(root, "ExpVal", 0.71f, 0.312f, 0.985f, 0.355f);
 
-        _mrz = MakeLabel(root, "Mrz", string.Empty, 18, _mrzFace, TextAlignmentOptions.Center,
-            new Vector2(0.03f, 0.030f), new Vector2(0.97f, 0.155f), Ink);
+        _mrz = MakeLabel(root, "Mrz", string.Empty, 20, _mrzFace, TextAlignmentOptions.Center,
+            new Vector2(0.03f, 0.028f), new Vector2(0.97f, 0.178f), Ink);
         _mrz.characterSpacing = 0.2f;
         _mrz.lineSpacing = 16f;
         _mrz.enableAutoSizing = false;
-        _mrz.fontSize = 18f;
+        _mrz.fontSize = 20f;
         _mrz.textWrappingMode = TextWrappingModes.NoWrap;
         _mrz.overflowMode = TextOverflowModes.Overflow;
     }
@@ -271,7 +268,7 @@ public class PassportDataPage : MonoBehaviour
         MakeLabel(root, "Issuer",
             "ОРГАН, ЯКІ ВЫДАЎ ПАШПАРТ\nОРГАН, ВЫДАВШИЙ ПАСПОРТ\nAUTHORITY ISSUING THE PASSPORT",
             15, _sans, TextAlignmentOptions.Center,
-            new Vector2(0.10f, 0.04f), new Vector2(0.90f, 0.16f), LabelInk);
+            new Vector2(0.10f, 0.08f), new Vector2(0.90f, 0.22f), LabelInk);
     }
 
     private void MakeCaption(RectTransform parent, string name, string text, float x0, float y0, float x1, float y1)
