@@ -53,6 +53,9 @@ public class CharacterCreationController : MonoBehaviour
         HumanBodyBones.RightToes
     };
 
+    // Female Idle_Neutral arms sit inside the hips after the stance reset.
+    private const float FemalePreviewArmAbductionDegrees = 12f;
+
     private void Start()
     {
         CacheSexButtons();
@@ -77,6 +80,7 @@ public class CharacterCreationController : MonoBehaviour
     private void LateUpdate()
     {
         ApplyPreviewStance();
+        ClearFemalePreviewArms();
         StraightenPreviewFingers();
     }
 
@@ -257,6 +261,7 @@ public class CharacterCreationController : MonoBehaviour
         CachePreviewStanceRestPose(currentSpawnedModel);
         ApplyPreviewIdlePose(currentSpawnedModel);
         ApplyPreviewStance();
+        ClearFemalePreviewArms();
         StraightenPreviewFingers();
     }
 
@@ -384,6 +389,25 @@ public class CharacterCreationController : MonoBehaviour
         previewStanceBones = null;
         previewStanceRestRotations = null;
         previewStanceRestPositions = null;
+    }
+
+    // Swing both upper arms outward so the straight hands clear the pelvis.
+    private void ClearFemalePreviewArms()
+    {
+        if (currentSpawnedModel == null || IsMale())
+            return;
+
+        Animator animator = currentSpawnedModel.GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        Transform leftUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+        Transform rightUpper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+        Vector3 axis = currentSpawnedModel.transform.forward;
+        if (leftUpper != null)
+            leftUpper.Rotate(axis, -FemalePreviewArmAbductionDegrees, Space.World);
+        if (rightUpper != null)
+            rightUpper.Rotate(axis, FemalePreviewArmAbductionDegrees, Space.World);
     }
 
     public void SubmitCharacter()
