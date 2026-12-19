@@ -198,15 +198,15 @@ public static class PassportDataPageShot
         LookDown(spreadCenter, pageUp, 0.40f, 32f);
         Shot("passport-open-spread.png");
 
-        // Open and turned 90 degrees: pages stack, and the text still reads upright.
+        // Open, turn the book 90 degrees, then look along the turned page so
+        // the reading view shows the text upright. Page text stays horizontal
+        // on the page; only the camera follows the turn.
         Quaternion openRotation = p.rotation;
-        Vector3 heldUp = -p.TransformDirection(Vector3.forward);
         p.rotation = openRotation * Quaternion.Euler(0f, 90f, 0f);
         Physics.SyncTransforms();
         Bounds turned = RendererBounds();
-        // Fixed view of the open book after a 90 degree turn: pages stack.
-        Vector3 turnedUp = heldUp;
-        LookDown(turned.center, turnedUp, 0.36f, 30f);
+        Vector3 turnedUp = -p.TransformDirection(Vector3.forward);
+        LookDown(turned.center, turnedUp, 0.40f, 32f);
         Shot("passport-open-turned.png");
 
         Transform turnedRight = FindDeep(_passport.transform, "PageRight");
