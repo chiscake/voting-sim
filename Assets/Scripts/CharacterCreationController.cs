@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -9,38 +8,38 @@ public class CharacterCreationController : MonoBehaviour
     [Header("UI Inputs")]
     [SerializeField] private TMP_InputField lastNameInputField;
     [SerializeField] private TMP_InputField firstNameInputField;
-    [SerializeField] private TMP_Dropdown sexDropdown;           // 0 - Мужской (M), 1 - Женский (F)
-    [SerializeField] private Button submitButton;                // Кнопка "Готово"
+    [SerializeField] private Button maleSexButton;
+    [SerializeField] private Button femaleSexButton;
+    [SerializeField] private Button submitButton;
+    [SerializeField] private Button previousButton;
+    [SerializeField] private Button nextButton;
 
-    [Header("Male Options (Мужские пресеты)")]
+    [Header("Male Options")]
     [SerializeField] private GameObject[] malePrefabs;
     [SerializeField] private Sprite[] malePortraits;
 
-    [Header("Female Options (Женские пресеты)")]
+    [Header("Female Options")]
     [SerializeField] private GameObject[] femalePrefabs;
     [SerializeField] private Sprite[] femalePortraits;
 
     [Header("Settings")]
-    [SerializeField] private Transform modelSpawnPoint;          // Точка спавна 3D модели
+    [SerializeField] private Transform modelSpawnPoint;
     [SerializeField] private string gameSceneName = "GameScene";
 
     [Header("Election")]
     [SerializeField] private CandidateCatalog candidateCatalog;
 
     private int currentModelIndex = 0;
-    private GameObject currentSpawnedModel;                      // Текущая модель на сцене
+    private GameObject currentSpawnedModel;
+    private bool maleSelected = true;
 
     private void Start()
     {
-        ConfigureSexDropdown();
+        CacheSexButtons();
+        CacheNavButtons();
+        WireSexButtons();
+        RefreshSexButtonVisuals();
 
-        // Подписываемся на изменение пола в Dropdown
-        if (sexDropdown != null)
-        {
-            sexDropdown.onValueChanged.AddListener(delegate { OnSexChanged(); });
-        }
-
-        // Подписываемся на изменение текста в полях ввода имени и фамилии
         if (firstNameInputField != null)
         {
             firstNameInputField.onValueChanged.AddListener(delegate { ValidateInputs(); });
@@ -51,28 +50,88 @@ public class CharacterCreationController : MonoBehaviour
         }
 
         UpdateCharacterPreview();
-        ValidateInputs(); // Проверяем состояние кнопки при старте игры
+        RefreshCarouselNav();
+        ValidateInputs();
     }
 
-    private void ConfigureSexDropdown()
+    private void CacheSexButtons()
     {
-        if (sexDropdown == null)
+        if (maleSexButton == null)
+            maleSexButton = FindNavButton("MaleSexButton");
+        if (femaleSexButton == null)
+            femaleSexButton = FindNavButton("FemaleSexButton");
+    }
+
+    private void WireSexButtons()
+    {
+        if (maleSexButton != null)
+            maleSexButton.onClick.AddListener(SelectMale);
+        if (femaleSexButton != null)
+            femaleSexButton.onClick.AddListener(SelectFemale);
+    }
+
+    public void SelectMale()
+    {
+        SelectSex(true);
+    }
+
+    public void SelectFemale()
+    {
+        SelectSex(false);
+    }
+
+    private void SelectSex(bool male)
+    {
+        if (maleSelected == male)
+        {
+            RefreshSexButtonVisuals();
+            return;
+        }
+
+        maleSelected = male;
+        currentModelIndex = 0;
+        RefreshSexButtonVisuals();
+        UpdateCharacterPreview();
+        RefreshCarouselNav();
+    }
+
+    private void RefreshSexButtonVisuals()
+    {
+        ApplySexButtonVisual(maleSexButton, maleSelected, "Мужской");
+        ApplySexButtonVisual(femaleSexButton, !maleSelected, "Женский");
+    }
+
+    private static void ApplySexButtonVisual(Button button, bool selected, string label)
+    {
+        if (button == null)
             return;
 
-        sexDropdown.ClearOptions();
-        sexDropdown.AddOptions(new List<string> { "Мужской", "Женский" });
-        sexDropdown.value = Mathf.Clamp(sexDropdown.value, 0, 1);
-        sexDropdown.RefreshShownValue();
+        var vs = button.GetComponent<VsButton>();
+        if (vs == null)
+            return;
+
+        vs.SetVariant(selected ? VsButtonVariant.Primary : VsButtonVariant.Secondary, label);
     }
 
-    // Вызывается при смене пола в выпадающем списке
-    private void OnSexChanged()
+    private void CacheNavButtons()
     {
-        currentModelIndex = 0; // Сбрасываем индекс, чтобы не выйти за рамки массива другого пола
-        UpdateCharacterPreview();
+        if (previousButton == null)
+            previousButton = FindNavButton("PreviousButton");
+        if (nextButton == null)
+            nextButton = FindNavButton("NextButton");
     }
 
-    // Проверка заполненности имени и фамилии
+    private static Button FindNavButton(string objectName)
+    {
+        var buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            if (buttons[i] != null && buttons[i].gameObject.name == objectName)
+                return buttons[i];
+        }
+        return null;
+    }
+
     private void ValidateInputs()
     {
         if (submitButton == null) return;
@@ -80,49 +139,58 @@ public class CharacterCreationController : MonoBehaviour
         bool isFirstNameValid = firstNameInputField != null && !string.IsNullOrWhiteSpace(firstNameInputField.text);
         bool isLastNameValid = lastNameInputField != null && !string.IsNullOrWhiteSpace(lastNameInputField.text);
 
-        // Кнопка активна только если заполнены и имя, и фамилия
         submitButton.interactable = isFirstNameValid && isLastNameValid;
     }
 
     private bool IsMale()
     {
-        if (sexDropdown == null) return true;
-        return sexDropdown.value == 0; // 0 — Мужской, 1 — Женский
+        return maleSelected;
     }
 
-    // Получаем актуальный массив префабов в зависимости от выбранного пола
     private GameObject[] GetActivePrefabs()
     {
         return IsMale() ? malePrefabs : femalePrefabs;
     }
 
-    // Получаем актуальный массив портретов в зависимости от выбранного пола
     private Sprite[] GetActivePortraits()
     {
         return IsMale() ? malePortraits : femalePortraits;
     }
 
-    // Кнопка "Следующий персонаж" (стрелочка вправо)
+    private int GetActivePrefabCount()
+    {
+        GameObject[] prefabs = GetActivePrefabs();
+        return prefabs == null ? 0 : prefabs.Length;
+    }
+
+    private void RefreshCarouselNav()
+    {
+        bool showNav = GetActivePrefabCount() > 1;
+        if (previousButton != null)
+            previousButton.gameObject.SetActive(showNav);
+        if (nextButton != null)
+            nextButton.gameObject.SetActive(showNav);
+    }
+
+    // Next/previous are no-ops when the active sex has a single prefab.
     public void NextModel()
     {
         GameObject[] prefabs = GetActivePrefabs();
-        if (prefabs == null || prefabs.Length == 0) return;
+        if (prefabs == null || prefabs.Length <= 1) return;
 
         currentModelIndex = (currentModelIndex + 1) % prefabs.Length;
         UpdateCharacterPreview();
     }
 
-    // Кнопка "Предыдущий персонаж" (стрелочка влево)
     public void PreviousModel()
     {
         GameObject[] prefabs = GetActivePrefabs();
-        if (prefabs == null || prefabs.Length == 0) return;
+        if (prefabs == null || prefabs.Length <= 1) return;
 
         currentModelIndex = (currentModelIndex - 1 + prefabs.Length) % prefabs.Length;
         UpdateCharacterPreview();
     }
 
-    // Спавн и обновление 3D-модели на сцене
     private void UpdateCharacterPreview()
     {
         if (currentSpawnedModel != null)
@@ -131,26 +199,29 @@ public class CharacterCreationController : MonoBehaviour
         }
 
         GameObject[] prefabs = GetActivePrefabs();
-        if (prefabs != null && prefabs.Length > 0 && prefabs[currentModelIndex] != null)
-        {
-            GameObject prefabToSpawn = prefabs[currentModelIndex];
+        if (prefabs == null || prefabs.Length == 0)
+            return;
 
-            if (modelSpawnPoint != null)
-            {
-                currentSpawnedModel = Instantiate(prefabToSpawn, modelSpawnPoint.position, modelSpawnPoint.rotation);
-                currentSpawnedModel.transform.SetParent(modelSpawnPoint);
-            }
-            else
-            {
-                currentSpawnedModel = Instantiate(prefabToSpawn, Vector3.zero, Quaternion.identity);
-            }
+        if (currentModelIndex < 0 || currentModelIndex >= prefabs.Length)
+            currentModelIndex = 0;
+
+        GameObject prefabToSpawn = prefabs[currentModelIndex];
+        if (prefabToSpawn == null)
+            return;
+
+        if (modelSpawnPoint != null)
+        {
+            currentSpawnedModel = Instantiate(prefabToSpawn, modelSpawnPoint.position, modelSpawnPoint.rotation);
+            currentSpawnedModel.transform.SetParent(modelSpawnPoint);
+        }
+        else
+        {
+            currentSpawnedModel = Instantiate(prefabToSpawn, Vector3.zero, Quaternion.identity);
         }
     }
 
-    // Кнопка "Готово"
     public void SubmitCharacter()
     {
-        // Дополнительная проверка на случай попытки вызова
         string fName = firstNameInputField != null ? firstNameInputField.text.Trim() : "";
         string lName = lastNameInputField != null ? lastNameInputField.text.Trim() : "";
         if (string.IsNullOrWhiteSpace(fName) || string.IsNullOrWhiteSpace(lName)) return;

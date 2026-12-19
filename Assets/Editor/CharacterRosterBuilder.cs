@@ -7,12 +7,11 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 /// <summary>
 /// Imports the 60 Quaternius PlayerVariant_* models as humanoid prefabs,
-/// builds Assets/Scenes/CharacterPreview.unity, wires CharacterCreationScene,
-/// and configures passport portrait sprites.
+/// builds Assets/Scenes/CharacterPreview.unity, wires CharacterCreationScene
+/// to the two Casual_01 choice models, and configures passport portrait sprites.
 /// Menu: Tools → Voting Sim → Build Character Roster
 /// </summary>
 public static class CharacterRosterBuilder
@@ -168,7 +167,7 @@ public static class CharacterRosterBuilder
             // Art pack prefab (raw model instance)
             SavePrefabInstance(modelAsset, $"{ArtPrefabsDir}/{name}.prefab", name, idleClip);
 
-            // Player-facing prefab used by CharacterCreation carousel
+            // Player-facing prefab; CharacterCreation uses Casual_01 per sex.
             SavePrefabInstance(modelAsset, $"{PlayerPrefabsDir}/{name}.prefab", name, idleClip);
         }
     }
@@ -381,72 +380,8 @@ public static class CharacterRosterBuilder
             return;
         }
 
-        Scene scene = EditorSceneManager.OpenScene(CreationScenePath, OpenSceneMode.Single);
-        var controller = UnityEngine.Object.FindAnyObjectByType<CharacterCreationController>();
-        if (controller == null)
-        {
-            Debug.LogError("[CharacterRosterBuilder] CharacterCreationController not found in scene.");
-            return;
-        }
-
-        var malePrefabs = new List<GameObject>();
-        var femalePrefabs = new List<GameObject>();
-        var malePortraits = new List<Sprite>();
-        var femalePortraits = new List<Sprite>();
-
-        foreach (string style in StyleOrder)
-        {
-            for (int i = 1; i <= 10; i++)
-            {
-                string mName = $"PlayerVariant_M_{style}_{i:00}";
-                string fName = $"PlayerVariant_F_{style}_{i:00}";
-                malePrefabs.Add(AssetDatabase.LoadAssetAtPath<GameObject>($"{PlayerPrefabsDir}/{mName}.prefab"));
-                femalePrefabs.Add(AssetDatabase.LoadAssetAtPath<GameObject>($"{PlayerPrefabsDir}/{fName}.prefab"));
-                malePortraits.Add(LoadPortraitSprite(mName));
-                femalePortraits.Add(LoadPortraitSprite(fName));
-            }
-        }
-
-        var so = new SerializedObject(controller);
-        AssignObjectArray(so, "malePrefabs", malePrefabs.Cast<UnityEngine.Object>().ToArray());
-        AssignObjectArray(so, "femalePrefabs", femalePrefabs.Cast<UnityEngine.Object>().ToArray());
-        AssignObjectArray(so, "malePortraits", malePortraits.Cast<UnityEngine.Object>().ToArray());
-        AssignObjectArray(so, "femalePortraits", femalePortraits.Cast<UnityEngine.Object>().ToArray());
-        so.ApplyModifiedPropertiesWithoutUndo();
-
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        Debug.Log($"[CharacterRosterBuilder] Wired CharacterCreationScene: {malePrefabs.Count} male + {femalePrefabs.Count} female.");
-    }
-
-    private static Sprite LoadPortraitSprite(string variantName)
-    {
-        string path = $"{PortraitDir}/{variantName}.png";
-        Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-        if (sprite == null)
-        {
-            // Fallback: any texture at path after sprite import
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (tex != null)
-                Debug.LogWarning($"[CharacterRosterBuilder] Portrait {path} is not a Sprite yet.");
-            else
-                Debug.LogWarning($"[CharacterRosterBuilder] Missing portrait {path}");
-        }
-        return sprite;
-    }
-
-    private static void AssignObjectArray(SerializedObject so, string propertyName, UnityEngine.Object[] values)
-    {
-        SerializedProperty prop = so.FindProperty(propertyName);
-        if (prop == null || !prop.isArray)
-        {
-            Debug.LogError($"[CharacterRosterBuilder] Property {propertyName} not found or not an array.");
-            return;
-        }
-
-        prop.arraySize = values.Length;
-        for (int i = 0; i < values.Length; i++)
-            prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+        // Roster assets stay on disk; choice flow uses one Casual_01 prefab per sex.
+        Debug.Log("[CharacterRosterBuilder] " + CharacterChoiceSliceWiring.Wire());
     }
 
     private static void RebuildLegacyArtPreview()
