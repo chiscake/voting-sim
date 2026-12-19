@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -9,7 +8,8 @@ public class CharacterCreationController : MonoBehaviour
     [Header("UI Inputs")]
     [SerializeField] private TMP_InputField lastNameInputField;
     [SerializeField] private TMP_InputField firstNameInputField;
-    [SerializeField] private TMP_Dropdown sexDropdown;           // 0 - Male (M), 1 - Female (F)
+    [SerializeField] private Button maleSexButton;
+    [SerializeField] private Button femaleSexButton;
     [SerializeField] private Button submitButton;
     [SerializeField] private Button previousButton;
     [SerializeField] private Button nextButton;
@@ -31,16 +31,14 @@ public class CharacterCreationController : MonoBehaviour
 
     private int currentModelIndex = 0;
     private GameObject currentSpawnedModel;
+    private bool maleSelected = true;
 
     private void Start()
     {
-        ConfigureSexDropdown();
+        CacheSexButtons();
         CacheNavButtons();
-
-        if (sexDropdown != null)
-        {
-            sexDropdown.onValueChanged.AddListener(delegate { OnSexChanged(); });
-        }
+        WireSexButtons();
+        RefreshSexButtonVisuals();
 
         if (firstNameInputField != null)
         {
@@ -56,15 +54,63 @@ public class CharacterCreationController : MonoBehaviour
         ValidateInputs();
     }
 
-    private void ConfigureSexDropdown()
+    private void CacheSexButtons()
     {
-        if (sexDropdown == null)
+        if (maleSexButton == null)
+            maleSexButton = FindNavButton("MaleSexButton");
+        if (femaleSexButton == null)
+            femaleSexButton = FindNavButton("FemaleSexButton");
+    }
+
+    private void WireSexButtons()
+    {
+        if (maleSexButton != null)
+            maleSexButton.onClick.AddListener(SelectMale);
+        if (femaleSexButton != null)
+            femaleSexButton.onClick.AddListener(SelectFemale);
+    }
+
+    public void SelectMale()
+    {
+        SelectSex(true);
+    }
+
+    public void SelectFemale()
+    {
+        SelectSex(false);
+    }
+
+    private void SelectSex(bool male)
+    {
+        if (maleSelected == male)
+        {
+            RefreshSexButtonVisuals();
+            return;
+        }
+
+        maleSelected = male;
+        currentModelIndex = 0;
+        RefreshSexButtonVisuals();
+        UpdateCharacterPreview();
+        RefreshCarouselNav();
+    }
+
+    private void RefreshSexButtonVisuals()
+    {
+        ApplySexButtonVisual(maleSexButton, maleSelected, "Мужской");
+        ApplySexButtonVisual(femaleSexButton, !maleSelected, "Женский");
+    }
+
+    private static void ApplySexButtonVisual(Button button, bool selected, string label)
+    {
+        if (button == null)
             return;
 
-        sexDropdown.ClearOptions();
-        sexDropdown.AddOptions(new List<string> { "Мужской", "Женский" });
-        sexDropdown.value = Mathf.Clamp(sexDropdown.value, 0, 1);
-        sexDropdown.RefreshShownValue();
+        var vs = button.GetComponent<VsButton>();
+        if (vs == null)
+            return;
+
+        vs.SetVariant(selected ? VsButtonVariant.Primary : VsButtonVariant.Secondary, label);
     }
 
     private void CacheNavButtons()
@@ -86,13 +132,6 @@ public class CharacterCreationController : MonoBehaviour
         return null;
     }
 
-    private void OnSexChanged()
-    {
-        currentModelIndex = 0;
-        UpdateCharacterPreview();
-        RefreshCarouselNav();
-    }
-
     private void ValidateInputs()
     {
         if (submitButton == null) return;
@@ -105,8 +144,7 @@ public class CharacterCreationController : MonoBehaviour
 
     private bool IsMale()
     {
-        if (sexDropdown == null) return true;
-        return sexDropdown.value == 0;
+        return maleSelected;
     }
 
     private GameObject[] GetActivePrefabs()

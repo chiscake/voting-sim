@@ -1,4 +1,5 @@
 using System.IO;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -20,6 +21,9 @@ public static class CharacterChoiceSliceWiring
     private const string PlayerPrefabsDir = "Assets/Prefabs/Characters";
     private const string PortraitDir = "Assets/Sprites/PassportPhoto";
     private const string CreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
+    private const string PrimaryButtonPrefabPath = "Assets/Prefabs/UI/VsButton_Primary.prefab";
+    private const string SecondaryButtonPrefabPath = "Assets/Prefabs/UI/VsButton_Secondary.prefab";
+    private const string ThemePath = "Assets/UI/Theme/VsUiThemeLight.asset";
 
     [MenuItem("Tools/Voting Sim/Wire Character Choice (two models)")]
     public static void WireFromMenu()
@@ -63,10 +67,14 @@ public static class CharacterChoiceSliceWiring
             AssignObjectArray(so, "malePortraits", new Object[] { malePortrait });
             AssignObjectArray(so, "femalePortraits", new Object[] { femalePortrait });
 
+            EnsureSexChoiceButtons();
+
             Button previousNav = FindButton("PreviousButton");
             Button nextNav = FindButton("NextButton");
             AssignObject(so, "previousButton", previousNav);
             AssignObject(so, "nextButton", nextNav);
+            AssignObject(so, "maleSexButton", FindButton("MaleSexButton"));
+            AssignObject(so, "femaleSexButton", FindButton("FemaleSexButton"));
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(controller);
 
@@ -78,6 +86,7 @@ public static class CharacterChoiceSliceWiring
 
             // Overlay canvas backdrop must not hide the 3D preview.
             MakePreviewBackdropTransparent();
+            ApplyPreviewFraming();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -91,6 +100,142 @@ public static class CharacterChoiceSliceWiring
         }
     }
 
+    /// <summary>
+    /// Replaces the Sex TMP_Dropdown with two exclusive kit buttons:
+    /// MaleSexButton (Мужской) and FemaleSexButton (Женский).
+    /// </summary>
+    public static void EnsureSexChoiceButtons()
+    {
+        Transform sex = FindNamedTransform("Sex");
+        if (sex == null)
+        {
+            Debug.LogError("[CharacterChoiceSliceWiring] Sex row not found.");
+            return;
+        }
+
+        StripDropdownChrome(sex.gameObject);
+        ConfigureSexRowLayout(sex);
+
+        EnsureSexButton(sex, "MaleSexButton", PrimaryButtonPrefabPath, VsButtonVariant.Primary, "Мужской");
+        EnsureSexButton(sex, "FemaleSexButton", SecondaryButtonPrefabPath, VsButtonVariant.Secondary, "Женский");
+        WireSexButtonsOnController();
+    }
+
+    private static void WireSexButtonsOnController()
+    {
+        var controller = Object.FindAnyObjectByType<CharacterCreationController>(FindObjectsInactive.Include);
+        if (controller == null)
+            return;
+
+        var so = new SerializedObject(controller);
+        AssignObject(so, "maleSexButton", FindButton("MaleSexButton"));
+        AssignObject(so, "femaleSexButton", FindButton("FemaleSexButton"));
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(controller);
+    }
+
+    private static void StripDropdownChrome(GameObject sexGo)
+    {
+        var dropdown = sexGo.GetComponent<TMP_Dropdown>();
+        if (dropdown != null)
+            Object.DestroyImmediate(dropdown);
+
+        var image = sexGo.GetComponent<Image>();
+        if (image != null)
+            Object.DestroyImmediate(image);
+
+        for (int i = sexGo.transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = sexGo.transform.GetChild(i);
+            if (child.name == "MaleSexButton" || child.name == "FemaleSexButton")
+                continue;
+            Object.DestroyImmediate(child.gameObject);
+        }
+    }
+
+    private static void ConfigureSexRowLayout(Transform sex)
+    {
+        var layout = sex.GetComponent<HorizontalLayoutGroup>();
+        if (layout == null)
+            layout = sex.gameObject.AddComponent<HorizontalLayoutGroup>();
+
+        VsUiTheme theme = AssetDatabase.LoadAssetAtPath<VsUiTheme>(ThemePath);
+        float gap = theme != null ? theme.spaceSm : 10f;
+        layout.spacing = gap;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = true;
+        layout.padding = new RectOffset(0, 0, 0, 0);
+
+        var le = sex.GetComponent<LayoutElement>();
+        if (le == null)
+            le = sex.gameObject.AddComponent<LayoutElement>();
+        le.minHeight = 52f;
+        le.preferredHeight = 52f;
+        le.flexibleHeight = 0f;
+
+        EditorUtility.SetDirty(sex.gameObject);
+    }
+
+    private static void EnsureSexButton(
+        Transform sex,
+        string objectName,
+        string prefabPath,
+        VsButtonVariant variant,
+        string label)
+    {
+        Transform existing = sex.Find(objectName);
+        GameObject buttonGo;
+        if (existing != null)
+        {
+            buttonGo = existing.gameObject;
+        }
+        else
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                Debug.LogError("[CharacterChoiceSliceWiring] Missing " + prefabPath);
+                return;
+            }
+
+            buttonGo = (GameObject)PrefabUtility.InstantiatePrefab(prefab, sex);
+            buttonGo.name = objectName;
+        }
+
+        var rt = buttonGo.transform as RectTransform;
+        if (rt != null)
+        {
+            rt.localScale = Vector3.one;
+            rt.localRotation = Quaternion.identity;
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(0f, 52f);
+        }
+
+        var le = buttonGo.GetComponent<LayoutElement>();
+        if (le == null)
+            le = buttonGo.AddComponent<LayoutElement>();
+        le.minHeight = 52f;
+        le.preferredHeight = 52f;
+        le.flexibleWidth = 1f;
+        le.flexibleHeight = 1f;
+
+        var vs = buttonGo.GetComponent<VsButton>();
+        if (vs != null)
+        {
+            VsUiTheme theme = AssetDatabase.LoadAssetAtPath<VsUiTheme>(ThemePath);
+            vs.Configure(theme, variant, label);
+            EditorUtility.SetDirty(vs);
+        }
+
+        EditorUtility.SetDirty(buttonGo);
+    }
+
     private static GameObject LoadPrefab(string name)
     {
         return AssetDatabase.LoadAssetAtPath<GameObject>($"{PlayerPrefabsDir}/{name}.prefab");
@@ -99,6 +244,51 @@ public static class CharacterChoiceSliceWiring
     private static Sprite LoadPortrait(string variantName)
     {
         return AssetDatabase.LoadAssetAtPath<Sprite>($"{PortraitDir}/{variantName}.png");
+    }
+
+    /// <summary>
+    /// Character-select framing: closer than the old wide shot, full body
+    /// with head-to-toe margin, preview kept left of the form panel.
+    /// </summary>
+    private static void ApplyPreviewFraming()
+    {
+        Transform spawn = FindNamedTransform("ModelSpawnPoint");
+        Camera cam = Camera.main;
+        if (cam == null)
+        {
+            var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include);
+            if (cameras.Length > 0)
+                cam = cameras[0];
+        }
+
+        if (spawn != null)
+        {
+            spawn.position = new Vector3(-1.85f, 0f, -5f);
+            spawn.rotation = Quaternion.Euler(0f, 180f, 0f);
+            spawn.localScale = Vector3.one;
+            EditorUtility.SetDirty(spawn);
+        }
+
+        if (cam != null)
+        {
+            cam.fieldOfView = 46f;
+            cam.nearClipPlane = 0.2f;
+            cam.transform.position = new Vector3(-1.48f, 0.92f, -8.05f);
+            cam.transform.rotation = Quaternion.identity;
+            EditorUtility.SetDirty(cam);
+            EditorUtility.SetDirty(cam.transform);
+        }
+    }
+
+    private static Transform FindNamedTransform(string objectName)
+    {
+        var transforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
+        for (int i = 0; i < transforms.Length; i++)
+        {
+            if (transforms[i] != null && transforms[i].name == objectName)
+                return transforms[i];
+        }
+        return null;
     }
 
     private static void MakePreviewBackdropTransparent()
