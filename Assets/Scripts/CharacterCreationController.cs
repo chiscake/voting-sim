@@ -36,6 +36,22 @@ public class CharacterCreationController : MonoBehaviour
     private bool maleSelected = true;
     private Transform[] previewFingerBones;
     private Quaternion[] previewFingerRestRotations;
+    private Transform[] previewStanceBones;
+    private Quaternion[] previewStanceRestRotations;
+    private Vector3[] previewStanceRestPositions;
+
+    private static readonly HumanBodyBones[] PreviewStanceBones =
+    {
+        HumanBodyBones.Hips,
+        HumanBodyBones.LeftUpperLeg,
+        HumanBodyBones.RightUpperLeg,
+        HumanBodyBones.LeftLowerLeg,
+        HumanBodyBones.RightLowerLeg,
+        HumanBodyBones.LeftFoot,
+        HumanBodyBones.RightFoot,
+        HumanBodyBones.LeftToes,
+        HumanBodyBones.RightToes
+    };
 
     private void Start()
     {
@@ -60,12 +76,14 @@ public class CharacterCreationController : MonoBehaviour
 
     private void LateUpdate()
     {
+        ApplyPreviewStance();
         StraightenPreviewFingers();
     }
 
     private void OnDestroy()
     {
         ClearPreviewFingerPose();
+        ClearPreviewStancePose();
     }
 
     private void CacheSexButtons()
@@ -208,6 +226,7 @@ public class CharacterCreationController : MonoBehaviour
     private void UpdateCharacterPreview()
     {
         ClearPreviewFingerPose();
+        ClearPreviewStancePose();
         if (currentSpawnedModel != null)
         {
             Destroy(currentSpawnedModel);
@@ -235,12 +254,14 @@ public class CharacterCreationController : MonoBehaviour
         }
 
         CachePreviewFingerRestPose(currentSpawnedModel);
+        CachePreviewStanceRestPose(currentSpawnedModel);
         ApplyPreviewIdlePose(currentSpawnedModel);
+        ApplyPreviewStance();
         StraightenPreviewFingers();
     }
 
-    // Prefabs ship with Idle_Gun. Creation preview uses Idle_Neutral for the body,
-    // then restores bind-pose finger rotations so the hands stay straight.
+    // Prefabs ship with Idle_Gun. Creation preview uses Idle_Neutral for the upper
+    // body, then restores bind-pose stance and finger rotations.
     private void ApplyPreviewIdlePose(GameObject model)
     {
         if (model == null || previewIdleController == null)
@@ -311,6 +332,58 @@ public class CharacterCreationController : MonoBehaviour
     {
         previewFingerBones = null;
         previewFingerRestRotations = null;
+    }
+
+    // Idle_Neutral twists the hips and crosses or lifts a foot. Bind pose keeps
+    // both feet flat, level, and apart with even weight.
+    private void CachePreviewStanceRestPose(GameObject model)
+    {
+        ClearPreviewStancePose();
+        if (model == null)
+            return;
+
+        Animator animator = model.GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        var bones = new List<Transform>();
+        for (int i = 0; i < PreviewStanceBones.Length; i++)
+        {
+            Transform bone = animator.GetBoneTransform(PreviewStanceBones[i]);
+            if (bone != null)
+                bones.Add(bone);
+        }
+
+        previewStanceBones = bones.ToArray();
+        previewStanceRestRotations = new Quaternion[previewStanceBones.Length];
+        previewStanceRestPositions = new Vector3[previewStanceBones.Length];
+        for (int i = 0; i < previewStanceBones.Length; i++)
+        {
+            previewStanceRestRotations[i] = previewStanceBones[i].localRotation;
+            previewStanceRestPositions[i] = previewStanceBones[i].localPosition;
+        }
+    }
+
+    private void ApplyPreviewStance()
+    {
+        if (previewStanceBones == null || previewStanceRestRotations == null || previewStanceRestPositions == null)
+            return;
+
+        for (int i = 0; i < previewStanceBones.Length; i++)
+        {
+            if (previewStanceBones[i] == null)
+                continue;
+
+            previewStanceBones[i].localRotation = previewStanceRestRotations[i];
+            previewStanceBones[i].localPosition = previewStanceRestPositions[i];
+        }
+    }
+
+    private void ClearPreviewStancePose()
+    {
+        previewStanceBones = null;
+        previewStanceRestRotations = null;
+        previewStanceRestPositions = null;
     }
 
     public void SubmitCharacter()
