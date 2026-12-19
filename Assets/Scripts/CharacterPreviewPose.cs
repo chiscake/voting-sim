@@ -21,6 +21,9 @@ public class CharacterPreviewPose : MonoBehaviour
         HumanBodyBones.RightToes
     };
 
+    // Same outward swing the character-choice preview uses so female hands clear the hips.
+    private const float FemaleArmAbductionDegrees = 12f;
+
     private Transform[] _fingerBones;
     private Quaternion[] _fingerRestRotations;
     private Transform[] _stanceBones;
@@ -33,12 +36,14 @@ public class CharacterPreviewPose : MonoBehaviour
         CacheStanceRestPose();
         ApplyIdle(idleController);
         ApplyStance();
+        ClearFemaleArms();
         StraightenFingers();
     }
 
     private void LateUpdate()
     {
         ApplyStance();
+        ClearFemaleArms();
         StraightenFingers();
     }
 
@@ -127,6 +132,25 @@ public class CharacterPreviewPose : MonoBehaviour
             _stanceRestRotations[i] = _stanceBones[i].localRotation;
             _stanceRestPositions[i] = _stanceBones[i].localPosition;
         }
+    }
+
+    private void ClearFemaleArms()
+    {
+        if (name.IndexOf("Female", System.StringComparison.OrdinalIgnoreCase) < 0
+            && name.IndexOf("_F_", System.StringComparison.OrdinalIgnoreCase) < 0)
+            return;
+
+        Animator animator = GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        Transform leftUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+        Transform rightUpper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+        Vector3 axis = transform.forward;
+        if (leftUpper != null)
+            leftUpper.Rotate(axis, -FemaleArmAbductionDegrees, Space.World);
+        if (rightUpper != null)
+            rightUpper.Rotate(axis, FemaleArmAbductionDegrees, Space.World);
     }
 
     private void ApplyStance()
