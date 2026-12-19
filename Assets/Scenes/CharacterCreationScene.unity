@@ -687,7 +687,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &259040956
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2980,7 +2980,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1135071023
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3135,8 +3135,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.94509804, g: 0.9607843, b: 0.9764706, a: 1}
-  m_RaycastTarget: 1
+  m_Color: {r: 0.94509804, g: 0.9607843, b: 0.9764706, a: 0}
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -3694,130 +3694,16 @@ MonoBehaviour:
   firstNameInputField: {fileID: 718248514}
   sexDropdown: {fileID: 1675433799}
   submitButton: {fileID: 1056015131}
+  previousButton: {fileID: 259040957}
+  nextButton: {fileID: 1135071024}
   malePrefabs:
-  - {fileID: 3571313554078194772, guid: 283bd7e93e81de1fd85e7c28f7c64135, type: 3}
-  - {fileID: 2295000827227899635, guid: b54aee18f182eadc48f127ae4bcadba2, type: 3}
-  - {fileID: 1738909035306222889, guid: 40a9326278f237deea7a25dedee648c0, type: 3}
-  - {fileID: 6349697936253499228, guid: 95a4e254209be75cca674f1b9ae6c55f, type: 3}
-  - {fileID: 8281508344462165148, guid: 2b0f609aae82b8c44a75d7154a95119f, type: 3}
-  - {fileID: 8490296817183973853, guid: b61ac13423da5cdac9c61ccd8c0298fb, type: 3}
-  - {fileID: 2088217046006922637, guid: d23529b404487e7089ba5b0b83c3903a, type: 3}
-  - {fileID: 3528757059885780145, guid: 477ebafc3f8708e74a21fcbe99cb56cb, type: 3}
-  - {fileID: 8046548568594753116, guid: 2652d6aad13abd680a6bad626d636404, type: 3}
-  - {fileID: 6477566241863107564, guid: 7a66d59184c18ba7c85242c181b4dc67, type: 3}
-  - {fileID: 8401577694044324750, guid: 499da7c964a44d772a65aa9b186a8de0, type: 3}
-  - {fileID: 4644111748161325770, guid: 57a1d32fe5492f110b7591caec369a64, type: 3}
-  - {fileID: 4615441297806770322, guid: f895c88539fa63394963875bd304f489, type: 3}
-  - {fileID: 4344394337937057966, guid: 659488b06474c353faa4202d7c2eae6a, type: 3}
-  - {fileID: 4842427746905606194, guid: 10b235ea6c2ee5c058999782cd739bb1, type: 3}
-  - {fileID: 8065488098648825932, guid: d97e078da0d42f71788225bf2639b380, type: 3}
-  - {fileID: 8995801654952450882, guid: 023459084d69147f1a9bc6c955e2d824, type: 3}
-  - {fileID: 3361955230613128561, guid: b1a1032dfd8d3607bb3e80de3df6813d, type: 3}
-  - {fileID: 7935561482986383516, guid: 820828ee4fce204048dc9b292f77f294, type: 3}
-  - {fileID: 2636061303297156148, guid: 337bca41fd195744080eca99a562454f, type: 3}
   - {fileID: 2090652470461695912, guid: 5d5d7720890cd178387e255b94029871, type: 3}
-  - {fileID: 3507610965443511562, guid: 7c006266d50bc3f8694bd496f81d021c, type: 3}
-  - {fileID: 6111750798667376970, guid: 00adb821b8e6da03a8300c9098d2f751, type: 3}
-  - {fileID: 2358619984416914031, guid: 2c5bac70db2fdd83b9b119422ea4cb15, type: 3}
-  - {fileID: 8019908433576792351, guid: 970154b59aa8f5831ad14140326ffe9d, type: 3}
-  - {fileID: 4295588971306579742, guid: c3bc2461aebe9ebd0b31b65e7eb141c8, type: 3}
-  - {fileID: 8556010605698516449, guid: 16898b72737d79c85a89864eda9070da, type: 3}
-  - {fileID: 3631333142026786294, guid: 795a13ea69433ebd1a2b5f6a855bd044, type: 3}
-  - {fileID: 5511780763976288627, guid: c699b5c0c213102eaa9e31eb942d460c, type: 3}
-  - {fileID: 6632158859164845797, guid: 56426b62443dfdd20981dd6642d67bed, type: 3}
   malePortraits:
-  - {fileID: 21300000, guid: eea81e46171bcbeb6b9fcf9713be6646, type: 3}
-  - {fileID: 21300000, guid: 9aba8bc0674a4d753b2df79ce87931a9, type: 3}
-  - {fileID: 21300000, guid: 6828f33538b6a31ad9dd5e698a78c409, type: 3}
-  - {fileID: 21300000, guid: 59c08cf3c9e1cdd4f8f2965fdc78ce10, type: 3}
-  - {fileID: 21300000, guid: 1cf8f3e74665ab3db8a071f6b8a30aa0, type: 3}
-  - {fileID: 21300000, guid: 99df36887839b6983b599fe558886855, type: 3}
-  - {fileID: 21300000, guid: 9983e92c6ec7cb71fa72a75852559d4e, type: 3}
-  - {fileID: 21300000, guid: 7d3e0b7db8eef132892fc0771a1f2595, type: 3}
-  - {fileID: 21300000, guid: 70f0ca90f03db15d6876795cc69568b0, type: 3}
-  - {fileID: 21300000, guid: c2bbb326fcf93b968ae66671198121e2, type: 3}
-  - {fileID: 21300000, guid: 4a42f4195ac97f46db9a4c04427ecaef, type: 3}
-  - {fileID: 21300000, guid: 1569e26158234eec5a7ec0ba7a0a0023, type: 3}
-  - {fileID: 21300000, guid: 8a42ef05824416fbea9a893726a3aa44, type: 3}
-  - {fileID: 21300000, guid: b3d80d5eda5d5205e97d246eed89e23f, type: 3}
-  - {fileID: 21300000, guid: 5da66f29b9d400ce2af880c155c076b9, type: 3}
-  - {fileID: 21300000, guid: e2d76eabc7394645d857f4c0575d9efa, type: 3}
-  - {fileID: 21300000, guid: ba2cf66296a40e655aab071238183d0c, type: 3}
-  - {fileID: 21300000, guid: 8a971f89ddbd61cc8a5f718607eb4943, type: 3}
-  - {fileID: 21300000, guid: 37dbbb72a62490d5690426a8418049b1, type: 3}
-  - {fileID: 21300000, guid: 03e7e31ef6a6336ff86e9ce6a2796a5d, type: 3}
   - {fileID: 21300000, guid: ed4ce806ef65ae08692cf18a20683d95, type: 3}
-  - {fileID: 21300000, guid: 2d11d6f4763e2ed9fbd8bbbcc51ed9e0, type: 3}
-  - {fileID: 21300000, guid: cd289592b45aa23a4a21be4b4229d955, type: 3}
-  - {fileID: 21300000, guid: 925b730b99e51c64798115aab43b4e31, type: 3}
-  - {fileID: 21300000, guid: 3e2d77e12227e02549d49b073e6d1f64, type: 3}
-  - {fileID: 21300000, guid: 414f1b6e2851f07ca93366d7b54b8e5b, type: 3}
-  - {fileID: 21300000, guid: 6a7e09cd3ba5c836bbd483f2b2e628fd, type: 3}
-  - {fileID: 21300000, guid: aaf047485548c258e965698619e99a4a, type: 3}
-  - {fileID: 21300000, guid: 1fcd480889eeb616d86639bb87a36235, type: 3}
-  - {fileID: 21300000, guid: 9b703e5f3b822cbc888954be2aa82d98, type: 3}
   femalePrefabs:
-  - {fileID: 8915076464064496730, guid: fb1f43eae6b1cbd76b2434ff96e24e73, type: 3}
-  - {fileID: 2030055070976028120, guid: 4e0acffafb15038e7854950ae8706f24, type: 3}
-  - {fileID: 1060863266021038458, guid: 880e3c53c712f7572b332f7136b133a6, type: 3}
-  - {fileID: 6104660960636116861, guid: 2452d762acc0257fb8cce209a90b5a5f, type: 3}
-  - {fileID: 1145893830675769126, guid: 4a9933a26aa6c79c5a522bb92e0a11fc, type: 3}
-  - {fileID: 8402298424068961337, guid: b71be8152828018f4891e12ce2725471, type: 3}
-  - {fileID: 5918866003732098577, guid: 0a298e23d1af254a6b3ec2b62088abee, type: 3}
-  - {fileID: 5496423240659122739, guid: f9449e0c786c9c5658e89707a5a0881c, type: 3}
-  - {fileID: 859219198109891667, guid: 149b886060632bc3ca77f02a031ead99, type: 3}
-  - {fileID: 6245424943943993879, guid: 32a328c98400614b1a26884841a62101, type: 3}
-  - {fileID: 5786039846213485786, guid: 7f96885a13d6bd1d7b6d83526d283e44, type: 3}
-  - {fileID: 2330712940755846439, guid: 817a1e29cc48d3703ba0ca6742257ecf, type: 3}
-  - {fileID: 2733033960892435235, guid: c7ddc6338ecbe81d5bd8c69f9130e998, type: 3}
-  - {fileID: 2205432949403405911, guid: 7e28ce172f66366a89375f68ba1e3db2, type: 3}
-  - {fileID: 6019691009550554489, guid: c9b97414e3c403c26ac125528542a8ce, type: 3}
-  - {fileID: 7992485451726147604, guid: 86d865a91b9ab015a8932915f8686704, type: 3}
-  - {fileID: 5919926486253691349, guid: 74567164babb0fe8abb8a71b8f3862f5, type: 3}
-  - {fileID: 8173075656286945363, guid: 50a97c2fade72fa62b9c1c38292d3642, type: 3}
-  - {fileID: 5340772165471877711, guid: 3c9e8f5db2181f5e280b202787143242, type: 3}
-  - {fileID: 9198451650046700302, guid: 22e6ea8324fad3acb82693c7a0b199bb, type: 3}
   - {fileID: 4615039959340407994, guid: 53d6213bf297178c594bae43c16df038, type: 3}
-  - {fileID: 5166724760913667080, guid: 89d1cf0e7ae85b8f7b1228a4070c1c8e, type: 3}
-  - {fileID: 950789314640143135, guid: ba615a2745ffc1a2d860d895d8c3a690, type: 3}
-  - {fileID: 5250808229836373514, guid: eb4f19083c86c01fa91317bfade5df1d, type: 3}
-  - {fileID: 7989865295159866656, guid: e8726446a58476c1fba4fa2aad6c2b4d, type: 3}
-  - {fileID: 8295604063079733996, guid: f4cd5998b649807ad8236edf42c28e2b, type: 3}
-  - {fileID: 3983856391488182613, guid: 1b17f2d794b9b0ec4ad93c78240982c3, type: 3}
-  - {fileID: 5384543256368711948, guid: 034d34b2a1d0501e1b2ccd89bf3b7fc2, type: 3}
-  - {fileID: 3259197279984774794, guid: 42ba9b883c3e5cc10968fa109034fda9, type: 3}
-  - {fileID: 4761493080833061387, guid: 4c80239e4e11b98b4b4aadb48a097b12, type: 3}
   femalePortraits:
-  - {fileID: 21300000, guid: d02f7b474964f92b0a7407a85fff9c40, type: 3}
-  - {fileID: 21300000, guid: bf2452fcd6616c782bc038f802c7ef4c, type: 3}
-  - {fileID: 21300000, guid: edcc92128e3cbe69b9dac9104bec4b63, type: 3}
-  - {fileID: 21300000, guid: 08bb49959d7c8a192825eb57f23ffe5e, type: 3}
-  - {fileID: 21300000, guid: 9ac1b5914568a1ec791f1b945050d53d, type: 3}
-  - {fileID: 21300000, guid: 395f22215a9f01809bc8beecc8dc5a5f, type: 3}
-  - {fileID: 21300000, guid: 6c03e20f7b22c7f75a1e66de8e894763, type: 3}
-  - {fileID: 21300000, guid: 0e63d57b623daa92fb27d13fce70c316, type: 3}
-  - {fileID: 21300000, guid: d17d88f392004c0448a0458558566d9d, type: 3}
-  - {fileID: 21300000, guid: d917f90afe8ea30c68ed6c8361e66525, type: 3}
-  - {fileID: 21300000, guid: 85eee190402047e12afda4013252d81f, type: 3}
-  - {fileID: 21300000, guid: 4697f1f01ae35c1b4b25637fc45da0f6, type: 3}
-  - {fileID: 21300000, guid: 0955a2b9260428304911466416c0dff7, type: 3}
-  - {fileID: 21300000, guid: bd052b6bf379227aebcdaa1ce6e53a65, type: 3}
-  - {fileID: 21300000, guid: 9e8e3b27fe21b91ce8d674656491b5a1, type: 3}
-  - {fileID: 21300000, guid: 44e4247f926375ee0bf13138d37b0414, type: 3}
-  - {fileID: 21300000, guid: f31e594aafd6423f1b605d8e94db86ca, type: 3}
-  - {fileID: 21300000, guid: 2ed2ff7aa5fc467798ba0c73d4adbaed, type: 3}
-  - {fileID: 21300000, guid: 74c65608e0d7a21d18c1083ee4bc9736, type: 3}
-  - {fileID: 21300000, guid: 23495d8cb22459a4ca93019ab74be940, type: 3}
   - {fileID: 21300000, guid: fa3739f02fa900518a8100288e6ab64d, type: 3}
-  - {fileID: 21300000, guid: 1c9b1f0472c673151bbf073d19b55aa5, type: 3}
-  - {fileID: 21300000, guid: 5bed7579c2ecbed739d10192372b9195, type: 3}
-  - {fileID: 21300000, guid: 39d629073075b2350b02a7af6ef946e6, type: 3}
-  - {fileID: 21300000, guid: c49997d8fa453e483a995bfacd8b465e, type: 3}
-  - {fileID: 21300000, guid: 5cee694a4d09e4a3fb863393dd59159f, type: 3}
-  - {fileID: 21300000, guid: 4fca2aae4494424afadb6f6015f3c737, type: 3}
-  - {fileID: 21300000, guid: 6c8f64c836eeeaa0c953209ba13161b2, type: 3}
-  - {fileID: 21300000, guid: 67e5d2096e76d8dee93098546364c9ed, type: 3}
-  - {fileID: 21300000, guid: d7d68b42b5c8c82a7a8f21fa586b3839, type: 3}
   modelSpawnPoint: {fileID: 500172340}
   gameSceneName: Home
   candidateCatalog: {fileID: 11400000, guid: f6ceded7ef4cadefdbfaa14fd810e309, type: 2}

@@ -429,7 +429,11 @@ public static class UiKitBootstrap
         // Soft paper backdrop behind existing form.
         EnsureNamedChild(canvas.transform, "KitBackdrop", out var backdropRt);
         var backdropImage = backdropRt.GetComponent<Image>() ?? backdropRt.gameObject.AddComponent<Image>();
-        backdropImage.color = theme.bgCanvas;
+        // Keep the overlay transparent so the 3D character preview stays visible.
+        Color backdrop = theme.bgCanvas;
+        backdrop.a = 0f;
+        backdropImage.color = backdrop;
+        backdropImage.raycastTarget = false;
         Stretch(backdropRt);
         backdropRt.SetAsFirstSibling();
 

@@ -17,7 +17,8 @@ Agent-facing runbook for assembling modular characters from the Quaternius maste
 | `Assets/Scenes/CharacterPreview.unity` | Grid preview of all 60 roster variants (Formal/SemiFormal/Casual × M/F) |
 | `Assets/Scenes/Preview/CharactersPreview.unity` | Legacy preview of art pack prefabs in a row |
 | `Assets/Editor/QuaterniusShowcaseBuilder.cs` | Menu **Tools → Quaternius → Setup Materials & Build Preview Scenes** |
-| `Assets/Editor/CharacterRosterBuilder.cs` | Menu **Tools → Voting Sim → Build Character Roster** (humanoid, prefabs, CharacterPreview, CharacterCreation wiring) |
+| `Assets/Editor/CharacterRosterBuilder.cs` | Menu **Tools → Voting Sim → Build Character Roster** (humanoid, prefabs, CharacterPreview; CharacterCreation wired to Casual_01 M/F) |
+| `Assets/Editor/CharacterChoiceSliceWiring.cs` | Menu **Tools → Voting Sim → Wire Character Choice (two models)** |
 | `AgentScripts/build_character_roster.py` | Blender batch export of the 60 modular outfits + passport PNGs |
 
 Rules:
