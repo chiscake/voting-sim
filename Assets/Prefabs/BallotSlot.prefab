@@ -149,12 +149,12 @@ GameObject:
   - component: {fileID: 3722055077823596467}
   - component: {fileID: 9212764341139925968}
   m_Layer: 0
-  m_Name: Image
+  m_Name: CheckMark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &3199214036881203095
 RectTransform:
   m_ObjectHideFlags: 0
