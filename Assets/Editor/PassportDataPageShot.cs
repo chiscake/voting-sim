@@ -196,16 +196,20 @@ public static class PassportDataPageShot
         // Open and not rotated: pages left and right, text reading left to right.
         Vector3 pageUp = -p.TransformDirection(Vector3.forward);
         LookDown(spreadCenter, pageUp, 0.40f, 32f);
+        if (page != null)
+            page.OrientForView(_cam);
         Shot("passport-open-spread.png");
 
         // Open and turned 90 degrees. The camera stays fixed, so one page is
-        // above the other. Page text stays as drawn on the page.
+        // above the other. Drawn text turns with the reading view and stays upright.
         Quaternion openRotation = p.rotation;
         Vector3 heldUp = -p.TransformDirection(Vector3.forward);
         p.rotation = openRotation * Quaternion.Euler(0f, 90f, 0f);
         Physics.SyncTransforms();
         Bounds turned = RendererBounds();
         LookDown(turned.center, heldUp, 0.36f, 30f);
+        if (page != null)
+            page.OrientForView(_cam);
         Shot("passport-open-turned.png");
 
         Transform turnedRight = FindDeep(_passport.transform, "PageRight");

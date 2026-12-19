@@ -17,6 +17,12 @@ public class PassportDataPage : MonoBehaviour
     private PassportOpenable _openable;
     private Canvas _dataCanvas;
     private Canvas _leftCanvas;
+    private Transform _pageRight;
+    private Transform _pageLeft;
+    private Bounds _rightBounds;
+    private Bounds _leftBounds;
+    private Vector3 _dataTextUp = Vector3.back;
+    private Vector3 _leftTextUp = Vector3.back;
     private Image _photo;
     private TextMeshProUGUI _type;
     private TextMeshProUGUI _code;
@@ -58,8 +64,18 @@ public class PassportDataPage : MonoBehaviour
     private void LateUpdate()
     {
         ApplyVisibility();
+        OrientDrawnText();
         if (_dataCanvas != null && _dataCanvas.gameObject.activeSelf)
             RefreshPhotoOnly();
+    }
+
+    public void OrientForView(Camera cam)
+    {
+        EnsureBuilt();
+        if (cam == null)
+            return;
+        OrientCanvas(_dataCanvas, _pageRight, _rightBounds, printedFacePositiveY: true, cam, ref _dataTextUp);
+        OrientCanvas(_leftCanvas, _pageLeft, _leftBounds, printedFacePositiveY: false, cam, ref _leftTextUp);
     }
 
     public void Refresh()
@@ -99,24 +115,85 @@ public class PassportDataPage : MonoBehaviour
             return;
 
         ResolveFonts();
-        Transform pageRight = FindDeep(transform, "PageRight");
-        Transform pageLeft = FindDeep(transform, "PageLeft");
-        if (pageRight == null)
+        _pageRight = FindDeep(transform, "PageRight");
+        _pageLeft = FindDeep(transform, "PageLeft");
+        if (_pageRight == null)
         {
             Debug.LogError("PassportDataPage: PageRight missing", this);
             return;
         }
 
-        _dataCanvas = BuildPageCanvas(pageRight, "PassportDataCanvas", printedFacePositiveY: true);
+        _rightBounds = PageBounds(_pageRight);
+        _dataCanvas = BuildPageCanvas(_pageRight, "PassportDataCanvas", printedFacePositiveY: true, _rightBounds);
         BuildDataLayout(_dataCanvas.transform);
 
-        if (pageLeft != null)
+        if (_pageLeft != null)
         {
-            _leftCanvas = BuildPageCanvas(pageLeft, "PassportLeftCanvas", printedFacePositiveY: false);
+            _leftBounds = PageBounds(_pageLeft);
+            _leftCanvas = BuildPageCanvas(_pageLeft, "PassportLeftCanvas", printedFacePositiveY: false, _leftBounds);
             BuildLeftLayout(_leftCanvas.transform);
         }
 
         _built = true;
+        OrientDrawnText();
+    }
+
+    private static Bounds PageBounds(Transform page)
+    {
+        var mf = page.GetComponent<MeshFilter>();
+        return mf != null && mf.sharedMesh != null
+            ? mf.sharedMesh.bounds
+            : new Bounds(new Vector3(-0.0435f, 0f, 0f), new Vector3(0.087f, 0.0003f, 0.123f));
+    }
+
+    // Keep the drawn text upright for the viewer. The page mesh stays put:
+    // unrotated, text-up follows the spine; turned 90 degrees, text-up turns
+    // with the reading view so the stacked pages still read horizontally.
+    private void OrientDrawnText()
+    {
+        if (!_built)
+            return;
+
+        Camera cam = Camera.main;
+        if (cam == null)
+            return;
+
+        OrientCanvas(_dataCanvas, _pageRight, _rightBounds, printedFacePositiveY: true, cam, ref _dataTextUp);
+        OrientCanvas(_leftCanvas, _pageLeft, _leftBounds, printedFacePositiveY: false, cam, ref _leftTextUp);
+    }
+
+    private static void OrientCanvas(
+        Canvas canvas, Transform page, Bounds bounds, bool printedFacePositiveY, Camera cam, ref Vector3 textUp)
+    {
+        if (canvas == null || page == null)
+            return;
+
+        Vector3 outward = page.TransformDirection(printedFacePositiveY ? Vector3.up : Vector3.down);
+        Vector3 projected = Vector3.ProjectOnPlane(cam.transform.up, outward);
+        if (projected.sqrMagnitude < 1e-6f)
+            projected = page.TransformDirection(textUp);
+        projected.Normalize();
+
+        Vector3 best = textUp;
+        float bestDot = Vector3.Dot(page.TransformDirection(textUp), projected);
+        Vector3[] axes = { Vector3.back, Vector3.forward, Vector3.right, Vector3.left };
+        for (int i = 0; i < axes.Length; i++)
+        {
+            float dot = Vector3.Dot(page.TransformDirection(axes[i]), projected);
+            if (dot > bestDot + 0.15f)
+            {
+                bestDot = dot;
+                best = axes[i];
+            }
+        }
+
+        textUp = best;
+        bool alongSpine = Mathf.Abs(best.z) > 0.5f;
+        RectTransform rt = canvas.GetComponent<RectTransform>();
+        float widthMm = Mathf.Max(0.05f, alongSpine ? bounds.size.x : bounds.size.z) * 10000f;
+        float heightMm = Mathf.Max(0.05f, alongSpine ? bounds.size.z : bounds.size.x) * 10000f;
+        rt.sizeDelta = new Vector2(widthMm, heightMm);
+        canvas.transform.rotation = Quaternion.LookRotation(-outward, page.TransformDirection(best));
     }
 
     private void ResolveFonts()
@@ -145,15 +222,10 @@ public class PassportDataPage : MonoBehaviour
         return null;
     }
 
-    private Canvas BuildPageCanvas(Transform page, string name, bool printedFacePositiveY)
+    private Canvas BuildPageCanvas(Transform page, string name, bool printedFacePositiveY, Bounds b)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         go.transform.SetParent(page, false);
-
-        var mf = page.GetComponent<MeshFilter>();
-        Bounds b = mf != null && mf.sharedMesh != null
-            ? mf.sharedMesh.bounds
-            : new Bounds(new Vector3(-0.0435f, 0f, 0f), new Vector3(0.087f, 0.0003f, 0.123f));
 
         float faceY = printedFacePositiveY ? b.max.y + 0.00018f : b.min.y - 0.00018f;
         go.transform.localPosition = new Vector3(b.center.x, faceY, b.center.z);
