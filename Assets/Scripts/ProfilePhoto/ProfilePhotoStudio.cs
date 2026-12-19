@@ -74,10 +74,15 @@ public class ProfilePhotoStudio : MonoBehaviour
 
         PrepareSubject(subject);
         ApplyIdlePose(subject);
+        CharacterPreviewPose.StraightenTorsoFromBindPose(subject);
         if (passportStyle)
         {
             FreezeAnimator(subject);
             AlignPassportHead(subject);
+        }
+        else
+        {
+            FreezeAnimator(subject);
         }
         SnapFeetToStudio(subject);
         FrameHeadAndShoulders(subject, passportStyle);

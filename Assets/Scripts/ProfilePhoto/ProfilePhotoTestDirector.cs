@@ -96,8 +96,7 @@ public class ProfilePhotoTestDirector : MonoBehaviour
         if (instance == null)
             return null;
 
-        var pose = instance.AddComponent<CharacterPreviewPose>();
-        pose.Apply(previewIdleController != null ? previewIdleController : idleController);
+        ApplyStraightPose(instance, prefab, previewIdleController != null ? previewIdleController : idleController);
         SnapFeet(instance);
         return instance;
     }
@@ -108,18 +107,26 @@ public class ProfilePhotoTestDirector : MonoBehaviour
         if (instance == null)
             return null;
 
-        Animator animator = instance.GetComponentInChildren<Animator>();
-        if (animator != null)
-        {
-            if (idleController != null)
-                animator.runtimeAnimatorController = idleController;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            animator.applyRootMotion = false;
-            animator.Update(0.45f);
-        }
-
+        ApplyStraightPose(instance, prefab, idleController);
         SnapFeet(instance);
         return instance;
+    }
+
+    private static void ApplyStraightPose(GameObject instance, GameObject prefab, RuntimeAnimatorController controller)
+    {
+        var pose = instance.AddComponent<CharacterPreviewPose>();
+        bool female = IsFemalePrefab(prefab);
+        pose.Apply(controller, female);
+    }
+
+    private static bool IsFemalePrefab(GameObject prefab)
+    {
+        if (prefab == null)
+            return false;
+
+        string prefabName = prefab.name;
+        return prefabName.IndexOf("_F_", System.StringComparison.OrdinalIgnoreCase) >= 0
+            || prefabName.IndexOf("woman", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private static GameObject SpawnAtAnchor(GameObject prefab, Transform anchor, string name)

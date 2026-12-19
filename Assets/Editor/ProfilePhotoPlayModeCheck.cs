@@ -145,6 +145,10 @@ public static class ProfilePhotoPlayModeCheck
             "male player uses preview pose", "male player missing preview pose");
         Check(director.PlayerFemaleInstance != null && director.PlayerFemaleInstance.GetComponent<CharacterPreviewPose>() != null,
             "female player uses preview pose", "female player missing preview pose");
+        Check(director.CandidateAInstance != null && director.CandidateAInstance.GetComponent<CharacterPreviewPose>() != null,
+            "candidate A uses straight pose", "candidate A missing straight pose");
+        Check(director.CandidateBInstance != null && director.CandidateBInstance.GetComponent<CharacterPreviewPose>() != null,
+            "candidate B uses straight pose", "candidate B missing straight pose");
         CheckPhoto(director.PlayerMalePhoto, "player male");
         CheckPhoto(director.PlayerFemalePhoto, "player female");
         CheckPhoto(director.CandidateAPhoto, "candidate A");

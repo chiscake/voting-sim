@@ -24,18 +24,36 @@ public class CharacterPreviewPose : MonoBehaviour
     // Same outward swing the character-choice preview uses so female hands clear the hips.
     private const float FemaleArmAbductionDegrees = 12f;
 
+    private static readonly HumanBodyBones[] TorsoBones =
+    {
+        HumanBodyBones.Spine,
+        HumanBodyBones.Chest,
+        HumanBodyBones.UpperChest
+    };
+
     private Transform[] _fingerBones;
     private Quaternion[] _fingerRestRotations;
     private Transform[] _stanceBones;
     private Quaternion[] _stanceRestRotations;
     private Vector3[] _stanceRestPositions;
+    private Transform[] _torsoBones;
+    private Quaternion[] _torsoRestRotations;
+    private bool _female;
 
     public void Apply(RuntimeAnimatorController idleController)
     {
+        Apply(idleController, IsFemaleName(name));
+    }
+
+    public void Apply(RuntimeAnimatorController idleController, bool female)
+    {
+        _female = female;
         CacheFingerRestPose();
         CacheStanceRestPose();
+        CacheTorsoRestPose();
         ApplyIdle(idleController);
         ApplyStance();
+        ApplyTorso();
         ClearFemaleArms();
         StraightenFingers();
     }
@@ -43,8 +61,66 @@ public class CharacterPreviewPose : MonoBehaviour
     private void LateUpdate()
     {
         ApplyStance();
+        ApplyTorso();
         ClearFemaleArms();
         StraightenFingers();
+    }
+
+    /// <summary>
+    /// Restores bind-pose hips and torso after idle so the model stands straight.
+    /// Call after the idle pose has been evaluated and before any head alignment.
+    /// </summary>
+    public static void StraightenTorsoFromBindPose(GameObject model)
+    {
+        if (model == null)
+            return;
+
+        Animator animator = model.GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        bool wasEnabled = animator.enabled;
+        RuntimeAnimatorController controller = animator.runtimeAnimatorController;
+        animator.enabled = true;
+        animator.runtimeAnimatorController = null;
+        animator.Rebind();
+        animator.Update(0f);
+
+        Quaternion hipsRot = Quaternion.identity;
+        Vector3 hipsPos = Vector3.zero;
+        Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+        if (hips != null)
+        {
+            hipsRot = hips.localRotation;
+            hipsPos = hips.localPosition;
+        }
+
+        var torsoRot = new Quaternion[TorsoBones.Length];
+        var torso = new Transform[TorsoBones.Length];
+        for (int i = 0; i < TorsoBones.Length; i++)
+        {
+            torso[i] = animator.GetBoneTransform(TorsoBones[i]);
+            if (torso[i] != null)
+                torsoRot[i] = torso[i].localRotation;
+        }
+
+        animator.runtimeAnimatorController = controller;
+        animator.Rebind();
+        animator.Update(0f);
+        animator.Update(0.45f);
+        animator.enabled = wasEnabled;
+
+        if (hips != null)
+        {
+            hips.localRotation = hipsRot;
+            hips.localPosition = hipsPos;
+        }
+
+        for (int i = 0; i < torso.Length; i++)
+        {
+            if (torso[i] != null)
+                torso[i].localRotation = torsoRot[i];
+        }
     }
 
     private void ApplyIdle(RuntimeAnimatorController idleController)
@@ -136,8 +212,7 @@ public class CharacterPreviewPose : MonoBehaviour
 
     private void ClearFemaleArms()
     {
-        if (name.IndexOf("Female", System.StringComparison.OrdinalIgnoreCase) < 0
-            && name.IndexOf("_F_", System.StringComparison.OrdinalIgnoreCase) < 0)
+        if (!_female)
             return;
 
         Animator animator = GetComponentInChildren<Animator>();
@@ -151,6 +226,51 @@ public class CharacterPreviewPose : MonoBehaviour
             leftUpper.Rotate(axis, -FemaleArmAbductionDegrees, Space.World);
         if (rightUpper != null)
             rightUpper.Rotate(axis, FemaleArmAbductionDegrees, Space.World);
+    }
+
+    private void CacheTorsoRestPose()
+    {
+        Animator animator = GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+        {
+            _torsoBones = null;
+            return;
+        }
+
+        var bones = new System.Collections.Generic.List<Transform>();
+        for (int i = 0; i < TorsoBones.Length; i++)
+        {
+            Transform bone = animator.GetBoneTransform(TorsoBones[i]);
+            if (bone != null)
+                bones.Add(bone);
+        }
+
+        _torsoBones = bones.ToArray();
+        _torsoRestRotations = new Quaternion[_torsoBones.Length];
+        for (int i = 0; i < _torsoBones.Length; i++)
+            _torsoRestRotations[i] = _torsoBones[i].localRotation;
+    }
+
+    private void ApplyTorso()
+    {
+        if (_torsoBones == null || _torsoRestRotations == null)
+            return;
+
+        for (int i = 0; i < _torsoBones.Length; i++)
+        {
+            if (_torsoBones[i] != null)
+                _torsoBones[i].localRotation = _torsoRestRotations[i];
+        }
+    }
+
+    private static bool IsFemaleName(string objectName)
+    {
+        if (string.IsNullOrEmpty(objectName))
+            return false;
+
+        return objectName.IndexOf("Female", System.StringComparison.OrdinalIgnoreCase) >= 0
+            || objectName.IndexOf("_F_", System.StringComparison.OrdinalIgnoreCase) >= 0
+            || objectName.IndexOf("woman", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private void ApplyStance()
