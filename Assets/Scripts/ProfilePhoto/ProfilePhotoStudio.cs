@@ -335,6 +335,12 @@ public class ProfilePhotoStudio : MonoBehaviour
 
     private void FrameHeadAndShoulders(GameObject subject, bool passportStyle)
     {
+        if (passportStyle)
+        {
+            FramePassportCrop(subject);
+            return;
+        }
+
         Bounds bounds = ComputeBounds(subject);
         // Passport crop: full head plus shoulders, looking at the face.
         float portraitHeight = Mathf.Clamp(bounds.size.y * 0.38f, 0.52f, 0.78f);
@@ -351,18 +357,6 @@ public class ProfilePhotoStudio : MonoBehaviour
                 lookAt.y = Mathf.Max(lookAt.y, head.position.y - 0.08f);
             }
 
-            if (passportStyle)
-            {
-                Transform leftEye = animator.GetBoneTransform(HumanBodyBones.LeftEye);
-                Transform rightEye = animator.GetBoneTransform(HumanBodyBones.RightEye);
-                if (leftEye != null && rightEye != null)
-                {
-                    Vector3 eyeMid = (leftEye.position + rightEye.position) * 0.5f;
-                    lookAt.x = eyeMid.x;
-                    lookAt.z = eyeMid.z;
-                    lookAt.y = eyeMid.y - 0.10f;
-                }
-            }
         }
 
         float halfFovRad = _photoCamera.fieldOfView * 0.5f * Mathf.Deg2Rad;
@@ -376,12 +370,73 @@ public class ProfilePhotoStudio : MonoBehaviour
         faceForward.y = 0f;
         faceForward.Normalize();
 
-        // Passport camera sits at eye level so the subject looks straight into the lens.
-        float lift = passportStyle ? 0f : 0.03f;
-        Vector3 cameraAim = passportStyle ? lookAt + Vector3.up * 0.10f : lookAt;
-        _photoCamera.transform.position = cameraAim + faceForward * distance + Vector3.up * lift;
-        _photoCamera.transform.LookAt(cameraAim);
+        _photoCamera.transform.position = lookAt + faceForward * distance + Vector3.up * 0.03f;
+        _photoCamera.transform.LookAt(lookAt);
         _photoCamera.aspect = (float)PhotoWidth / PhotoHeight;
+    }
+
+    private void FramePassportCrop(GameObject subject)
+    {
+        Bounds bounds = ComputeBounds(subject);
+        Animator animator = subject.GetComponentInChildren<Animator>();
+
+        float crownY = bounds.max.y;
+        float chinY = EstimateChinY(animator, bounds);
+        float faceHeight = Mathf.Max(0.08f, crownY - chinY);
+
+        // 35x45 mm passport: chin-to-crown about 34 mm, margin above the hair,
+        // neck and upper shoulders at the bottom. Chest stays out of frame.
+        const float faceOfFrame = 34f / 45f;
+        // Chin estimate sits a little high on this rig, so open the frame slightly
+        // to land chin-to-crown inside the 32-36 mm band.
+        float frameHeight = faceHeight / faceOfFrame * 1.04f;
+        float topMargin = frameHeight * (6.5f / 45f);
+        float frameTop = crownY + topMargin;
+        float frameCenterY = frameTop - frameHeight * 0.5f;
+
+        Vector3 aim = new Vector3(bounds.center.x, frameCenterY, bounds.center.z);
+        if (animator != null && animator.isHuman)
+        {
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (head != null)
+            {
+                aim.x = head.position.x;
+                aim.z = head.position.z;
+            }
+        }
+
+        float halfFovRad = _photoCamera.fieldOfView * 0.5f * Mathf.Deg2Rad;
+        float distance = (frameHeight * 0.5f) / Mathf.Tan(halfFovRad);
+        distance = Mathf.Max(distance, 0.35f);
+
+        Vector3 faceForward = subject.transform.forward;
+        if (faceForward.sqrMagnitude < 0.001f)
+            faceForward = Vector3.back;
+        faceForward.y = 0f;
+        faceForward.Normalize();
+
+        _photoCamera.transform.position = aim + faceForward * distance;
+        _photoCamera.transform.LookAt(aim);
+        _photoCamera.aspect = (float)PhotoWidth / PhotoHeight;
+    }
+
+    private static float EstimateChinY(Animator animator, Bounds bounds)
+    {
+        if (animator != null && animator.isHuman)
+        {
+            Transform jaw = animator.GetBoneTransform(HumanBodyBones.Jaw);
+            if (jaw != null)
+                return jaw.position.y;
+
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            Transform neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+            if (head != null && neck != null)
+                return Mathf.Lerp(neck.position.y, head.position.y, 0.28f);
+            if (neck != null)
+                return neck.position.y;
+        }
+
+        return bounds.max.y - bounds.size.y * 0.14f;
     }
 
     private void PlaceBackdrop(GameObject subject)
