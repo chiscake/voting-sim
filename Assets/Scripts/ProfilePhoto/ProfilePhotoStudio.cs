@@ -82,7 +82,7 @@ public class ProfilePhotoStudio : MonoBehaviour
         SnapFeetToStudio(subject);
         FrameHeadAndShoulders(subject, passportStyle);
         PlaceBackdrop(subject);
-        ConfigureCaptureLights(passportStyle);
+        ConfigureCaptureLights();
 
         IsolateSceneLights(true);
         // First URP off-screen submit in a session can return an unlit frame.
@@ -281,14 +281,9 @@ public class ProfilePhotoStudio : MonoBehaviour
         subject.transform.position = pos;
     }
 
-    private void ConfigureCaptureLights(bool passportStyle)
+    private void ConfigureCaptureLights()
     {
-        if (!passportStyle)
-        {
-            RestoreCandidateLights();
-            return;
-        }
-
+        // Same key, fill, and face lights for player passport shots and candidate shots.
         Vector3 lookAt = _photoCamera.transform.position + _photoCamera.transform.forward * 1.2f;
         Vector3 keyPos = _photoCamera.transform.position
                          + _photoCamera.transform.up * 0.22f
