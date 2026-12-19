@@ -57,4 +57,38 @@ public class PlayerData : MonoBehaviour
 
         isPassportGenerated = true;
     }
+
+    // --- Добавить в класс PlayerData ---
+
+    [Header("Election Session Data")]
+    public System.Collections.Generic.List<CandidateInfo> sessionCandidates = new System.Collections.Generic.List<CandidateInfo>();
+    public int votedCandidateIndex = -1; // -1 означает, что голос ещё не отдан
+    public bool isBallotCast = false;    // Опущен ли бюллетень в урну
+
+    public bool HasVotedOnBallot => votedCandidateIndex >= 0 && votedCandidateIndex < sessionCandidates.Count;
+
+    public CandidateInfo GetVotedCandidate()
+    {
+        if (HasVotedOnBallot)
+        {
+            return sessionCandidates[votedCandidateIndex];
+        }
+        return null;
+    }
+
+    public void ResetElectionState()
+    {
+        votedCandidateIndex = -1;
+        isBallotCast = false;
+    }
+
+}
+
+
+[System.Serializable]
+public class CandidateInfo
+{
+    public string candidateId;
+    public string fullName;
+    [TextArea] public string description;
 }
