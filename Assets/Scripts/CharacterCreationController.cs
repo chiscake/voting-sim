@@ -39,6 +39,9 @@ public class CharacterCreationController : MonoBehaviour
     private Transform[] previewStanceBones;
     private Quaternion[] previewStanceRestRotations;
     private Vector3[] previewStanceRestPositions;
+    private Transform[] previewArmBones;
+    private Quaternion[] previewArmRestRotations;
+    private Vector3[] previewArmRestPositions;
 
     private static readonly HumanBodyBones[] PreviewStanceBones =
     {
@@ -48,6 +51,8 @@ public class CharacterCreationController : MonoBehaviour
         HumanBodyBones.UpperChest,
         HumanBodyBones.Neck,
         HumanBodyBones.Head,
+        HumanBodyBones.LeftShoulder,
+        HumanBodyBones.RightShoulder,
         HumanBodyBones.LeftUpperLeg,
         HumanBodyBones.RightUpperLeg,
         HumanBodyBones.LeftLowerLeg,
@@ -58,8 +63,20 @@ public class CharacterCreationController : MonoBehaviour
         HumanBodyBones.RightToes
     };
 
-    // Female Idle_Neutral arms sit inside the hips after the stance reset.
-    private const float FemalePreviewArmAbductionDegrees = 12f;
+    private static readonly HumanBodyBones[] PreviewArmBones =
+    {
+        HumanBodyBones.LeftUpperArm,
+        HumanBodyBones.RightUpperArm,
+        HumanBodyBones.LeftLowerArm,
+        HumanBodyBones.RightLowerArm,
+        HumanBodyBones.LeftHand,
+        HumanBodyBones.RightHand
+    };
+
+    // Bind pose is a T-pose. These drops hang both arms evenly so the shoulder
+    // line stays square to the camera. Idle_Neutral twists one arm forward.
+    private const float MalePreviewArmHangDegrees = 80f;
+    private const float FemalePreviewArmHangDegrees = 75f;
 
     private void Start()
     {
@@ -85,7 +102,7 @@ public class CharacterCreationController : MonoBehaviour
     private void LateUpdate()
     {
         ApplyPreviewStance();
-        ClearFemalePreviewArms();
+        ApplyPreviewArmHang();
         StraightenPreviewFingers();
     }
 
@@ -93,6 +110,7 @@ public class CharacterCreationController : MonoBehaviour
     {
         ClearPreviewFingerPose();
         ClearPreviewStancePose();
+        ClearPreviewArmPose();
     }
 
     private void CacheSexButtons()
@@ -236,6 +254,7 @@ public class CharacterCreationController : MonoBehaviour
     {
         ClearPreviewFingerPose();
         ClearPreviewStancePose();
+        ClearPreviewArmPose();
         if (currentSpawnedModel != null)
         {
             Destroy(currentSpawnedModel);
@@ -264,14 +283,16 @@ public class CharacterCreationController : MonoBehaviour
 
         CachePreviewFingerRestPose(currentSpawnedModel);
         CachePreviewStanceRestPose(currentSpawnedModel);
+        CachePreviewArmRestPose(currentSpawnedModel);
         ApplyPreviewIdlePose(currentSpawnedModel);
         ApplyPreviewStance();
-        ClearFemalePreviewArms();
+        ApplyPreviewArmHang();
         StraightenPreviewFingers();
     }
 
-    // Prefabs ship with Idle_Gun. Creation preview uses Idle_Neutral for the arms,
-    // then restores bind-pose stance, torso, and finger rotations.
+    // Prefabs ship with Idle_Gun. Creation preview keeps that controller swapped
+    // to Idle_Neutral, then restores bind-pose stance, square shoulders, hanging
+    // arms, and straight fingers. Idle_Neutral itself twists the shoulders.
     private void ApplyPreviewIdlePose(GameObject model)
     {
         if (model == null || previewIdleController == null)
@@ -344,8 +365,9 @@ public class CharacterCreationController : MonoBehaviour
         previewFingerRestRotations = null;
     }
 
-    // Idle_Neutral twists the hips and torso and crosses or lifts a foot. Bind
-    // pose keeps both feet flat, level, and apart, with a straight upright torso.
+    // Idle_Neutral twists the hips, torso, and shoulders and crosses or lifts a
+    // foot. Bind pose keeps both feet flat, level, and apart, with a straight
+    // upright torso and shoulders facing forward.
     private void CachePreviewStanceRestPose(GameObject model)
     {
         ClearPreviewStancePose();
@@ -396,23 +418,69 @@ public class CharacterCreationController : MonoBehaviour
         previewStanceRestPositions = null;
     }
 
-    // Swing both upper arms outward so the straight hands clear the pelvis.
-    private void ClearFemalePreviewArms()
+    // Idle_Neutral leaves one arm forward. Restore the bind-pose arm chain, then
+    // drop both upper arms by the same angle so the shoulders face the camera.
+    private void CachePreviewArmRestPose(GameObject model)
     {
-        if (currentSpawnedModel == null || IsMale())
+        ClearPreviewArmPose();
+        if (model == null)
             return;
+
+        Animator animator = model.GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        var bones = new List<Transform>();
+        for (int i = 0; i < PreviewArmBones.Length; i++)
+        {
+            Transform bone = animator.GetBoneTransform(PreviewArmBones[i]);
+            if (bone != null)
+                bones.Add(bone);
+        }
+
+        previewArmBones = bones.ToArray();
+        previewArmRestRotations = new Quaternion[previewArmBones.Length];
+        previewArmRestPositions = new Vector3[previewArmBones.Length];
+        for (int i = 0; i < previewArmBones.Length; i++)
+        {
+            previewArmRestRotations[i] = previewArmBones[i].localRotation;
+            previewArmRestPositions[i] = previewArmBones[i].localPosition;
+        }
+    }
+
+    private void ApplyPreviewArmHang()
+    {
+        if (currentSpawnedModel == null || previewArmBones == null || previewArmRestRotations == null || previewArmRestPositions == null)
+            return;
+
+        for (int i = 0; i < previewArmBones.Length; i++)
+        {
+            if (previewArmBones[i] == null)
+                continue;
+
+            previewArmBones[i].localRotation = previewArmRestRotations[i];
+            previewArmBones[i].localPosition = previewArmRestPositions[i];
+        }
 
         Animator animator = currentSpawnedModel.GetComponentInChildren<Animator>();
         if (animator == null || !animator.isHuman)
             return;
 
+        float hangDegrees = IsMale() ? MalePreviewArmHangDegrees : FemalePreviewArmHangDegrees;
         Transform leftUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
         Transform rightUpper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
         Vector3 axis = currentSpawnedModel.transform.forward;
         if (leftUpper != null)
-            leftUpper.Rotate(axis, -FemalePreviewArmAbductionDegrees, Space.World);
+            leftUpper.Rotate(axis, hangDegrees, Space.World);
         if (rightUpper != null)
-            rightUpper.Rotate(axis, FemalePreviewArmAbductionDegrees, Space.World);
+            rightUpper.Rotate(axis, -hangDegrees, Space.World);
+    }
+
+    private void ClearPreviewArmPose()
+    {
+        previewArmBones = null;
+        previewArmRestRotations = null;
+        previewArmRestPositions = null;
     }
 
     public void SubmitCharacter()
