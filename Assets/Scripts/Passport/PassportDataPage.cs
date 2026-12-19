@@ -71,7 +71,7 @@ public class PassportDataPage : MonoBehaviour
 
         PlayerData player = PlayerData.Instance;
         if (_pob != null && player != null && !string.IsNullOrEmpty(player.placeOfBirth))
-            _pob.text = player.placeOfBirth + "\n" + PlayerData.Nationality;
+            _pob.text = player.placeOfBirth;
     }
 
     private void RefreshPhotoOnly()

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
 using System.Text;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -135,15 +136,31 @@ public static class PassportDataPageShot
         Check(data != null && !string.IsNullOrEmpty(data.passportNumber), "session passport generated", "passport data missing");
         if (data != null)
         {
-            string first = data.passportNumber + "|" + data.dateOfBirth + "|" + data.idNumber;
+            string first = data.passportNumber + "|" + data.dateOfBirth + "|" + data.idNumber
+                + "|" + data.placeOfBirth + "|" + data.issueDate + "|" + data.expiryDate + "|" + data.sex;
             data.GeneratePassportDataIfNeeded();
-            string second = data.passportNumber + "|" + data.dateOfBirth + "|" + data.idNumber;
+            string second = data.passportNumber + "|" + data.dateOfBirth + "|" + data.idNumber
+                + "|" + data.placeOfBirth + "|" + data.issueDate + "|" + data.expiryDate + "|" + data.sex;
             Check(first == second, "generated fields stay fixed", "generated fields changed on second open");
+            string sex = (data.sex ?? string.Empty).Trim().ToUpperInvariant();
+            Check(sex == "M" || sex == "F", "sex is M or F", "sex value " + data.sex);
+            Check(!string.IsNullOrEmpty(data.placeOfBirth) && data.placeOfBirth != "M" && data.placeOfBirth != "F",
+                "place of birth is the generated place",
+                "place of birth " + data.placeOfBirth);
+            bool issueOk = System.DateTime.TryParseExact(data.issueDate, "dd.MM.yyyy",
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var issue);
+            bool expiryOk = System.DateTime.TryParseExact(data.expiryDate, "dd.MM.yyyy",
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var expiry);
+            Check(issueOk && issue.Date <= System.DateTime.Today, "issue date is on or before today",
+                "issue date " + data.issueDate);
+            Check(expiryOk && issueOk && expiry.Date > issue.Date, "expiry is after issue",
+                "expiry " + data.expiryDate + " issue " + data.issueDate);
             string mrz = data.BuildMrz();
             string[] lines = mrz.Split('\n');
             Check(lines.Length == 2 && lines[0].Length == 44 && lines[1].Length == 44, "MRZ is 2x44", "MRZ shape " + mrz);
             Out("player " + data.lastName + " " + data.firstName + " " + data.sex);
             Out("passport " + data.passportNumber + " id " + data.idNumber + " dob " + data.dateOfBirth);
+            Out("place " + data.placeOfBirth + " issue " + data.issueDate + " expiry " + data.expiryDate);
             Out("mrz\n" + mrz);
         }
 
@@ -166,6 +183,7 @@ public static class PassportDataPageShot
         if (page != null)
             page.Refresh();
         yield return 0.2f;
+        CheckDisplayedFields(data);
 
         Transform pageRight = FindDeep(_passport.transform, "PageRight");
         Transform pageLeft = FindDeep(_passport.transform, "PageLeft");
@@ -289,6 +307,32 @@ public static class PassportDataPageShot
         }
 
         return b;
+    }
+
+    private static void CheckDisplayedFields(PlayerData data)
+    {
+        if (data == null || _passport == null)
+        {
+            Check(false, "displayed fields", "cannot read displayed passport fields");
+            return;
+        }
+
+        string sex = FieldText("SexVal");
+        string pob = FieldText("PobVal");
+        string issue = FieldText("IssueVal");
+        string expiry = FieldText("ExpVal");
+        Out("shown sex=" + sex + " pob=" + pob + " issue=" + issue + " expiry=" + expiry);
+        Check(sex == data.sex, "sex value sits in the sex slot", "sex slot shows " + sex);
+        Check(pob == data.placeOfBirth, "place of birth sits in its own slot", "place slot shows " + pob);
+        Check(issue == data.issueDate, "issue date sits in the issue slot", "issue slot shows " + issue);
+        Check(expiry == data.expiryDate, "expiry date sits in the expiry slot", "expiry slot shows " + expiry);
+    }
+
+    private static string FieldText(string objectName)
+    {
+        Transform found = FindDeep(_passport.transform, objectName);
+        TextMeshProUGUI label = found != null ? found.GetComponent<TextMeshProUGUI>() : null;
+        return label != null ? label.text : string.Empty;
     }
 
     private static Transform FindDeep(Transform parent, string name)

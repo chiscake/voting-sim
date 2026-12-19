@@ -91,14 +91,19 @@ public static class PassportGenerator
             dob = new DateTime(1990, 1, 1);
         }
 
-        DateTime issueDate = dob.AddYears(18).AddDays(Next(rng, 0, 400));
         DateTime today = DateTime.Today;
+        DateTime issueDate = dob.AddYears(18).AddDays(Next(rng, 0, 400));
         if (issueDate > today)
             issueDate = today.AddDays(-Next(rng, 30, 800));
         if (issueDate < dob.AddYears(16))
             issueDate = dob.AddYears(18);
+        // Issue must stay on or before today even after the adult-age fallback.
+        if (issueDate > today)
+            issueDate = today;
 
         DateTime expiryDate = issueDate.AddYears(10);
+        if (expiryDate <= issueDate)
+            expiryDate = issueDate.AddDays(1);
         issueDateStr = issueDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
         expiryDateStr = expiryDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
     }
