@@ -92,18 +92,26 @@ public static class PassportGenerator
         }
 
         DateTime today = DateTime.Today;
-        DateTime issueDate = dob.AddYears(18).AddDays(Next(rng, 0, 400));
-        if (issueDate > today)
-            issueDate = today.AddDays(-Next(rng, 30, 800));
-        if (issueDate < dob.AddYears(16))
-            issueDate = dob.AddYears(18);
-        // Issue must stay on or before today even after the adult-age fallback.
+        DateTime adult = dob.AddYears(16);
+        // Current passport: issued within the last 10 years, never after today,
+        // and never before the holder could hold one. Expiry is 10 years later.
+        DateTime earliest = today.AddYears(-10).AddDays(30);
+        if (earliest < adult)
+            earliest = adult;
+        if (earliest > today)
+            earliest = today;
+        int spanDays = Math.Max(0, (today - earliest).Days);
+        DateTime issueDate = earliest.AddDays(spanDays == 0 ? 0 : Next(rng, 0, spanDays + 1));
         if (issueDate > today)
             issueDate = today;
+        if (issueDate < adult)
+            issueDate = adult > today ? today : adult;
 
         DateTime expiryDate = issueDate.AddYears(10);
         if (expiryDate <= issueDate)
             expiryDate = issueDate.AddDays(1);
+        if (expiryDate <= today)
+            expiryDate = today.AddYears(1);
         issueDateStr = issueDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
         expiryDateStr = expiryDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
     }
