@@ -43,6 +43,11 @@ public class CharacterCreationController : MonoBehaviour
     private static readonly HumanBodyBones[] PreviewStanceBones =
     {
         HumanBodyBones.Hips,
+        HumanBodyBones.Spine,
+        HumanBodyBones.Chest,
+        HumanBodyBones.UpperChest,
+        HumanBodyBones.Neck,
+        HumanBodyBones.Head,
         HumanBodyBones.LeftUpperLeg,
         HumanBodyBones.RightUpperLeg,
         HumanBodyBones.LeftLowerLeg,
@@ -265,8 +270,8 @@ public class CharacterCreationController : MonoBehaviour
         StraightenPreviewFingers();
     }
 
-    // Prefabs ship with Idle_Gun. Creation preview uses Idle_Neutral for the upper
-    // body, then restores bind-pose stance and finger rotations.
+    // Prefabs ship with Idle_Gun. Creation preview uses Idle_Neutral for the arms,
+    // then restores bind-pose stance, torso, and finger rotations.
     private void ApplyPreviewIdlePose(GameObject model)
     {
         if (model == null || previewIdleController == null)
@@ -339,8 +344,8 @@ public class CharacterCreationController : MonoBehaviour
         previewFingerRestRotations = null;
     }
 
-    // Idle_Neutral twists the hips and crosses or lifts a foot. Bind pose keeps
-    // both feet flat, level, and apart with even weight.
+    // Idle_Neutral twists the hips and torso and crosses or lifts a foot. Bind
+    // pose keeps both feet flat, level, and apart, with a straight upright torso.
     private void CachePreviewStanceRestPose(GameObject model)
     {
         ClearPreviewStancePose();
