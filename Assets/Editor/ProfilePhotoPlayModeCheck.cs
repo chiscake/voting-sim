@@ -166,6 +166,10 @@ public static class ProfilePhotoPlayModeCheck
         ShotMainCamera("01-test-scene-models-and-sprites.png");
         ShotMainCameraAt("08-test-scene-players.png", new Vector3(-1.9f, 1.22f, -4.6f), new Vector3(-1.9f, 1.08f, 0f));
         ShotMainCameraAt("09-test-scene-candidates.png", new Vector3(2.9f, 1.22f, -4.6f), new Vector3(2.9f, 1.08f, 0f));
+        ShotTopDown(director.PlayerMaleInstance, "10-top-player-male.png");
+        ShotTopDown(director.PlayerFemaleInstance, "11-top-player-female.png");
+        ShotTopDown(director.CandidateAInstance, "12-top-candidate-man2.png");
+        ShotTopDown(director.CandidateBInstance, "13-top-candidate-woman2.png");
         yield return 0.1f;
     }
 
@@ -264,30 +268,70 @@ public static class ProfilePhotoPlayModeCheck
             return;
         }
 
-        Animator animator = model.GetComponentInChildren<Animator>();
-        Transform left = animator != null ? animator.GetBoneTransform(HumanBodyBones.LeftUpperArm) : null;
-        Transform right = animator != null ? animator.GetBoneTransform(HumanBodyBones.RightUpperArm) : null;
-        if (left == null || right == null)
+        // Bone joints can sit level while the skinned shoulder mesh is still twisted.
+        // Compare baked shoulder depth, which is what the top-down shot shows.
+        if (!TryShoulderMeshDepth(model, out float leftDepth, out float rightDepth))
         {
-            Check(false, label + " shoulders square", label + " missing shoulder bones");
+            Check(false, label + " shoulders square", label + " shoulder mesh missing");
             return;
         }
 
-        Vector3 line = right.position - left.position;
-        line.y = 0f;
-        if (line.sqrMagnitude < 0.0001f)
-        {
-            Check(false, label + " shoulders square", label + " shoulder line too short");
-            return;
-        }
-
-        line.Normalize();
-        float yaw = Mathf.Abs(Vector3.Dot(line, model.transform.forward));
-        float heightDelta = Mathf.Abs(left.position.y - right.position.y);
-        Out(label + " shoulder yaw " + yaw.ToString("0.000") + " height " + heightDelta.ToString("0.000"));
-        Check(yaw < 0.08f && heightDelta < 0.03f,
+        float delta = rightDepth - leftDepth;
+        Out(label + " shoulder mesh depth L " + leftDepth.ToString("0.000")
+            + " R " + rightDepth.ToString("0.000") + " delta " + delta.ToString("0.000"));
+        Check(Mathf.Abs(delta) < 0.004f,
             label + " shoulders square",
-            label + " shoulders still rotated yaw " + yaw.ToString("0.000") + " height " + heightDelta.ToString("0.000"));
+            label + " shoulder mesh still twisted delta " + delta.ToString("0.000"));
+    }
+
+    private static bool TryShoulderMeshDepth(GameObject model, out float leftDepth, out float rightDepth)
+    {
+        leftDepth = 0f;
+        rightDepth = 0f;
+        var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>();
+        if (skins == null || skins.Length == 0)
+            return false;
+
+        float leftSum = 0f;
+        float rightSum = 0f;
+        int leftN = 0;
+        int rightN = 0;
+        var mesh = new Mesh();
+        Vector3 origin = model.transform.position;
+        Vector3 fwd = model.transform.forward;
+        for (int s = 0; s < skins.Length; s++)
+        {
+            skins[s].BakeMesh(mesh, true);
+            Vector3[] verts = mesh.vertices;
+            Matrix4x4 toWorld = skins[s].transform.localToWorldMatrix;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 world = toWorld.MultiplyPoint3x4(verts[i]);
+                Vector3 local = model.transform.InverseTransformPoint(world);
+                if (local.y < 1.22f || local.y > 1.48f)
+                    continue;
+
+                float depth = Vector3.Dot(world - origin, fwd);
+                if (local.x < -0.08f && local.x > -0.28f)
+                {
+                    leftSum += depth;
+                    leftN++;
+                }
+                else if (local.x > 0.08f && local.x < 0.28f)
+                {
+                    rightSum += depth;
+                    rightN++;
+                }
+            }
+        }
+
+        Object.DestroyImmediate(mesh);
+        if (leftN < 20 || rightN < 20)
+            return false;
+
+        leftDepth = leftSum / leftN;
+        rightDepth = rightSum / rightN;
+        return true;
     }
 
     private static void CheckGameplayCameraHidesBooth()
@@ -311,6 +355,52 @@ public static class ProfilePhotoPlayModeCheck
         File.WriteAllBytes(Path.Combine(ShotDir, fileName), png);
         File.WriteAllBytes(Path.Combine(ArtifactDir, fileName), png);
         Out("wrote sprite " + fileName);
+    }
+
+    private static void ShotTopDown(GameObject model, string fileName)
+    {
+        if (model == null)
+        {
+            Out("WARN missing model for " + fileName);
+            return;
+        }
+
+        // Same high front angle as the shoulder reference: close, above and in front, figure filling the frame.
+        var hidden = HideOtherModels(model);
+        Vector3 focus = model.transform.position + Vector3.up * 1.12f;
+        Vector3 position = model.transform.position + Vector3.up * 2.42f + model.transform.forward * 1.12f;
+        ShotMainCameraAt(fileName, position, focus);
+        RestoreHidden(hidden);
+    }
+
+    private static System.Collections.Generic.List<Renderer> HideOtherModels(GameObject keep)
+    {
+        var hidden = new System.Collections.Generic.List<Renderer>();
+        var renderers = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer renderer = renderers[i];
+            if (renderer == null || !renderer.enabled)
+                continue;
+            if (keep != null && renderer.transform.IsChildOf(keep.transform))
+                continue;
+            renderer.enabled = false;
+            hidden.Add(renderer);
+        }
+
+        return hidden;
+    }
+
+    private static void RestoreHidden(System.Collections.Generic.List<Renderer> hidden)
+    {
+        if (hidden == null)
+            return;
+
+        for (int i = 0; i < hidden.Count; i++)
+        {
+            if (hidden[i] != null)
+                hidden[i].enabled = true;
+        }
     }
 
     private static void ShotMainCameraAt(string fileName, Vector3 position, Vector3 lookAt)

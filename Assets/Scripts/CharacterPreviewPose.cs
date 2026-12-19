@@ -66,6 +66,7 @@ public class CharacterPreviewPose : MonoBehaviour
         ApplyTorso();
         ApplyShoulders();
         ClearFemaleArms();
+        MirrorRightArmFromLeft();
         StraightenFingers();
     }
 
@@ -75,6 +76,7 @@ public class CharacterPreviewPose : MonoBehaviour
         ApplyTorso();
         ApplyShoulders();
         ClearFemaleArms();
+        MirrorRightArmFromLeft();
         StraightenFingers();
     }
 
@@ -148,6 +150,37 @@ public class CharacterPreviewPose : MonoBehaviour
             if (shoulders[i] != null)
                 shoulders[i].localRotation = shoulderRot[i];
         }
+
+        // Idle_Neutral twists the right arm, which pulls that shoulder back even
+        // after the clavicles are squared. Mirror the left arm so both sides match.
+        MirrorRightArmFromLeft(animator);
+    }
+
+    // Quaternius left/right arm bones use mirrored local axes. Copying the left
+    // chain with Y and Z flipped keeps the idle hang and squares the shoulder mesh.
+    private void MirrorRightArmFromLeft()
+    {
+        Animator animator = GetComponentInChildren<Animator>();
+        MirrorRightArmFromLeft(animator);
+    }
+
+    private static void MirrorRightArmFromLeft(Animator animator)
+    {
+        if (animator == null || !animator.isHuman)
+            return;
+
+        MirrorLocal(animator.GetBoneTransform(HumanBodyBones.LeftUpperArm), animator.GetBoneTransform(HumanBodyBones.RightUpperArm));
+        MirrorLocal(animator.GetBoneTransform(HumanBodyBones.LeftLowerArm), animator.GetBoneTransform(HumanBodyBones.RightLowerArm));
+        MirrorLocal(animator.GetBoneTransform(HumanBodyBones.LeftHand), animator.GetBoneTransform(HumanBodyBones.RightHand));
+    }
+
+    private static void MirrorLocal(Transform left, Transform right)
+    {
+        if (left == null || right == null)
+            return;
+
+        Quaternion q = left.localRotation;
+        right.localRotation = new Quaternion(q.x, -q.y, -q.z, q.w);
     }
 
     private void ApplyIdle(RuntimeAnimatorController idleController)
