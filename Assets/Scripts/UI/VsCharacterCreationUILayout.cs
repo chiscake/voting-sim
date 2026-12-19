@@ -81,8 +81,28 @@ public class VsCharacterCreationUILayout : MonoBehaviour
 
         ConfigureFormChild(formWindow.Find("LastName"), 48f);
         ConfigureFormChild(formWindow.Find("FirstName"), 48f);
-        ConfigureFormChild(formWindow.Find("Sex"), 48f);
+        ConfigureFormChild(formWindow.Find("Sex"), 52f);
         ConfigureFormChild(formWindow.Find("DoneButton"), 52f);
+        EnsureSexToggleRow(formWindow.Find("Sex"));
+    }
+
+    private void EnsureSexToggleRow(Transform sexRow)
+    {
+        if (sexRow == null)
+            return;
+
+        var layout = sexRow.GetComponent<HorizontalLayoutGroup>();
+        if (layout == null)
+            layout = sexRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+
+        float gap = theme != null ? theme.spaceSm : 10f;
+        layout.spacing = gap;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = true;
+        layout.padding = new RectOffset(0, 0, 0, 0);
     }
 
     private static void ConfigureFormChild(Transform child, float height)

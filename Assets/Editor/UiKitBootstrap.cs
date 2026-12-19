@@ -429,7 +429,11 @@ public static class UiKitBootstrap
         // Soft paper backdrop behind existing form.
         EnsureNamedChild(canvas.transform, "KitBackdrop", out var backdropRt);
         var backdropImage = backdropRt.GetComponent<Image>() ?? backdropRt.gameObject.AddComponent<Image>();
-        backdropImage.color = theme.bgCanvas;
+        // Keep the overlay transparent so the 3D character preview stays visible.
+        Color backdrop = theme.bgCanvas;
+        backdrop.a = 0f;
+        backdropImage.color = backdrop;
+        backdropImage.raycastTarget = false;
         Stretch(backdropRt);
         backdropRt.SetAsFirstSibling();
 
@@ -457,9 +461,13 @@ public static class UiKitBootstrap
             ?? canvas.gameObject.AddComponent<VsCharacterCreationUILayout>();
         uiLayout.EditorApply(theme);
 
+        CharacterChoiceSliceWiring.EnsureSexChoiceButtons();
+
         RestyleButton(FindDeep(canvas.transform, "PreviousButton"), theme, VsButtonVariant.Secondary, "Назад");
         RestyleButton(FindDeep(canvas.transform, "NextButton"), theme, VsButtonVariant.Secondary, "Вперёд");
         RestyleButton(FindDeep(canvas.transform, "DoneButton"), theme, VsButtonVariant.Primary, "Готово");
+        RestyleButton(FindDeep(canvas.transform, "MaleSexButton"), theme, VsButtonVariant.Primary, "Мужской");
+        RestyleButton(FindDeep(canvas.transform, "FemaleSexButton"), theme, VsButtonVariant.Secondary, "Женский");
 
         foreach (var input in Object.FindObjectsByType<TMP_InputField>(FindObjectsInactive.Include))
         {
@@ -474,29 +482,6 @@ public static class UiKitBootstrap
             ApplyBodyFont(tmp, theme, theme.textPrimary);
         }
 
-        var dropdown = Object.FindAnyObjectByType<TMP_Dropdown>();
-        if (dropdown != null)
-        {
-            var img = dropdown.GetComponent<Image>();
-            if (img != null)
-            {
-                img.color = theme.bgSurface;
-                if (theme.roundedSprite != null)
-                {
-                    img.sprite = theme.roundedSprite;
-                    img.type = Image.Type.Sliced;
-                }
-            }
-
-            if (dropdown.captionText is TextMeshProUGUI captionTmp)
-                ApplyBodyFont(captionTmp, theme, theme.textPrimary);
-
-            dropdown.options.Clear();
-            dropdown.options.Add(new TMP_Dropdown.OptionData("Мужской"));
-            dropdown.options.Add(new TMP_Dropdown.OptionData("Женский"));
-            dropdown.RefreshShownValue();
-        }
-
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
     }
@@ -509,7 +494,7 @@ public static class UiKitBootstrap
         top -= 48f + theme.spaceMd;
         PlaceChild(windowRt, "FirstName", new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(width, 48f));
         top -= 48f + theme.spaceMd;
-        PlaceChild(windowRt, "Sex", new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(width, 48f));
+        PlaceChild(windowRt, "Sex", new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(width, 52f));
         top -= 48f + theme.spaceLg;
         PlaceChild(windowRt, "DoneButton", new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(width, 52f));
     }

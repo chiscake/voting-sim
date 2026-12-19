@@ -69,6 +69,15 @@ public class VsButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
             label.text = text;
     }
 
+    public void SetVariant(VsButtonVariant buttonVariant, string text = null)
+    {
+        variant = buttonVariant;
+        CacheRefs();
+        if (text != null && label != null)
+            label.text = text;
+        ApplyVisual();
+    }
+
     public void OnPointerEnter(PointerEventData eventData)
     {
         _pointerInside = true;
