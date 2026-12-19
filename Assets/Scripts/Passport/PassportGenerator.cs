@@ -1,42 +1,112 @@
-using UnityEngine;
 using System;
+using System.Globalization;
+using UnityEngine;
 
 public static class PassportGenerator
 {
-    // Генерация номера паспорта РБ: 2 буквы + 7 цифр (например, AB1234567)
+    // Letters used on Belarus passport numbers.
+    private const string PassportLetters = "ABCEHKMPRTX";
+
+    private static readonly string[] BirthPlaces =
+    {
+        "MINSK",
+        "BREST",
+        "VITEBSK",
+        "GOMEL",
+        "GRODNO",
+        "MOGILEV",
+        "BARANOVICHI",
+        "BOBRUISK",
+        "BORISOV",
+        "PINSK",
+        "ORSHA",
+        "MOZYR",
+        "LIDA",
+        "POLOTSK",
+        "MOLODECHNO"
+    };
+
     public static string GeneratePassportNumber()
     {
-        string letters = "ABCEHKMPRTX"; // Буквы, используемые в паспортах РБ
-        char l1 = letters[UnityEngine.Random.Range(0, letters.Length)];
-        char l2 = letters[UnityEngine.Random.Range(0, letters.Length)];
-        int digits = UnityEngine.Random.Range(1000000, 10000000);
-        return $"{l1}{l2}{digits}";
+        return GeneratePassportNumber(null);
     }
 
-    // Генерация идентификационного номера РБ (структура: XXXXXXX_XXX_XXXX)
-    // Пример: 3 120585 A 001 PB 4
+    public static string GeneratePassportNumber(System.Random rng)
+    {
+        char l1 = PassportLetters[Next(rng, 0, PassportLetters.Length)];
+        char l2 = PassportLetters[Next(rng, 0, PassportLetters.Length)];
+        int digits = Next(rng, 1000000, 10000000);
+        return string.Format(CultureInfo.InvariantCulture, "{0}{1}{2}", l1, l2, digits);
+    }
+
+    /// <summary>
+    /// Current Belarus personal number: 7 digits, A, 3 digits, PB, ICAO check digit.
+    /// </summary>
     public static string GenerateIdNumber()
     {
-        int region = UnityEngine.Random.Range(1, 5); // Код области/Минска
-        string birthPart = "120585"; // Упрощенно для примера
-        string middle = "A" + UnityEngine.Random.Range(100, 1000).ToString();
-        string end = "PB" + UnityEngine.Random.Range(0, 10).ToString();
-        return $"{region}{birthPart}{middle}{end}";
+        return GenerateIdNumber(null);
     }
-    
-    // Генерация даты выдачи (через 18 лет после рождения) и срока действия (+10 лет)
+
+    public static string GenerateIdNumber(System.Random rng)
+    {
+        int head = Next(rng, 7000000, 8000000);
+        int seq = Next(rng, 0, 1000);
+        string body = string.Format(CultureInfo.InvariantCulture, "{0}A{1:000}PB", head, seq);
+        return body + PassportMrz.CheckDigit(body);
+    }
+
+    public static string GenerateDateOfBirth()
+    {
+        return GenerateDateOfBirth(null);
+    }
+
+    public static string GenerateDateOfBirth(System.Random rng)
+    {
+        int age = Next(rng, 18, 71);
+        DateTime today = DateTime.Today;
+        DateTime latest = today.AddYears(-age).AddDays(-Next(rng, 0, 365));
+        return latest.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+    }
+
+    public static string GeneratePlaceOfBirth()
+    {
+        return GeneratePlaceOfBirth(null);
+    }
+
+    public static string GeneratePlaceOfBirth(System.Random rng)
+    {
+        return BirthPlaces[Next(rng, 0, BirthPlaces.Length)];
+    }
+
     public static void GenerateDates(string dobStr, out string issueDateStr, out string expiryDateStr)
     {
-        if (!DateTime.TryParse(dobStr, out DateTime dob))
+        GenerateDates(dobStr, null, out issueDateStr, out expiryDateStr);
+    }
+
+    public static void GenerateDates(string dobStr, System.Random rng, out string issueDateStr, out string expiryDateStr)
+    {
+        if (!DateTime.TryParseExact(dobStr, "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime dob))
         {
             dob = new DateTime(1990, 1, 1);
         }
 
-        // Выдача паспорта, например, в день 18летия или случайный год позже
-        DateTime issueDate = dob.AddYears(18).AddDays(UnityEngine.Random.Range(0, 300));
-        DateTime expiryDate = issueDate.AddYears(10);
+        DateTime issueDate = dob.AddYears(18).AddDays(Next(rng, 0, 400));
+        DateTime today = DateTime.Today;
+        if (issueDate > today)
+            issueDate = today.AddDays(-Next(rng, 30, 800));
+        if (issueDate < dob.AddYears(16))
+            issueDate = dob.AddYears(18);
 
-        issueDateStr = issueDate.ToString("dd.MM.yyyy");
-        expiryDateStr = expiryDate.ToString("dd.MM.yyyy");
+        DateTime expiryDate = issueDate.AddYears(10);
+        issueDateStr = issueDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+        expiryDateStr = expiryDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+    }
+
+    private static int Next(System.Random rng, int minInclusive, int maxExclusive)
+    {
+        if (rng != null)
+            return rng.Next(minInclusive, maxExclusive);
+        return UnityEngine.Random.Range(minInclusive, maxExclusive);
     }
 }

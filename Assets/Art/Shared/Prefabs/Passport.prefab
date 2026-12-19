@@ -203,6 +203,7 @@ GameObject:
   - component: {fileID: 7833867593518726023}
   - component: {fileID: 8604545062565212162}
   - component: {fileID: 1405908670023378696}
+  - component: {fileID: 7499172653760947920}
   m_Layer: 0
   m_Name: Passport
   m_TagString: Untagged
@@ -303,6 +304,22 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   spineSegments: 28
+--- !u!114 &7499172653760947920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5783041553508038954}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b94acbab62339f80b981dd32f597dd3f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PassportDataPage
+  sansFont: {fileID: 12800000, guid: 97ddba5256cc467ca550b646d1716335, type: 3}
+  sansBoldFont: {fileID: 12800000, guid: 04fca8dde5ba465db7c5ba9be3a53e86, type: 3}
+  mrzFont: {fileID: 12800000, guid: a000ab565d4f9aa73a2fa2611abdf105, type: 3}
+  showAtProgress: 0.92
 --- !u!1 &7196682162814143870
 GameObject:
   m_ObjectHideFlags: 0

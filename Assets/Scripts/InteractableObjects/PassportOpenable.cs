@@ -61,6 +61,8 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         _isOpen = startOpen;
         _progress = startOpen ? 1f : 0f;
         ApplyPose(_progress);
+        if (GetComponent<PassportDataPage>() == null)
+            gameObject.AddComponent<PassportDataPage>();
     }
 
     private void OnDestroy()

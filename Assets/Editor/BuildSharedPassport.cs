@@ -237,6 +237,7 @@ public static class BuildSharedPassport
         root.AddComponent<TurnOffOutline>();
 
         var openable = root.AddComponent<PassportOpenable>();
+        root.AddComponent<PassportDataPage>();
         var so = new SerializedObject(openable);
         so.FindProperty("hinge").objectReferenceValue = coverFront;
         so.FindProperty("coverBack").objectReferenceValue = coverBack;
