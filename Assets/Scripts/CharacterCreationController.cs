@@ -496,6 +496,15 @@ public class CharacterCreationController : MonoBehaviour
             ? portraits[currentModelIndex]
             : null;
 
+        GameObject[] prefabs = GetActivePrefabs();
+        GameObject chosenPrefab = (prefabs != null && currentModelIndex >= 0 && currentModelIndex < prefabs.Length)
+            ? prefabs[currentModelIndex]
+            : null;
+        if (chosenPrefab != null)
+            ProfilePhotoSession.Ensure().CapturePlayer(chosenPrefab);
+        else
+            Debug.LogError("CharacterCreationController: no prefab available for profile photo capture.");
+
         if (PlayerData.Instance != null)
         {
             PlayerData.Instance.SetCharacterData(fName, lName, sex, currentModelIndex, chosenPortrait);
