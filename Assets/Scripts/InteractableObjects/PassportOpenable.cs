@@ -146,7 +146,7 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         var backFilter = coverBack.GetComponent<MeshFilter>();
         Bounds back = backFilter != null && backFilter.sharedMesh != null
             ? backFilter.sharedMesh.bounds
-            : new Bounds(new Vector3(-0.0625f, 0f, 0f), new Vector3(0.125f, 0.0005f, 0.088f));
+            : new Bounds(new Vector3(-0.044f, 0f, 0f), new Vector3(0.088f, 0.0005f, 0.125f));
         if (back.center.x > 0f)
             Debug.LogWarning("PassportOpenable expects the book to extend toward -X from the spine", this);
 

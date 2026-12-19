@@ -153,19 +153,21 @@ public class PassportDataPage : MonoBehaviour
         var mf = page.GetComponent<MeshFilter>();
         Bounds b = mf != null && mf.sharedMesh != null
             ? mf.sharedMesh.bounds
-            : new Bounds(new Vector3(-0.062f, 0f, 0f), new Vector3(0.124f, 0.0003f, 0.086f));
+            : new Bounds(new Vector3(-0.0435f, 0f, 0f), new Vector3(0.087f, 0.0003f, 0.123f));
 
         float faceY = printedFacePositiveY ? b.max.y + 0.00018f : b.min.y - 0.00018f;
         go.transform.localPosition = new Vector3(b.center.x, faceY, b.center.z);
         // World-space uGUI is read from the canvas -Z side. Point canvas forward
-        // into the page so the printed face is the front, then put text-up on the
-        // page edge that reads as the top when the book lies open.
+        // into the page so the printed face is the front. The booklet stays
+        // portrait with the spine on the long edge; the drawn page is rotated
+        // 90 degrees so each page uses a horizontal layout. Open and unrotated,
+        // the pages sit left and right. Turned 90 degrees, one page is above
+        // the other and the horizontal text reads upright.
         Vector3 outward = printedFacePositiveY ? Vector3.up : Vector3.down;
-        // Landscape pages: the long edge runs away from the spine, and text-up
-        // follows the short spine axis so the open spread reads left to right.
-        // PageLeft rides CoverFront through a 180 deg flip, and its local Z does
-        // not reverse. Both pages therefore use the same local text-up.
-        Vector3 textUp = Vector3.back;
+        // PageLeft rides CoverFront through a 180 deg flip, and its local X does
+        // not reverse relative to the printed face. Both pages use the same
+        // text-up so the horizontal layout reads the same way on both pages.
+        Vector3 textUp = Vector3.right;
         go.transform.localRotation = Quaternion.LookRotation(-outward, textUp);
         go.transform.localScale = Vector3.one * 0.0001f;
 
@@ -175,8 +177,8 @@ public class PassportDataPage : MonoBehaviour
         canvas.sortingOrder = 20;
 
         var rt = go.GetComponent<RectTransform>();
-        float widthMm = Mathf.Max(0.05f, b.size.x) * 10000f;
-        float heightMm = Mathf.Max(0.05f, b.size.z) * 10000f;
+        float widthMm = Mathf.Max(0.05f, b.size.z) * 10000f;
+        float heightMm = Mathf.Max(0.05f, b.size.x) * 10000f;
         rt.sizeDelta = new Vector2(widthMm, heightMm);
         rt.pivot = new Vector2(0.5f, 0.5f);
 
@@ -252,7 +254,7 @@ public class PassportDataPage : MonoBehaviour
         _mrz.characterSpacing = 0.2f;
         _mrz.lineSpacing = 16f;
         _mrz.enableAutoSizing = false;
-        _mrz.fontSize = 20f;
+        _mrz.fontSize = 18f;
         _mrz.textWrappingMode = TextWrappingModes.NoWrap;
         _mrz.overflowMode = TextOverflowModes.Overflow;
     }

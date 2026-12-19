@@ -172,13 +172,12 @@ public static class PassportDataPageShot
         Transform p = _passport.transform;
         Vector3 side = p.TransformDirection(Vector3.forward);
 
-        // Closed cover art reads upright when the long edge stands vertically.
-        Vector3 coverUp = CoverTextUp(closed);
         _cam.fieldOfView = 22f;
-        LookCover(closed.center, coverUp, side, 0.28f, 22f);
+        Aim(closed.center + side * 0.24f + Vector3.up * 0.22f, closed.center);
         Shot("passport-cover.png");
 
-        LookDown(closed.center, coverUp, 0.26f, 24f);
+        _cam.fieldOfView = 22f;
+        Aim(closed.center + Vector3.up * 0.26f + side * 0.05f, closed.center);
         Shot("passport-cover-top.png");
 
         _passport.SetOpen(true, instant: true);
@@ -194,18 +193,24 @@ public static class PassportDataPageShot
         Vector3 dataCenter = pageRight != null ? pageRight.GetComponent<Renderer>().bounds.center : open.center;
         Vector3 spreadCenter = open.center;
 
+        // Open and not rotated: spine stays along the view's vertical, pages left and right.
         Vector3 pageUp = -p.TransformDirection(Vector3.forward);
-        LookDown(spreadCenter, pageUp, 0.34f, 30f);
+        LookDown(spreadCenter, pageUp, 0.40f, 32f);
         Shot("passport-open-spread.png");
 
-        LookDown(dataCenter, pageUp, 0.36f, 26f);
+        // Usual hold: the open book is turned 90 degrees, so one page is above the other.
+        Vector3 turnedUp = p.TransformDirection(Vector3.right);
+        LookDown(spreadCenter, turnedUp, 0.36f, 30f);
+        Shot("passport-open-turned.png");
+
+        LookDown(dataCenter, turnedUp, 0.28f, 28f);
         Shot("passport-data-page.png");
 
         Check(pageLeft != null, "left page present for shot", "PageLeft missing for left-page shot");
         if (pageLeft != null)
         {
             Vector3 leftCenter = pageLeft.GetComponent<Renderer>().bounds.center;
-            LookDown(leftCenter, pageUp, 0.36f, 26f);
+            LookDown(leftCenter, turnedUp, 0.28f, 28f);
             Shot("passport-left-page.png");
         }
 
@@ -248,25 +253,6 @@ public static class PassportDataPageShot
                 ? captured.texture.width + "x" + captured.texture.height
                 : "missing"),
             "ProfilePhotoSession.PlayerSprite is not the passport crop");
-    }
-
-    private static Vector3 CoverTextUp(Bounds closed)
-    {
-        // The closed cover is landscape in plan; its upright reading axis is the long edge.
-        Vector3 longAxis = closed.size.x >= closed.size.z ? Vector3.right : Vector3.forward;
-        Transform basis = _passport != null ? _passport.transform : null;
-        Vector3 world = basis != null ? basis.TransformDirection(longAxis) : longAxis;
-        world.y = 0f;
-        return world.sqrMagnitude > 1e-6f ? world.normalized : Vector3.forward;
-    }
-
-    private static void LookCover(Vector3 target, Vector3 coverUp, Vector3 side, float distance, float fov)
-    {
-        _cam.fieldOfView = fov;
-        Vector3 eye = target + Vector3.up * 0.20f + side.normalized * distance * 0.35f - coverUp * distance;
-        _cam.transform.position = eye;
-        _cam.transform.rotation = Quaternion.LookRotation((target - eye).normalized, coverUp);
-        Physics.SyncTransforms();
     }
 
     private static void LookDown(Vector3 target, Vector3 pageUp, float height, float fov)
