@@ -152,6 +152,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_ScreenOff
+    second: {fileID: 2100000, guid: 39cdbd0c766cd1844b5b91e0468cc853, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_StainedOak
     second: {fileID: 2100000, guid: 3238ed5597a35314bb4cb0a0afb36147, type: 2}
   - first:
