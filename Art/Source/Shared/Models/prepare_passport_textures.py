@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
-SRC_COVER = os.path.join(REPO, "Art/Source/Shared/Textures/PassportCover.jpg")
+SRC_COVER = os.path.join(REPO, "Art/Source/Shared/Textures/PassportCover.png")
 SRC_INNER = os.path.join(REPO, "Art/Source/Shared/Textures/PassportInnerLastPage.jpg")
 OUT_COVER = os.path.join(REPO, "Assets/Art/Shared/Textures/T_PassportCover.png")
 OUT_INNER = os.path.join(REPO, "Assets/Art/Shared/Textures/T_PassportInnerPage.png")
