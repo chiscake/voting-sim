@@ -36,6 +36,7 @@ Read `AGENTS.md` at the repo root for layout, roadmap stage, and cleanup policy.
 | Furniture UV / grain / islands          | `blender-uv-furniture` (`.cursor/skills/`)      |
 | Bake `T_*`/`M_*`, prop FBX export       | `blender-unity-textures` (`.cursor/skills/`)    |
 | Room bake manifest + FBX gate           | `art-bake-orchestrator` (`.cursor/skills/`)     |
+| Sit poses / PoseTest / bake / seated look | `docs/agents/pose-system.md`                  |
 
 Ignore unrelated ecosystems (web, MAUI, Blazor, etc.).
 
