@@ -261,7 +261,7 @@ public class PlayerController : MonoBehaviour
         SetCrosshairVisible(true);
     }
 
-    private void SetCrosshairVisible(bool visible)
+    public void SetCrosshairVisible(bool visible)
     {
         if (phoneUiController != null)
         {
