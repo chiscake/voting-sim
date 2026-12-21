@@ -4,8 +4,13 @@ using UnityEngine;
 /// Holds a humanoid character in a reusable pose. Works on the player model
 /// and on NPC instances. Sitting uses the Quaternius Sitting_Idle_Loop clip,
 /// then fits hips to the seat and plants the feet. Relaxed sitting rests
-/// both hands on the thighs with aligned wrists. Desk sitting folds the
-/// hands onto optional hand targets.
+/// both hands on the thighs, or on optional hand targets when they are
+/// assigned. Desk sitting folds the hands onto optional hand targets.
+/// Optional LowerArm handles place the elbows, and optional Hips and Chest
+/// handles set those bones before the hands are solved again.
+/// Wrists are straightened onto the forearm because the sit clip
+/// retargets a sharp bend into the right hand.
+/// After the clip, the head is leveled so the character looks straight ahead.
 /// </summary>
 [DisallowMultipleComponent]
 [ExecuteAlways]
@@ -16,14 +21,23 @@ public class CharacterPoseDriver : MonoBehaviour
     [SerializeField] private CharacterPoseId pose = CharacterPoseId.None;
     [SerializeField] private Transform leftHandTarget;
     [SerializeField] private Transform rightHandTarget;
+    [SerializeField] private Transform leftLowerArmTarget;
+    [SerializeField] private Transform rightLowerArmTarget;
+    [SerializeField] private Transform hipsTarget;
+    [SerializeField] private Transform chestTarget;
     [SerializeField] private bool plantFeet = true;
     [SerializeField] private float footPlantY = 0.02f;
+    [SerializeField, Tooltip("Toe lift above horizontal after planting, degrees.")] private float footLevelPitch = 3f;
+    [SerializeField, Tooltip("Forward spine lean in SitAtDesk, degrees.")] private float deskLeanAngle = 4f;
+    [SerializeField, Tooltip("Straighten and level all five fingers to the desk plane in SitAtDesk.")] private bool flattenFingersOnDesk = true;
+    [SerializeField, Tooltip("How far below the wrist bone center the leveled fingertips sit, meters.")] private float deskFingerTipDrop = 0.012f;
     [SerializeField] private bool restHandsOnLap;
 
     private Animator animator;
     private RuntimeAnimatorController previousController;
     private bool capturedPrevious;
     private float frozenTime = 0.35f;
+    private Transform[] fingerBones;
 
     public CharacterPoseId CurrentPose => pose;
 
@@ -35,6 +49,20 @@ public class CharacterPoseDriver : MonoBehaviour
     public void SetRestHandsOnLap(bool enabled)
     {
         restHandsOnLap = enabled;
+    }
+
+    public void SetLowerArmTargets(Transform leftLowerArm, Transform rightLowerArm)
+    {
+        leftLowerArmTarget = leftLowerArm;
+        rightLowerArmTarget = rightLowerArm;
+        Evaluate();
+    }
+
+    public void SetBodyTargets(Transform hips, Transform chest)
+    {
+        hipsTarget = hips;
+        chestTarget = chest;
+        Evaluate();
     }
 
     public void Apply(CharacterPoseId nextPose)
@@ -55,6 +83,10 @@ public class CharacterPoseDriver : MonoBehaviour
         pose = CharacterPoseId.None;
         leftHandTarget = null;
         rightHandTarget = null;
+        leftLowerArmTarget = null;
+        rightLowerArmTarget = null;
+        hipsTarget = null;
+        chestTarget = null;
         RestoreAnimator();
     }
 
@@ -117,25 +149,49 @@ public class CharacterPoseDriver : MonoBehaviour
         animator.Play(0, 0, frozenTime);
         animator.Update(0f);
 
+        // Keep the sit clip's finger locals. World-space aiming twists the
+        // Quaternius finger bones off their authored axes.
+        CacheFingerBones();
+        Quaternion[] clipFingers = CaptureFingerLocals();
+
+        ApplyBoneHandle(hipsTarget, animator.GetBoneTransform(HumanBodyBones.Hips));
+
         if (plantFeet)
             PlantFeet(pose == CharacterPoseId.SitAtDesk);
 
         if (pose == CharacterPoseId.SitRelaxed)
         {
+            ApplyBoneHandle(chestTarget, ResolveChestBone());
             PlaceHandsOnLap();
             PlaceHandsOnLap();
+            StraightenWrist(true);
+            StraightenWrist(false);
             SettleHandOnLap(true);
             SettleHandOnLap(false);
+            ApplyHandRotation(true, leftHandTarget);
+            ApplyHandRotation(false, rightHandTarget);
         }
 
         if (pose == CharacterPoseId.SitAtDesk)
         {
             LeanTowardDesk();
+            ApplyBoneHandle(chestTarget, ResolveChestBone());
             if (plantFeet)
                 PlantFeet(true);
             for (int i = 0; i < 6; i++)
                 PlaceHandsOnDesk();
+            StraightenWrist(true);
+            StraightenWrist(false);
+            SettlePalmDown(true);
+            SettlePalmDown(false);
+            ApplyHandRotation(true, leftHandTarget);
+            ApplyHandRotation(false, rightHandTarget);
         }
+
+        RestoreFingerLocals(clipFingers);
+        if (pose == CharacterPoseId.SitAtDesk && flattenFingersOnDesk)
+            FlattenFingersForDesk();
+        LookStraightAhead();
     }
 
     private void OnEnable()
@@ -204,6 +260,64 @@ public class CharacterPoseDriver : MonoBehaviour
             animator.GetBoneTransform(lowerBone),
             foot,
             target);
+        LevelFoot(foot);
+    }
+
+    // Lay the sole flat on the floor: the Quaternius foot bone's local +Y points to the toes.
+    // Keep the foot's yaw, drop the clip's pitch, then tilt the toes up by footLevelPitch.
+    private void LevelFoot(Transform foot)
+    {
+        Vector3 toToes = foot.rotation * Vector3.up;
+        Vector3 flat = new Vector3(toToes.x, 0f, toToes.z);
+        if (flat.sqrMagnitude < 0.0001f)
+            flat = new Vector3(transform.forward.x, 0f, transform.forward.z);
+        flat.Normalize();
+        Vector3 desired = Quaternion.AngleAxis(-footLevelPitch, Vector3.Cross(Vector3.up, flat).normalized) * flat;
+        foot.rotation = Quaternion.FromToRotation(toToes, desired) * foot.rotation;
+    }
+
+    private void LookStraightAhead()
+    {
+        Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+        if (head == null)
+            return;
+
+        Transform neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+        Transform pivot = neck != null ? neck : head;
+
+        Vector3 desired = transform.forward;
+        desired.y = 0f;
+        if (desired.sqrMagnitude < 0.0001f)
+            desired = Vector3.forward;
+        desired.Normalize();
+
+        Vector3 flatFace = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+        if (flatFace.sqrMagnitude > 0.0001f)
+        {
+            float yaw = Vector3.SignedAngle(flatFace.normalized, desired, Vector3.up);
+            pivot.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * pivot.rotation;
+        }
+
+        Vector3 face = head.forward;
+        Vector3 levelFace = Vector3.ProjectOnPlane(face, Vector3.up);
+        if (levelFace.sqrMagnitude > 0.0001f)
+        {
+            levelFace.Normalize();
+            Vector3 pitchAxis = Vector3.Cross(face, levelFace);
+            if (pitchAxis.sqrMagnitude > 0.0001f)
+            {
+                float pitch = Vector3.SignedAngle(face, levelFace, pitchAxis.normalized);
+                pivot.rotation = Quaternion.AngleAxis(pitch, pitchAxis.normalized) * pivot.rotation;
+            }
+        }
+
+        Vector3 uprightUp = Vector3.ProjectOnPlane(Vector3.up, head.forward);
+        Vector3 currentUp = Vector3.ProjectOnPlane(head.up, head.forward);
+        if (uprightUp.sqrMagnitude > 0.0001f && currentUp.sqrMagnitude > 0.0001f)
+        {
+            float roll = Vector3.SignedAngle(currentUp.normalized, uprightUp.normalized, head.forward);
+            pivot.rotation = Quaternion.AngleAxis(roll, head.forward) * pivot.rotation;
+        }
     }
 
     private void LeanTowardDesk()
@@ -212,36 +326,36 @@ public class CharacterPoseDriver : MonoBehaviour
         if (spine == null)
             return;
 
-        spine.rotation = Quaternion.AngleAxis(16f, transform.right) * spine.rotation;
+        spine.rotation = Quaternion.AngleAxis(deskLeanAngle, transform.right) * spine.rotation;
     }
 
     private void PlaceHandsOnLap()
     {
-        Transform leftThigh = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-        Transform rightThigh = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-        Transform leftKnee = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
-        Transform rightKnee = animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
-        if (leftThigh != null && leftKnee != null)
+        PlaceOneHandOnLap(true, leftHandTarget);
+        PlaceOneHandOnLap(false, rightHandTarget);
+    }
+
+    private void PlaceOneHandOnLap(bool left, Transform handTarget)
+    {
+        Vector3 target;
+        if (handTarget != null)
         {
-            Vector3 target = Vector3.Lerp(leftThigh.position, leftKnee.position, 0.62f) + Vector3.up * 0.045f;
-            SolveArm(
-                animator.GetBoneTransform(HumanBodyBones.LeftUpperArm),
-                animator.GetBoneTransform(HumanBodyBones.LeftLowerArm),
-                animator.GetBoneTransform(HumanBodyBones.LeftHand),
-                target,
-                transform.right * -1f + Vector3.down * 0.2f);
+            target = handTarget.position;
+        }
+        else
+        {
+            Transform thigh = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+            Transform knee = animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+            if (thigh == null || knee == null)
+                return;
+
+            target = Vector3.Lerp(thigh.position, knee.position, 0.62f) + Vector3.up * 0.045f;
         }
 
-        if (rightThigh != null && rightKnee != null)
-        {
-            Vector3 target = Vector3.Lerp(rightThigh.position, rightKnee.position, 0.62f) + Vector3.up * 0.045f;
-            SolveArm(
-                animator.GetBoneTransform(HumanBodyBones.RightUpperArm),
-                animator.GetBoneTransform(HumanBodyBones.RightLowerArm),
-                animator.GetBoneTransform(HumanBodyBones.RightHand),
-                target,
-                transform.right + Vector3.down * 0.2f);
-        }
+        SolveArmToTarget(
+            left,
+            target,
+            (left ? transform.right * -1f : transform.right) + Vector3.down * 0.2f);
     }
 
     private void SettleHandOnLap(bool left)
@@ -249,15 +363,163 @@ public class CharacterPoseDriver : MonoBehaviour
         Transform hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
         Transform index = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
         Transform middle = animator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
-        Transform middleNext = animator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleIntermediate : HumanBodyBones.RightMiddleIntermediate);
         Transform little = animator.GetBoneTransform(left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
         Transform thigh = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
-        Transform knee = animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
-        if (hand == null || middle == null || thigh == null || knee == null)
+        if (hand == null || middle == null || thigh == null)
             return;
 
         TwistPalmTowardThigh(hand, index, middle, little, thigh);
-        CloseFingersAlongThigh(left, middle, middleNext, thigh, knee);
+    }
+
+    private void SettlePalmDown(bool left)
+    {
+        Transform hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+        Transform index = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
+        Transform middle = animator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+        Transform little = animator.GetBoneTransform(left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
+        if (hand == null || middle == null)
+            return;
+
+        TwistPalmToward(hand, index, middle, little, hand.position + Vector3.down);
+    }
+
+    // Turns the wrist by the hand handle's rotation relative to its parent,
+    // around the same world axes the Scene View rotate gizmo shows.
+    // An identity handle leaves the solved hand unchanged.
+    private void ApplyHandRotation(bool left, Transform handTarget)
+    {
+        if (handTarget == null)
+            return;
+
+        Transform hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+        if (hand == null)
+            return;
+
+        Quaternion parentRotation = handTarget.parent != null ? handTarget.parent.rotation : Quaternion.identity;
+        Quaternion worldDelta = handTarget.rotation * Quaternion.Inverse(parentRotation);
+        hand.rotation = worldDelta * hand.rotation;
+    }
+
+    // The sit clip retargets a sharp bend into the right wrist. Keep the
+    // forearm aim from IK and swing the hand back onto that line.
+    private void StraightenWrist(bool left)
+    {
+        Transform hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+        Transform lower = animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+        Transform middle = animator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+        if (hand == null || lower == null || middle == null)
+            return;
+
+        Vector3 forearm = hand.position - lower.position;
+        Vector3 finger = middle.position - hand.position;
+        if (forearm.sqrMagnitude < 0.000001f || finger.sqrMagnitude < 0.000001f)
+            return;
+
+        Vector3 desired = (forearm.normalized + Vector3.down * 0.08f).normalized;
+        hand.rotation = Quaternion.FromToRotation(finger.normalized, desired) * hand.rotation;
+    }
+
+    private void CacheFingerBones()
+    {
+        if (fingerBones != null && fingerBones.Length > 0 && fingerBones[0] != null)
+            return;
+
+        var bones = new System.Collections.Generic.List<Transform>();
+        CollectFingerBones(animator.transform, bones);
+        fingerBones = bones.ToArray();
+    }
+
+    private Quaternion[] CaptureFingerLocals()
+    {
+        var locals = new Quaternion[fingerBones.Length];
+        for (int i = 0; i < fingerBones.Length; i++)
+            locals[i] = fingerBones[i] != null ? fingerBones[i].localRotation : Quaternion.identity;
+        return locals;
+    }
+
+    private void FlattenFingersForDesk()
+    {
+        FlattenHandFingers(animator.GetBoneTransform(HumanBodyBones.LeftHand));
+        FlattenHandFingers(animator.GetBoneTransform(HumanBodyBones.RightHand));
+    }
+
+    private void FlattenHandFingers(Transform hand)
+    {
+        if (hand == null)
+            return;
+
+        float targetY = hand.position.y - deskFingerTipDrop;
+        for (int i = 0; i < hand.childCount; i++)
+        {
+            Transform root = hand.GetChild(i);
+            if (!IsFingerBoneName(root.name))
+                continue;
+
+            Vector3 rootDir = root.up;
+            Transform prev = root;
+            Transform cur = root.childCount > 0 ? root.GetChild(0) : null;
+            float lastSegLen = 0.025f;
+            while (cur != null)
+            {
+                float segLen = Vector3.Distance(prev.position, cur.position);
+                if (segLen > 0.001f)
+                    lastSegLen = segLen;
+                cur.rotation = Quaternion.FromToRotation(cur.up, rootDir) * cur.rotation;
+                prev = cur;
+                cur = cur.childCount > 0 ? cur.GetChild(0) : null;
+            }
+
+            Vector3 tipPos = prev.position + rootDir * (lastSegLen * 0.85f);
+            Vector3 toTip = tipPos - root.position;
+            float len = toTip.magnitude;
+            if (len < 0.005f)
+                continue;
+
+            Vector3 flat = new Vector3(toTip.x, 0f, toTip.z);
+            if (flat.sqrMagnitude < 0.00001f)
+                continue;
+            flat.Normalize();
+
+            float dy = Mathf.Clamp(targetY - root.position.y, -len * 0.7f, len * 0.7f);
+            float horiz = Mathf.Sqrt(Mathf.Max(0.0001f, len * len - dy * dy));
+            Vector3 desired = (flat * horiz + Vector3.up * dy).normalized;
+
+            root.rotation = Quaternion.FromToRotation(toTip.normalized, desired) * root.rotation;
+        }
+    }
+    private void RestoreFingerLocals(Quaternion[] locals)
+    {
+        if (fingerBones == null || locals == null)
+            return;
+
+        int count = Mathf.Min(fingerBones.Length, locals.Length);
+        for (int i = 0; i < count; i++)
+        {
+            if (fingerBones[i] != null)
+                fingerBones[i].localRotation = locals[i];
+        }
+    }
+
+    private static void CollectFingerBones(Transform root, System.Collections.Generic.List<Transform> bones)
+    {
+        if (root == null)
+            return;
+
+        if (IsFingerBoneName(root.name))
+            bones.Add(root);
+
+        for (int i = 0; i < root.childCount; i++)
+            CollectFingerBones(root.GetChild(i), bones);
+    }
+
+    private static bool IsFingerBoneName(string boneName)
+    {
+        return boneName.Contains("Thumb")
+            || boneName.Contains("Index")
+            || boneName.Contains("Middle")
+            || boneName.Contains("Ring")
+            || boneName.Contains("Little")
+            || boneName.Contains("Pinky");
     }
 
     private static void TwistPalmTowardThigh(
@@ -266,6 +528,16 @@ public class CharacterPoseDriver : MonoBehaviour
         Transform middle,
         Transform little,
         Transform thigh)
+    {
+        TwistPalmToward(hand, index, middle, little, thigh.position);
+    }
+
+    private static void TwistPalmToward(
+        Transform hand,
+        Transform index,
+        Transform middle,
+        Transform little,
+        Vector3 target)
     {
         Vector3 finger = middle.position - hand.position;
         if (finger.sqrMagnitude < 0.000001f)
@@ -285,105 +557,129 @@ public class CharacterPoseDriver : MonoBehaviour
             return;
         palm.Normalize();
 
-        Vector3 toThigh = thigh.position - hand.position;
-        if (toThigh.sqrMagnitude < 0.000001f)
-            toThigh = Vector3.down;
-        if (Vector3.Dot(palm, toThigh) < 0f)
+        Vector3 toTarget = target - hand.position;
+        if (toTarget.sqrMagnitude < 0.000001f)
+            toTarget = Vector3.down;
+        if (Vector3.Dot(palm, toTarget) < 0f)
             palm = -palm;
 
         Vector3 palmFlat = Vector3.ProjectOnPlane(palm, finger);
-        Vector3 desired = Vector3.ProjectOnPlane((toThigh.normalized + Vector3.down).normalized, finger);
+        Vector3 desired = Vector3.ProjectOnPlane((toTarget.normalized + Vector3.down).normalized, finger);
         if (palmFlat.sqrMagnitude < 0.0001f || desired.sqrMagnitude < 0.0001f)
             return;
 
         hand.rotation = Quaternion.FromToRotation(palmFlat.normalized, desired.normalized) * hand.rotation;
     }
 
-    private void CloseFingersAlongThigh(
-        bool left,
-        Transform middle,
-        Transform middleNext,
-        Transform thigh,
-        Transform knee)
-    {
-        Vector3 along = knee.position - thigh.position;
-        along.y = 0f;
-        if (along.sqrMagnitude < 0.0001f)
-            along = transform.forward;
-        along.Normalize();
-
-        Vector3 target = along;
-        AimBone(middle, middleNext, target);
-
-        HumanBodyBones[] proximals = left
-            ? new[]
-            {
-                HumanBodyBones.LeftIndexProximal,
-                HumanBodyBones.LeftRingProximal,
-                HumanBodyBones.LeftLittleProximal
-            }
-            : new[]
-            {
-                HumanBodyBones.RightIndexProximal,
-                HumanBodyBones.RightRingProximal,
-                HumanBodyBones.RightLittleProximal
-            };
-        HumanBodyBones[] intermediates = left
-            ? new[]
-            {
-                HumanBodyBones.LeftIndexIntermediate,
-                HumanBodyBones.LeftRingIntermediate,
-                HumanBodyBones.LeftLittleIntermediate
-            }
-            : new[]
-            {
-                HumanBodyBones.RightIndexIntermediate,
-                HumanBodyBones.RightRingIntermediate,
-                HumanBodyBones.RightLittleIntermediate
-            };
-
-        for (int i = 0; i < proximals.Length; i++)
-        {
-            AimBone(
-                animator.GetBoneTransform(proximals[i]),
-                animator.GetBoneTransform(intermediates[i]),
-                target);
-        }
-    }
-
-    private static void AimBone(Transform proximal, Transform next, Vector3 direction)
-    {
-        if (proximal == null || next == null)
-            return;
-
-        Vector3 current = next.position - proximal.position;
-        if (current.sqrMagnitude < 0.000001f || direction.sqrMagnitude < 0.000001f)
-            return;
-
-        proximal.rotation = Quaternion.FromToRotation(current.normalized, direction.normalized) * proximal.rotation;
-    }
-
     private void PlaceHandsOnDesk()
     {
         if (leftHandTarget != null)
         {
-            SolveArm(
-                animator.GetBoneTransform(HumanBodyBones.LeftUpperArm),
-                animator.GetBoneTransform(HumanBodyBones.LeftLowerArm),
-                animator.GetBoneTransform(HumanBodyBones.LeftHand),
+            SolveArmToTarget(
+                true,
                 leftHandTarget.position,
                 transform.right * -1f + transform.forward * 0.2f + Vector3.down * 0.4f);
         }
 
         if (rightHandTarget != null)
         {
-            SolveArm(
-                animator.GetBoneTransform(HumanBodyBones.RightUpperArm),
-                animator.GetBoneTransform(HumanBodyBones.RightLowerArm),
-                animator.GetBoneTransform(HumanBodyBones.RightHand),
+            SolveArmToTarget(
+                false,
                 rightHandTarget.position,
                 transform.right + transform.forward * 0.2f + Vector3.down * 0.4f);
         }
+    }
+
+    private void SolveArmToTarget(bool left, Vector3 handTarget, Vector3 fallbackHint)
+    {
+        Transform upper = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+        Transform lower = animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+        Transform hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+        Transform elbow = left ? leftLowerArmTarget : rightLowerArmTarget;
+        if (elbow != null)
+        {
+            // Nearly straight sit arms ignore a pole hint, so the handle places the elbow.
+            SolveArmWithElbow(upper, lower, hand, handTarget, elbow.position);
+            TwistForearmToHandle(lower, hand, elbow);
+            return;
+        }
+
+        SolveArm(upper, lower, hand, handTarget, fallbackHint);
+    }
+
+    private Transform ResolveChestBone()
+    {
+        Transform chest = animator.GetBoneTransform(HumanBodyBones.UpperChest);
+        if (chest != null)
+            return chest;
+
+        chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+        if (chest != null)
+            return chest;
+
+        return animator.GetBoneTransform(HumanBodyBones.Spine);
+    }
+
+    private static void ApplyBoneHandle(Transform handle, Transform bone)
+    {
+        if (handle == null || bone == null)
+            return;
+
+        bone.SetPositionAndRotation(handle.position, handle.rotation);
+    }
+
+    private static void SolveArmWithElbow(Transform upper, Transform lower, Transform hand, Vector3 handTarget, Vector3 elbow)
+    {
+        if (upper == null || lower == null || hand == null)
+            return;
+
+        float upperLen = Vector3.Distance(upper.position, lower.position);
+        if (upperLen < 0.001f)
+            return;
+
+        Vector3 toElbow = elbow - upper.position;
+        if (toElbow.sqrMagnitude < 0.000001f)
+            toElbow = lower.position - upper.position;
+        if (toElbow.sqrMagnitude < 0.000001f)
+            return;
+
+        Vector3 elbowTarget = upper.position + toElbow.normalized * upperLen;
+        RotateBoneToward(upper, lower.position, elbowTarget);
+        RotateBoneToward(lower, hand.position, handTarget);
+    }
+
+    private static void TwistForearmToHandle(Transform lower, Transform hand, Transform handle)
+    {
+        if (lower == null || hand == null || handle == null)
+            return;
+
+        Vector3 axis = hand.position - lower.position;
+        if (axis.sqrMagnitude < 0.000001f)
+            return;
+        axis.Normalize();
+
+        // Quaternius lower-arm bones run along local Y, so twist uses the
+        // same local axis on the bone and on the handle.
+        Vector3 localAxis = TwistLocalAxis(lower, axis);
+        Vector3 currentRef = Vector3.ProjectOnPlane(lower.rotation * localAxis, axis);
+        Vector3 desiredRef = Vector3.ProjectOnPlane(handle.rotation * localAxis, axis);
+        if (currentRef.sqrMagnitude < 0.0001f || desiredRef.sqrMagnitude < 0.0001f)
+            return;
+
+        float twist = Vector3.SignedAngle(currentRef.normalized, desiredRef.normalized, axis);
+        lower.rotation = Quaternion.AngleAxis(twist, axis) * lower.rotation;
+    }
+
+    private static Vector3 TwistLocalAxis(Transform bone, Vector3 forearmAxis)
+    {
+        float alongRight = Mathf.Abs(Vector3.Dot(bone.right, forearmAxis));
+        float alongUp = Mathf.Abs(Vector3.Dot(bone.up, forearmAxis));
+        float alongForward = Mathf.Abs(Vector3.Dot(bone.forward, forearmAxis));
+        if (alongRight <= alongUp && alongRight <= alongForward)
+            return Vector3.right;
+        if (alongUp <= alongForward)
+            return Vector3.up;
+        return Vector3.forward;
     }
 
     private static void SolveLeg(Transform upper, Transform lower, Transform foot, Vector3 target)
@@ -435,5 +731,34 @@ public class CharacterPoseDriver : MonoBehaviour
             return;
 
         bone.rotation = Quaternion.FromToRotation(from, to) * bone.rotation;
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (leftHandTarget != null)
+        {
+            Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.9f);
+            Gizmos.DrawSphere(leftHandTarget.position, 0.03f);
+        }
+
+        if (rightHandTarget != null)
+        {
+            Gizmos.color = new Color(0.3f, 0.85f, 1f, 0.9f);
+            Gizmos.DrawSphere(rightHandTarget.position, 0.03f);
+        }
+
+        DrawLowerArmGizmo(leftLowerArmTarget, new Color(0.95f, 0.45f, 0.85f, 0.9f));
+        DrawLowerArmGizmo(rightLowerArmTarget, new Color(0.55f, 0.9f, 0.4f, 0.9f));
+        DrawLowerArmGizmo(hipsTarget, new Color(1f, 0.55f, 0.15f, 0.9f));
+        DrawLowerArmGizmo(chestTarget, new Color(0.45f, 0.55f, 1f, 0.9f));
+    }
+
+    private static void DrawLowerArmGizmo(Transform target, Color color)
+    {
+        if (target == null)
+            return;
+
+        Gizmos.color = color;
+        Gizmos.DrawSphere(target.position, 0.025f);
     }
 }

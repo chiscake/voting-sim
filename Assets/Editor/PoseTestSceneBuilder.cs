@@ -24,7 +24,7 @@ public static class PoseTestSceneBuilder
 
     private const string SofaPrefab = "Assets/Art/Interior/Home/Prefabs/Sofa.prefab";
     private const string OfficeChairPrefab = "Assets/Art/Interior/PollingStation/Prefabs/OfficeChair.prefab";
-    private const string DeskGroupPrefab = "Assets/Art/Interior/PollingStation/Prefabs/DeskAndChairs.prefab";
+    private const string DeskPrefab = "Assets/Art/Interior/PollingStation/Prefabs/Desk.prefab";
 
     public static string MediaDir = "/cursor/stores/self/media/poses";
     public static string OutputDir = "/opt/cursor/artifacts/poses";
@@ -217,57 +217,91 @@ public static class PoseTestSceneBuilder
         GameObject malePrefab = LoadPrefab(MaleCasual);
         GameObject femalePrefab = LoadPrefab(FemaleCasual);
 
-        GameObject sofaM = (GameObject)PrefabUtility.InstantiatePrefab(sofaPrefab);
-        sofaM.name = "Sofa_Male";
-        sofaM.transform.SetParent(parent, true);
-        sofaM.transform.SetPositionAndRotation(new Vector3(-1.6f, 0f, 8f), Quaternion.Euler(0f, 180f, 0f));
+        GameObject sofaM = PlaceSofaOnAxis(sofaPrefab, parent, "Sofa_Male", 8f);
+        GameObject sofaF = PlaceSofaOnAxis(sofaPrefab, parent, "Sofa_Female", 4.6f);
 
-        GameObject sofaF = (GameObject)PrefabUtility.InstantiatePrefab(sofaPrefab);
-        sofaF.name = "Sofa_Female";
-        sofaF.transform.SetParent(parent, true);
-        sofaF.transform.SetPositionAndRotation(new Vector3(1.6f, 0f, 8f), Quaternion.Euler(0f, 180f, 0f));
-
-        SeatOnFurniture(malePrefab, "MaleCasual_Sofa", sofaM.transform, sitController, CharacterPoseId.SitRelaxed, 0.08f, null, null, true);
-        SeatOnFurniture(femalePrefab, "FemaleCasual_Sofa", sofaF.transform, sitController, CharacterPoseId.SitRelaxed, 0.08f, null, null, true);
+        GameObject maleSofa = SeatOnFurniture(malePrefab, "MaleCasual_Sofa", sofaM.transform, sitController, CharacterPoseId.SitRelaxed, 0.08f, null, null, true);
+        GameObject femaleSofa = SeatOnFurniture(femalePrefab, "FemaleCasual_Sofa", sofaF.transform, sitController, CharacterPoseId.SitRelaxed, 0.08f, null, null, true);
+        SnapCharacterToAxis(maleSofa);
+        SnapCharacterToAxis(femaleSofa);
+        AttachLapHandHandles(maleSofa, parent, "MaleCasual_Sofa_Pose");
+        AttachLapHandHandles(femaleSofa, parent, "FemaleCasual_Sofa_Pose");
+        AttachLowerArmHandles(maleSofa, "MaleCasual_Sofa_Pose");
+        AttachLowerArmHandles(femaleSofa, "FemaleCasual_Sofa_Pose");
+        AttachBodyHandles(maleSofa, parent, "MaleCasual_Sofa_Pose");
+        AttachBodyHandles(femaleSofa, parent, "FemaleCasual_Sofa_Pose");
+        OrganizePoseGroup(maleSofa, "MaleCasual_Sofa_Pose");
+        OrganizePoseGroup(femaleSofa, "FemaleCasual_Sofa_Pose");
+        OrderSetup(
+            parent,
+            "Sofa_Male",
+            "MaleCasual_Sofa",
+            "MaleCasual_Sofa_Pose",
+            "Sofa_Female",
+            "FemaleCasual_Sofa",
+            "FemaleCasual_Sofa_Pose");
     }
 
     private static string PlaceDeskPair(Transform parent, RuntimeAnimatorController sitController)
     {
-        GameObject groupPrefab = LoadPrefab(DeskGroupPrefab);
         GameObject malePrefab = LoadPrefab(MaleSemi);
         GameObject femalePrefab = LoadPrefab(FemaleSemi);
         if (malePrefab == null || femalePrefab == null)
             return "FAIL semi-business prefabs missing";
+        if (LoadPrefab(DeskPrefab) == null)
+            return "FAIL desk prefab missing";
 
-        GameObject group = (GameObject)PrefabUtility.InstantiatePrefab(groupPrefab);
-        group.name = "DeskAndTwoChairs";
-        group.transform.SetParent(parent, true);
-        group.transform.SetPositionAndRotation(new Vector3(0f, 0f, 0f), Quaternion.identity);
+        string maleResult = PlaceDeskStation(parent, malePrefab, sitController, "Male", 0.8f);
+        if (maleResult != null)
+            return maleResult;
+        string femaleResult = PlaceDeskStation(parent, femalePrefab, sitController, "Female", -2.4f);
+        if (femaleResult != null)
+            return femaleResult;
 
-        Transform lone = FindChild(group.transform, "OfficeChair (2)");
-        if (lone != null)
-            Object.DestroyImmediate(lone.gameObject);
+        OrderSetup(
+            parent,
+            "Chair_Male_Desk",
+            "Desk_Male",
+            "MaleSemi_Desk",
+            "MaleSemi_Desk_Pose",
+            "Chair_Female_Desk",
+            "Desk_Female",
+            "FemaleSemi_Desk",
+            "FemaleSemi_Desk_Pose");
+        return null;
+    }
 
-        Transform chairA = FindChild(group.transform, "OfficeChair");
-        Transform chairB = FindChild(group.transform, "OfficeChair (1)");
-        Transform desk = FindChild(group.transform, "Desk");
-        if (chairA == null || chairB == null || desk == null)
-            return "FAIL desk group is missing a desk or a paired chair";
-        if (FindChild(group.transform, "OfficeChair (2)") != null)
-            return "FAIL leftover third chair";
+    private static string PlaceDeskStation(
+        Transform parent,
+        GameObject prefab,
+        RuntimeAnimatorController sitController,
+        string who,
+        float seatZ)
+    {
+        GameObject chair = PlaceOfficeChair(parent, "Chair_" + who + "_Desk", new Vector3(0f, 0f, seatZ), 0f);
+        GameObject desk = PlaceDeskOnAxis(parent, "Desk_" + who, seatZ + 0.78f);
+        if (desk == null)
+            return "FAIL could not place desk for " + who;
 
-        // The authored chairs sit too close for a body: seated knees cross the desk front.
-        PullChairBack(chairA, desk, 0.16f);
-        PullChairBack(chairB, desk, 0.16f);
+        // Sit close enough for the knees to meet the desk front and the hands to reach the top.
+        PullChairBack(chair.transform, desk.transform, -0.06f);
 
-        Bounds deskBounds = ComputeBounds(desk);
-        float deskTop = deskBounds.max.y;
-
-        Transform maleHands = CreateHandPair(parent, "MaleDeskHands", chairA, desk, deskTop);
-        Transform femaleHands = CreateHandPair(parent, "FemaleDeskHands", chairB, desk, deskTop);
-
-        SeatOnChair(malePrefab, "MaleSemi_Desk", chairA, desk, sitController, CharacterPoseId.SitAtDesk, maleHands.GetChild(0), maleHands.GetChild(1));
-        SeatOnChair(femalePrefab, "FemaleSemi_Desk", chairB, desk, sitController, CharacterPoseId.SitAtDesk, femaleHands.GetChild(0), femaleHands.GetChild(1));
+        Bounds deskBounds = ComputeBounds(desk.transform);
+        string poseName = who + "Semi_Desk_Pose";
+        Transform hands = CreateHandPair(parent, poseName, chair.transform, desk.transform, deskBounds.max.y);
+        GameObject character = SeatOnChair(
+            prefab,
+            who + "Semi_Desk",
+            chair.transform,
+            desk.transform,
+            sitController,
+            CharacterPoseId.SitAtDesk,
+            hands.GetChild(0),
+            hands.GetChild(1));
+        SnapCharacterToAxis(character);
+        AttachLowerArmHandles(character, poseName);
+        AttachBodyHandles(character, parent, poseName);
+        OrganizePoseGroup(character, poseName);
         return null;
     }
 
@@ -276,11 +310,101 @@ public static class PoseTestSceneBuilder
         GameObject malePrefab = LoadPrefab(MaleCasual);
         GameObject femalePrefab = LoadPrefab(FemaleCasual);
 
-        GameObject chairM = PlaceOfficeChair(parent, "Chair_Male", new Vector3(-1.15f, 0f, -8f), 180f);
-        GameObject chairF = PlaceOfficeChair(parent, "Chair_Female", new Vector3(1.15f, 0f, -8f), 180f);
+        GameObject chairM = PlaceOfficeChair(parent, "Chair_Male", new Vector3(0f, 0f, -8f), 0f);
+        GameObject chairF = PlaceOfficeChair(parent, "Chair_Female", new Vector3(0f, 0f, -11.2f), 0f);
 
-        SeatOnOfficeChair(malePrefab, "MaleCasual_Chair", chairM.transform, sitController, 180f);
-        SeatOnOfficeChair(femalePrefab, "FemaleCasual_Chair", chairF.transform, sitController, 180f);
+        GameObject maleChair = SeatOnOfficeChair(malePrefab, "MaleCasual_Chair", chairM.transform, sitController, 0f);
+        GameObject femaleChair = SeatOnOfficeChair(femalePrefab, "FemaleCasual_Chair", chairF.transform, sitController, 0f);
+        SnapCharacterToAxis(maleChair);
+        SnapCharacterToAxis(femaleChair);
+        AttachLapHandHandles(maleChair, parent, "MaleCasual_Chair_Pose");
+        AttachLapHandHandles(femaleChair, parent, "FemaleCasual_Chair_Pose");
+        AttachLowerArmHandles(maleChair, "MaleCasual_Chair_Pose");
+        AttachLowerArmHandles(femaleChair, "FemaleCasual_Chair_Pose");
+        AttachBodyHandles(maleChair, parent, "MaleCasual_Chair_Pose");
+        AttachBodyHandles(femaleChair, parent, "FemaleCasual_Chair_Pose");
+        OrganizePoseGroup(maleChair, "MaleCasual_Chair_Pose");
+        OrganizePoseGroup(femaleChair, "FemaleCasual_Chair_Pose");
+        OrderSetup(
+            parent,
+            "Chair_Male",
+            "MaleCasual_Chair",
+            "MaleCasual_Chair_Pose",
+            "Chair_Female",
+            "FemaleCasual_Chair",
+            "FemaleCasual_Chair_Pose");
+    }
+
+    private static GameObject PlaceSofaOnAxis(GameObject prefab, Transform parent, string name, float seatZ)
+    {
+        GameObject sofa = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        sofa.name = name;
+        sofa.transform.SetParent(parent, true);
+        FaceSeatAlongPositiveZ(sofa.transform);
+        AlignSeatToAxis(sofa.transform, seatZ);
+        return sofa;
+    }
+
+    private static GameObject PlaceDeskOnAxis(Transform parent, string name, float centerZ)
+    {
+        GameObject prefab = LoadPrefab(DeskPrefab);
+        if (prefab == null)
+            return null;
+
+        GameObject desk = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        desk.name = name;
+        desk.transform.SetParent(parent, true);
+        desk.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+        Bounds bounds = ComputeBounds(desk.transform);
+        if (bounds.size.y < 0.4f || bounds.size.y > 1.4f)
+            desk.transform.rotation = Quaternion.Euler(270f, 0f, 0f);
+
+        // DeskAndChairs faces the sitters after a 180 yaw; keep that authored facing.
+        desk.transform.rotation = Quaternion.Euler(0f, 180f, 0f) * desk.transform.rotation;
+        bounds = ComputeBounds(desk.transform);
+        desk.transform.position += new Vector3(-bounds.center.x, -bounds.min.y, centerZ - bounds.center.z);
+        return desk;
+    }
+
+    private static void FaceSeatAlongPositiveZ(Transform furniture)
+    {
+        SitInteractable sit = furniture.GetComponent<SitInteractable>();
+        Transform anchor = sit != null ? sit.SitAnchor : FindChild(furniture, "SitAnchor");
+        Vector3 face = anchor != null ? anchor.forward : furniture.forward;
+        face.y = 0f;
+        if (face.sqrMagnitude < 0.01f)
+            face = Vector3.forward;
+        float yaw = Vector3.SignedAngle(face.normalized, Vector3.forward, Vector3.up);
+        furniture.Rotate(0f, yaw, 0f, Space.World);
+    }
+
+    private static void AlignSeatToAxis(Transform furniture, float seatZ)
+    {
+        SitInteractable sit = furniture.GetComponent<SitInteractable>();
+        Transform anchor = sit != null ? sit.SitAnchor : FindChild(furniture, "SitAnchor");
+        Vector3 seat = anchor != null ? anchor.position : ComputeBounds(furniture).center;
+        furniture.position += new Vector3(-seat.x, 0f, seatZ - seat.z);
+
+        Bounds bounds = ComputeBounds(furniture);
+        if (Mathf.Abs(bounds.min.y) > 0.01f)
+            furniture.position += Vector3.up * -bounds.min.y;
+    }
+
+    private static void SnapCharacterToAxis(GameObject character)
+    {
+        if (character == null)
+            return;
+
+        Vector3 position = character.transform.position;
+        position.x = 0f;
+        character.transform.SetPositionAndRotation(position, Quaternion.LookRotation(Vector3.forward, Vector3.up));
+
+        CharacterPoseDriver driver = character.GetComponent<CharacterPoseDriver>();
+        if (driver == null)
+            driver = character.GetComponentInChildren<CharacterPoseDriver>();
+        if (driver != null)
+            driver.Evaluate();
     }
 
     private static GameObject PlaceOfficeChair(Transform parent, string name, Vector3 position, float yaw)
@@ -304,7 +428,7 @@ public static class PoseTestSceneBuilder
         return chair;
     }
 
-    private static void SeatOnOfficeChair(
+    private static GameObject SeatOnOfficeChair(
         GameObject prefab,
         string name,
         Transform chair,
@@ -327,6 +451,178 @@ public static class PoseTestSceneBuilder
         driver.SetRestHandsOnLap(true);
         driver.Apply(CharacterPoseId.SitRelaxed);
         driver.SeatHips(seat, Quaternion.LookRotation(face, Vector3.up), seatY, 0.08f);
+        return character;
+    }
+
+    private static void AttachLapHandHandles(GameObject character, Transform parent, string name)
+    {
+        if (character == null)
+            return;
+
+        CharacterPoseDriver driver = character.GetComponent<CharacterPoseDriver>();
+        if (driver == null)
+            driver = character.GetComponentInChildren<CharacterPoseDriver>();
+        if (driver == null)
+            return;
+
+        driver.Evaluate();
+        Animator animator = character.GetComponent<Animator>();
+        if (animator == null)
+            animator = character.GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        Transform leftBone = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+        Transform rightBone = animator.GetBoneTransform(HumanBodyBones.RightHand);
+        if (leftBone == null || rightBone == null)
+            return;
+
+        var root = new GameObject(name);
+        root.transform.SetParent(parent, true);
+
+        var left = new GameObject("LeftHand");
+        left.transform.SetParent(root.transform, true);
+        left.transform.position = leftBone.position;
+
+        var right = new GameObject("RightHand");
+        right.transform.SetParent(root.transform, true);
+        right.transform.position = rightBone.position;
+
+        driver.Apply(CharacterPoseId.SitRelaxed, left.transform, right.transform);
+    }
+
+    private static void AttachLowerArmHandles(GameObject character, string handleGroupName)
+    {
+        if (character == null)
+            return;
+
+        CharacterPoseDriver driver = character.GetComponent<CharacterPoseDriver>();
+        if (driver == null)
+            driver = character.GetComponentInChildren<CharacterPoseDriver>();
+        if (driver == null)
+            return;
+
+        driver.Evaluate();
+        Animator animator = character.GetComponent<Animator>();
+        if (animator == null)
+            animator = character.GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        Transform leftBone = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+        Transform rightBone = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+        GameObject group = GameObject.Find(handleGroupName);
+        if (leftBone == null || rightBone == null || group == null)
+            return;
+
+        Transform left = group.transform.Find("LeftLowerArm");
+        if (left == null)
+        {
+            var leftGo = new GameObject("LeftLowerArm");
+            leftGo.transform.SetParent(group.transform, true);
+            left = leftGo.transform;
+        }
+
+        Transform right = group.transform.Find("RightLowerArm");
+        if (right == null)
+        {
+            var rightGo = new GameObject("RightLowerArm");
+            rightGo.transform.SetParent(group.transform, true);
+            right = rightGo.transform;
+        }
+
+        left.SetPositionAndRotation(leftBone.position, leftBone.rotation);
+        right.SetPositionAndRotation(rightBone.position, rightBone.rotation);
+        driver.SetLowerArmTargets(left, right);
+    }
+
+    private static void AttachBodyHandles(GameObject character, Transform parent, string groupName)
+    {
+        if (character == null)
+            return;
+
+        CharacterPoseDriver driver = character.GetComponent<CharacterPoseDriver>();
+        if (driver == null)
+            driver = character.GetComponentInChildren<CharacterPoseDriver>();
+        if (driver == null)
+            return;
+
+        driver.Evaluate();
+        Animator animator = character.GetComponent<Animator>();
+        if (animator == null)
+            animator = character.GetComponentInChildren<Animator>();
+        if (animator == null || !animator.isHuman)
+            return;
+
+        Transform hipsBone = animator.GetBoneTransform(HumanBodyBones.Hips);
+        Transform chestBone = animator.GetBoneTransform(HumanBodyBones.UpperChest);
+        if (chestBone == null)
+            chestBone = animator.GetBoneTransform(HumanBodyBones.Chest);
+        if (hipsBone == null || chestBone == null)
+            return;
+
+        GameObject group = GameObject.Find(groupName);
+        if (group == null)
+        {
+            group = new GameObject(groupName);
+            group.transform.SetParent(parent, true);
+        }
+
+        Transform hips = EnsureHandle(group.transform, "Hips");
+        Transform chest = EnsureHandle(group.transform, "Chest");
+        hips.SetPositionAndRotation(hipsBone.position, hipsBone.rotation);
+        chest.SetPositionAndRotation(chestBone.position, chestBone.rotation);
+        driver.SetBodyTargets(hips, chest);
+    }
+
+    private static void OrganizePoseGroup(GameObject character, string groupName)
+    {
+        GameObject group = GameObject.Find(groupName);
+        if (group == null)
+            return;
+
+        if (character != null)
+            group.transform.SetPositionAndRotation(character.transform.position, Quaternion.identity);
+
+        string[] order =
+        {
+            "LeftHand",
+            "LeftLowerArm",
+            "RightHand",
+            "RightLowerArm",
+            "Hips",
+            "Chest"
+        };
+        for (int i = 0; i < order.Length; i++)
+        {
+            Transform handle = group.transform.Find(order[i]);
+            if (handle != null)
+                handle.SetSiblingIndex(i);
+        }
+    }
+
+    private static void OrderSetup(Transform parent, params string[] names)
+    {
+        if (parent == null || names == null)
+            return;
+
+        for (int i = 0; i < names.Length; i++)
+        {
+            Transform child = parent.Find(names[i]);
+            if (child != null)
+                child.SetSiblingIndex(i);
+        }
+    }
+
+    private static Transform EnsureHandle(Transform group, string name)
+    {
+        Transform existing = group.Find(name);
+        if (existing != null)
+            return existing;
+
+        var handle = new GameObject(name);
+        handle.transform.SetParent(group, true);
+        return handle.transform;
     }
 
     private static Transform CreateHandPair(Transform parent, string name, Transform chair, Transform desk, float deskTop)
@@ -359,7 +655,7 @@ public static class PoseTestSceneBuilder
         return root.transform;
     }
 
-    private static void SeatOnFurniture(
+    private static GameObject SeatOnFurniture(
         GameObject prefab,
         string name,
         Transform furniture,
@@ -382,9 +678,10 @@ public static class PoseTestSceneBuilder
         driver.SetRestHandsOnLap(restHandsOnLap);
         driver.Apply(pose, leftHand, rightHand);
         driver.SeatHips(seat, Quaternion.LookRotation(face, Vector3.up), seatY, hipAboveSeat);
+        return character;
     }
 
-    private static void SeatOnChair(
+    private static GameObject SeatOnChair(
         GameObject prefab,
         string name,
         Transform chair,
@@ -414,6 +711,7 @@ public static class PoseTestSceneBuilder
         CharacterPoseDriver driver = CharacterPose.Bind(character, sitController);
         driver.Apply(pose, leftHand, rightHand);
         driver.SeatHips(seat, Quaternion.LookRotation(toDesk, Vector3.up), seatY, 0.08f);
+        return character;
     }
 
     private static void PullChairBack(Transform chair, Transform desk, float distance)

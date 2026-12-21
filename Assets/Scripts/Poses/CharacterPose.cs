@@ -25,9 +25,21 @@ public static class CharacterPose
 
     public static void SitRelaxed(GameObject character, RuntimeAnimatorController sitController)
     {
+        SitRelaxed(character, sitController, null, null);
+    }
+
+    public static void SitRelaxed(
+        GameObject character,
+        RuntimeAnimatorController sitController,
+        Transform leftHandTarget,
+        Transform rightHandTarget)
+    {
         CharacterPoseDriver driver = Bind(character, sitController);
-        if (driver != null)
-            driver.Apply(CharacterPoseId.SitRelaxed);
+        if (driver == null)
+            return;
+
+        driver.SetRestHandsOnLap(true);
+        driver.Apply(CharacterPoseId.SitRelaxed, leftHandTarget, rightHandTarget);
     }
 
     public static void SitAtDesk(

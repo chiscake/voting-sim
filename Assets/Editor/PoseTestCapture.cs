@@ -121,12 +121,10 @@ public static class PoseTestCapture
 
     private static Vector3 SideCameraPosition(string groupName, Bounds bounds, Vector3 look)
     {
-        // Three-quarter side so both sitters and the seat contact stay visible.
-        if (groupName == "SofaSetup")
-            return new Vector3(bounds.center.x, 1.42f, bounds.max.z + 4.4f);
-        if (groupName == "DeskSetup")
-            return new Vector3(look.x + 1.8f, 1.28f, look.z + 2.6f);
-        return new Vector3(bounds.max.x + 2.6f, 1.12f, look.z - 0.6f);
+        // Profile from +X so sitters facing +Z and the seat contact stay visible.
+        float height = groupName == "SofaSetup" ? 1.42f : 1.2f;
+        float distance = Mathf.Max(3.2f, bounds.extents.z + 1.6f);
+        return new Vector3(bounds.center.x + distance, height, bounds.center.z);
     }
 
     private static GameObject FindGroup(string groupName)
