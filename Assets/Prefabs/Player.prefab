@@ -162,6 +162,9 @@ MonoBehaviour:
   sprintBobAmount: 0.09
   lookSensitivity: 0.2
   maxLookAngle: 80
+  seatedLookYawLimit: 80
+  seatedLookUpLimit: 60
+  seatedLookDownLimit: 60
   cameraNearClipPlane: 0.05
   cameraCollisionRadius: 0.15
   cameraCollisionSkin: 0.02

@@ -63,10 +63,11 @@ public static class WireSitSeats
             var so = new SerializedObject(sit);
             so.FindProperty("sitAnchor").objectReferenceValue = anchor;
             so.FindProperty("enableSofaTvZoom").boolValue = true;
-            so.FindProperty("seatedCameraLocalY").floatValue = 1.18f;
+            so.FindProperty("seatedCameraLocalY").floatValue = 1.34f;
             // SitAnchor faces +X (toward TV); stand in front of the sofa (+Z local = forward).
             so.FindProperty("standLocalOffset").vector3Value = new Vector3(0f, 0f, 0.85f);
             so.FindProperty("sitPromptText").stringValue = "[E] Сесть на диван";
+            so.FindProperty("bakedSitPose").enumValueIndex = (int)BakedSitPoseId.Sofa;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(root, SofaPrefabPath);
@@ -98,9 +99,9 @@ public static class WireSitSeats
             seat = sofaRoot.TransformPoint(new Vector3(-1.05f, 0.38f, 0f));
         }
 
-        // Match PlayerSitHandler.SeatedCameraLocalY (standing cam ≈ 1.55).
-        const float cameraLocalY = 1.18f;
-        const float seatedEyeAboveSeat = 0.68f;
+        // Fallback eye line before the baked pose raises the camera to the head.
+        const float cameraLocalY = 1.34f;
+        const float seatedEyeAboveSeat = 0.84f;
         Vector3 playerPos = seat;
         playerPos.y = seat.y + seatedEyeAboveSeat - cameraLocalY;
 
@@ -153,6 +154,7 @@ public static class WireSitSeats
             // SitAnchor forward faces the desk; stand back into the aisle (-Z local).
             so.FindProperty("standLocalOffset").vector3Value = new Vector3(0f, 0f, -0.55f);
             so.FindProperty("sitPromptText").stringValue = "[E] Сесть";
+            so.FindProperty("bakedSitPose").enumValueIndex = (int)BakedSitPoseId.OfficeChair;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             // Ensure left-side chairs are NOT sittable.

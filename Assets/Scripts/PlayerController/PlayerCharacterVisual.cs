@@ -81,6 +81,9 @@ public class PlayerCharacterVisual : MonoBehaviour
         spawnedModel.transform.localScale = Vector3.one;
         DisableModelColliders(spawnedModel);
         HideHeadFromGameplayCamera(spawnedModel);
+        // Sit IK moves the feet far from the bind pose. Stale skinned bounds then
+        // cull the shoes as soon as the seated camera turns away and back.
+        KeepSkinnedBoundsCurrent(spawnedModel);
     }
 
     private GameObject ResolveChosenPrefab()
@@ -116,6 +119,10 @@ public class PlayerCharacterVisual : MonoBehaviour
     private void SyncModelToCamera()
     {
         if (!showCharacterModel || spawnedModel == null)
+            return;
+
+        // Sitting reparents the body onto the seat. Leave that pose alone.
+        if (spawnedModel.transform.parent != transform)
             return;
 
         CacheCamera();
@@ -172,6 +179,16 @@ public class PlayerCharacterVisual : MonoBehaviour
         {
             if (colliders[i] != null)
                 colliders[i].enabled = false;
+        }
+    }
+
+    private static void KeepSkinnedBoundsCurrent(GameObject model)
+    {
+        SkinnedMeshRenderer[] skins = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int i = 0; i < skins.Length; i++)
+        {
+            if (skins[i] != null)
+                skins[i].updateWhenOffscreen = true;
         }
     }
 }

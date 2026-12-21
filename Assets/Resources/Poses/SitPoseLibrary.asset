@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 039e73dc399499548a99a6656d4fc182, type: 3}
+  m_Name: SitPoseLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::SitPoseLibrary
+  sitController: {fileID: 9100000, guid: b0e3af879c31399f7b40201abc72cd7a, type: 2}
+  maleSofa:
+    pose: 1
+    characterLocalPosition: {x: -0.9663157, y: 0.05105117, z: 0}
+    characterLocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071067}
+    leftHand:
+      localPosition: {x: -0.8283157, y: 0.59505117, z: 0.024999976}
+      localRotation: {x: -0.12139161, y: -0.604594, z: -0.083116025, w: -0.7828295}
+    rightHand:
+      localPosition: {x: -0.751316, y: 0.5200512, z: 0.014999986}
+      localRotation: {x: -0.15389925, y: 0.7302297, z: -0.13398863, w: 0.6520174}
+    leftLowerArm:
+      localPosition: {x: -1.0263156, y: 0.8200512, z: 0.17876315}
+      localRotation: {x: 0.40788716, y: 0.061521772, z: 0.8810481, w: -0.23151107}
+    rightLowerArm:
+      localPosition: {x: -1.0063156, y: 0.8200511, z: -0.22123682}
+      localRotation: {x: 0.77421606, y: 0.17992352, z: 0.58713615, w: -0.15325874}
+    hips:
+      localPosition: {x: -1.0717906, y: 0.5388196, z: -0.008484006}
+      localRotation: {x: -0.061193746, y: 0.6949346, z: 0.07539675, w: 0.7124862}
+    chest:
+      localPosition: {x: -1.0733699, y: 1.0175323, z: 0.0021015406}
+      localRotation: {x: 0.14005442, y: 0.6879933, z: -0.12222164, w: 0.70150685}
+  femaleSofa:
+    pose: 1
+    characterLocalPosition: {x: -0.95060056, y: -0.038817883, z: 0}
+    characterLocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071067}
+    leftHand:
+      localPosition: {x: -0.8219008, y: 0.6009821, z: 0.032299995}
+      localRotation: {x: 0.043280847, y: 0.6756622, z: -0.10573138, w: 0.728305}
+    rightHand:
+      localPosition: {x: -0.8027014, y: 0.6077821, z: -0.06980002}
+      localRotation: {x: -0.040785026, y: 0.7542946, z: -0.182515, w: 0.6293366}
+    leftLowerArm:
+      localPosition: {x: -1.0136007, y: 0.7381821, z: 0.18199998}
+      localRotation: {x: 0.56895596, y: 0.01985781, z: 0.7095282, w: -0.4152885}
+    rightLowerArm:
+      localPosition: {x: -0.9935999, y: 0.7381821, z: -0.21800005}
+      localRotation: {x: -0.73397595, y: -0.31151658, z: -0.5862382, w: 0.14339265}
+    hips:
+      localPosition: {x: -1.0517901, y: 0.5388196, z: -0.007551551}
+      localRotation: {x: -0.05588719, y: 0.69369245, z: 0.069080606, w: 0.7147694}
+    chest:
+      localPosition: {x: -1.0768384, y: 0.9098564, z: -0.00043821335}
+      localRotation: {x: 0.14578529, y: 0.6850381, z: -0.12794316, w: 0.7022108}
+  maleChair:
+    pose: 1
+    characterLocalPosition: {x: 0, y: -0.054089487, z: 0.031913713}
+    characterLocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+    leftHand:
+      localPosition: {x: -0.004205128, y: -0.117781766, z: 0.3184778}
+      localRotation: {x: -0.78648776, y: 0.14944613, z: 0.11819732, w: -0.5874797}
+    rightHand:
+      localPosition: {x: 0.0011282051, y: -0.15388446, z: 0.30134958}
+      localRotation: {x: 0.79286677, y: 0.3099729, z: 0.08336018, w: 0.5180062}
+    leftLowerArm:
+      localPosition: {x: -0.09167343, y: -0.02332033, z: 0.42627272}
+      localRotation: {x: -0.3215752, y: -0.49795124, z: 0.7909841, w: 0.15158589}
+    rightLowerArm:
+      localPosition: {x: 0.11345477, y: -0.03357673, z: 0.42627272}
+      localRotation: {x: 0.10687229, y: -0.514085, z: 0.84726727, w: -0.08020749}
+    hips:
+      localPosition: {x: 0.0043507763, y: -0.000000030566483, z: 0.24256426}
+      localRotation: {x: 0.6354152, y: -0.01587736, z: -0.0016743686, w: 0.77200574}
+    chest:
+      localPosition: {x: -0.001025641, y: 0.01001303, z: 0.48524708}
+      localRotation: {x: 0.82588816, y: -0.015673218, z: 0.002159583, w: 0.5636121}
+  femaleChair:
+    pose: 1
+    characterLocalPosition: {x: 0, y: -0.051892113, z: -0.014172982}
+    characterLocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+    leftHand:
+      localPosition: {x: -0.014871794, y: -0.09804606, z: 0.31813473}
+      localRotation: {x: 0.7764898, y: 0.004903823, z: -0.057546705, w: 0.6274775}
+    rightHand:
+      localPosition: {x: 0.03748718, y: -0.10789192, z: 0.32162187}
+      localRotation: {x: 0.76268065, y: 0.17412895, z: -0.04917107, w: 0.62095064}
+    leftLowerArm:
+      localPosition: {x: -0.09333333, y: -0.019584587, z: 0.38428858}
+      localRotation: {x: -0.26800153, y: -0.42166892, z: 0.8568153, w: -0.12742913}
+    rightLowerArm:
+      localPosition: {x: 0.11179487, y: -0.029841231, z: 0.38428858}
+      localRotation: {x: -0.15793082, y: 0.4326525, z: -0.8875618, w: -0.010193168}
+    hips:
+      localPosition: {x: 0.004102564, y: -0.0021484876, z: 0.27095523}
+      localRotation: {x: 0.64174706, y: -0.017135246, z: -0.0039418414, w: 0.7667149}
+    chest:
+      localPosition: {x: 0.00022471364, y: 0.012845198, z: 0.47232667}
+      localRotation: {x: 0.83048874, y: -0.017507484, z: 0.00033466576, w: 0.5567603}

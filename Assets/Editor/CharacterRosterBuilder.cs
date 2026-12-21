@@ -42,6 +42,7 @@ public static class CharacterRosterBuilder
 
             ForceReimportVariantModels();
             ConfigureHumanoidRigs(ModelsDir);
+            FemaleHumanoidMapFix.FixAll();
             ConvertEmbeddedMaterialsToUrpLit(ModelsDir);
             BuildPrefabs();
             ConfigurePortraitSprites();
