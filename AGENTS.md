@@ -2,8 +2,8 @@
 
 ## Language
 
-- **Think in English** for all reasoning, planning, tool use, and internal notes — even when the user writes in Russian or another language.
 - **Reply in the user's language** (match the language of their latest message). Code, commits on feature branches, and this file stay English unless project rules say otherwise.
+- **Pull requests in Russian:** write PR titles and descriptions in Russian.
 
 ## Rules for this file
 
@@ -152,7 +152,7 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 - **Commit message format (all branches):** [Conventional Commits](https://www.conventionalcommits.org/) with a **bulleted body**.
   - Subject: `type: short description` — types include `feat`, `fix`, `docs`, `refactor`, `style`, `test`, `chore`, `build`, `ci`, `perf`.
   - Body: bullet list of what changed (`- …`).
-  - On **`main`:** subject description and bullets in **Russian** (type stays English).
+  - On **`main`:** subject description and bullets in **Russian** (type stays English), using past tense / past-passive participle form («добавлено/добавлена/добавлены», «исправлено», «обновлено»), not infinitive («добавить»).
   - On feature branches: English is OK.
   - Example:
 
