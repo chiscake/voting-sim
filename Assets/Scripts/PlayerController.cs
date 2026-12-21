@@ -22,6 +22,14 @@ public class PlayerController : MonoBehaviour
     public float lookSensitivity = 0.2f;
     public float maxLookAngle = 80f;
 
+    [Header("Seated Look Limits")]
+    [Tooltip("Max left/right head turn from the seat facing, in degrees, while sitting.")]
+    public float seatedLookYawLimit = 60f;
+    [Tooltip("Max upward head tilt while sitting, in degrees.")]
+    public float seatedLookUpLimit = 35f;
+    [Tooltip("Max downward head tilt while sitting, in degrees.")]
+    public float seatedLookDownLimit = 45f;
+
     [Header("Camera Collision")]
     [Tooltip("Near clip plane for the gameplay camera. Must stay below capsule clearance at eye height.")]
     public float cameraNearClipPlane = 0.05f;

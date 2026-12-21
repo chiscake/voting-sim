@@ -78,6 +78,28 @@ public class CharacterPoseDriver : MonoBehaviour
         Evaluate();
     }
 
+    /// <summary>
+    /// Applies a sit pose whose hand, elbow, hips, and chest handles were baked from PoseTest.
+    /// </summary>
+    public void ApplyBakedSit(
+        CharacterPoseId nextPose,
+        Transform leftHand,
+        Transform rightHand,
+        Transform leftLowerArm,
+        Transform rightLowerArm,
+        Transform hips,
+        Transform chest)
+    {
+        leftHandTarget = leftHand;
+        rightHandTarget = rightHand;
+        leftLowerArmTarget = leftLowerArm;
+        rightLowerArmTarget = rightLowerArm;
+        hipsTarget = hips;
+        chestTarget = chest;
+        pose = nextPose;
+        Evaluate();
+    }
+
     public void Clear()
     {
         pose = CharacterPoseId.None;

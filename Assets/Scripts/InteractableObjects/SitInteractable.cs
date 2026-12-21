@@ -1,6 +1,16 @@
 using UnityEngine;
 
 /// <summary>
+/// Which PoseTest bake a seat uses when the player sits.
+/// </summary>
+public enum BakedSitPoseId
+{
+    None = 0,
+    Sofa = 1,
+    OfficeChair = 2
+}
+
+/// <summary>
 /// Seat the player can sit on via Interact (E). While seated, Jump (Space) stands up
 /// instead of jumping — see <see cref="PlayerSitHandler"/>.
 /// Place on the furniture wrapper root (Visual+Colliders) so raycasts on Body hit this via
@@ -20,8 +30,11 @@ public class SitInteractable : MonoBehaviour, IInteractable
     [Tooltip("World offset from sitAnchor used when standing (so the player clears the furniture).")]
     [SerializeField] private Vector3 standLocalOffset = new Vector3(0f, 0f, 0.65f);
 
-    [Tooltip("Main Camera local Y while seated on this seat. Standing prefab cam ≈ 1.55. Sofa ≈ 1.18; chairs sit lower.")]
+    [Tooltip("Fallback Main Camera local Y while seated. Standing prefab cam ≈ 1.55. A baked sit pose raises the camera to the character eye line.")]
     [SerializeField] private float seatedCameraLocalY = 1.18f;
+
+    [Tooltip("Pose baked from PoseTest. Sofa and office chair use their tuned sit poses.")]
+    [SerializeField] private BakedSitPoseId bakedSitPose;
 
     [Header("Sofa TV zoom")]
     [Tooltip("When true and the player is seated here, looking at a TV applies camera FOV zoom.")]
@@ -34,6 +47,7 @@ public class SitInteractable : MonoBehaviour, IInteractable
     public Transform TvTarget => tvTarget;
     public Transform SitAnchor => sitAnchor != null ? sitAnchor : transform;
     public float SeatedCameraLocalY => seatedCameraLocalY;
+    public BakedSitPoseId BakedSitPose => bakedSitPose;
 
     public string GetInteractPrompt()
     {
