@@ -1,9 +1,13 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Spawns the character chosen on the creation screen onto the gameplay player.
-/// Visibility defaults to off so the first-person camera stays unchanged.
+/// The body stays visible in first person; head, hair, and eye meshes are
+/// shadows-only so the gameplay camera never draws them, including when the
+/// wall-clip handler pulls the camera out of the head.
 /// </summary>
+[DefaultExecutionOrder(100)]
 public class PlayerCharacterVisual : MonoBehaviour
 {
     [Header("Chosen Models")]
@@ -11,10 +15,17 @@ public class PlayerCharacterVisual : MonoBehaviour
     [SerializeField] private GameObject femalePrefab;
 
     [Header("Visibility")]
-    [Tooltip("When off, the chosen model stays hidden and the first-person camera is unchanged.")]
-    [SerializeField] private bool showCharacterModel = false;
+    [Tooltip("When on, the chosen body is shown. Head meshes stay hidden from the gameplay camera.")]
+    [SerializeField] private bool showCharacterModel = true;
+
+    [Header("Camera Alignment")]
+    [Tooltip("Rest offset from the player root so the neck sits behind the eye camera.")]
+    [SerializeField] private Vector3 bodyLocalOffset = new Vector3(0f, 0f, -0.08f);
 
     private GameObject spawnedModel;
+    private Camera gameplayCamera;
+    private Vector3 restCameraLocal;
+    private bool restCaptured;
 
     public bool ShowCharacterModel
     {
@@ -30,6 +41,7 @@ public class PlayerCharacterVisual : MonoBehaviour
 
     private void Start()
     {
+        CacheCamera();
         SpawnChosenModel();
         ApplyVisibility();
     }
@@ -38,6 +50,11 @@ public class PlayerCharacterVisual : MonoBehaviour
     {
         if (Application.isPlaying)
             ApplyVisibility();
+    }
+
+    private void LateUpdate()
+    {
+        SyncModelToCamera();
     }
 
     public void SetShowCharacterModel(bool visible)
@@ -59,10 +76,11 @@ public class PlayerCharacterVisual : MonoBehaviour
 
         spawnedModel = Instantiate(prefab, transform);
         spawnedModel.name = prefab.name;
-        spawnedModel.transform.localPosition = Vector3.zero;
+        spawnedModel.transform.localPosition = bodyLocalOffset;
         spawnedModel.transform.localRotation = Quaternion.identity;
         spawnedModel.transform.localScale = Vector3.one;
         DisableModelColliders(spawnedModel);
+        HideHeadFromGameplayCamera(spawnedModel);
     }
 
     private GameObject ResolveChosenPrefab()
@@ -76,6 +94,75 @@ public class PlayerCharacterVisual : MonoBehaviour
     {
         if (spawnedModel != null)
             spawnedModel.SetActive(showCharacterModel);
+    }
+
+    private void CacheCamera()
+    {
+        if (gameplayCamera != null)
+            return;
+
+        gameplayCamera = GetComponentInChildren<Camera>();
+        if (gameplayCamera != null && !restCaptured)
+        {
+            restCameraLocal = gameplayCamera.transform.localPosition;
+            restCaptured = true;
+        }
+    }
+
+    /// <summary>
+    /// Keep the body under the eye after look, head-bob, and the wall-clip camera shift.
+    /// Yaw already follows the player root; pitch stays on the camera.
+    /// </summary>
+    private void SyncModelToCamera()
+    {
+        if (!showCharacterModel || spawnedModel == null)
+            return;
+
+        CacheCamera();
+        if (gameplayCamera == null || !restCaptured)
+            return;
+
+        Vector3 camLocal = gameplayCamera.transform.localPosition;
+        spawnedModel.transform.localPosition = new Vector3(
+            bodyLocalOffset.x + camLocal.x - restCameraLocal.x,
+            bodyLocalOffset.y,
+            bodyLocalOffset.z + camLocal.z - restCameraLocal.z);
+        spawnedModel.transform.localRotation = Quaternion.identity;
+    }
+
+    private static void HideHeadFromGameplayCamera(GameObject model)
+    {
+        Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+        int hidden = 0;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer renderer = renderers[i];
+            if (renderer == null || !IsHeadVisual(renderer.gameObject.name))
+                continue;
+
+            renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            hidden++;
+        }
+
+        if (hidden == 0)
+            Debug.LogWarning("PlayerCharacterVisual: no head renderers found to hide on " + model.name);
+    }
+
+    private static bool IsHeadVisual(string objectName)
+    {
+        if (string.IsNullOrEmpty(objectName))
+            return false;
+
+        if (objectName.IndexOf("Head", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            return true;
+        if (objectName.StartsWith("Hair", System.StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (objectName.StartsWith("Eye", System.StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (objectName.StartsWith("Eyebrow", System.StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return false;
     }
 
     private static void DisableModelColliders(GameObject model)
