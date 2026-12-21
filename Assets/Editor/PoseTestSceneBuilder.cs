@@ -23,11 +23,32 @@ public static class PoseTestSceneBuilder
     private const string FemaleSemi = "Assets/Prefabs/Characters/PlayerVariant_F_SemiFormal_01.prefab";
 
     private const string SofaPrefab = "Assets/Art/Interior/Home/Prefabs/Sofa.prefab";
-    private const string HomeChairPrefab = "Assets/Art/Interior/Home/Prefabs/Chair.prefab";
+    private const string OfficeChairPrefab = "Assets/Art/Interior/PollingStation/Prefabs/OfficeChair.prefab";
     private const string DeskGroupPrefab = "Assets/Art/Interior/PollingStation/Prefabs/DeskAndChairs.prefab";
 
     public static string MediaDir = "/cursor/stores/self/media/poses";
     public static string OutputDir = "/opt/cursor/artifacts/poses";
+
+    public static void ResolveCaptureDirs()
+    {
+        MediaDir = EnsureCaptureDir(MediaDir, Path.Combine("PoseCaptures", "media"));
+        OutputDir = EnsureCaptureDir(OutputDir, "PoseCaptures");
+    }
+
+    private static string EnsureCaptureDir(string preferred, string fallbackRelative)
+    {
+        try
+        {
+            Directory.CreateDirectory(preferred);
+            return preferred;
+        }
+        catch (System.Exception)
+        {
+            string fallback = Path.GetFullPath(Path.Combine(Application.dataPath, "..", fallbackRelative));
+            Directory.CreateDirectory(fallback);
+            return fallback;
+        }
+    }
 
     [MenuItem("Voting Sim/Build Pose Test Scene")]
     public static void BuildMenu()
@@ -252,22 +273,60 @@ public static class PoseTestSceneBuilder
 
     private static void PlaceChairPair(Transform parent, RuntimeAnimatorController sitController)
     {
-        GameObject chairPrefab = LoadPrefab(HomeChairPrefab);
         GameObject malePrefab = LoadPrefab(MaleCasual);
         GameObject femalePrefab = LoadPrefab(FemaleCasual);
 
-        GameObject chairM = (GameObject)PrefabUtility.InstantiatePrefab(chairPrefab);
-        chairM.name = "Chair_Male";
-        chairM.transform.SetParent(parent, true);
-        chairM.transform.SetPositionAndRotation(new Vector3(-1.15f, 0f, -8f), Quaternion.Euler(0f, 180f, 0f));
+        GameObject chairM = PlaceOfficeChair(parent, "Chair_Male", new Vector3(-1.15f, 0f, -8f), 180f);
+        GameObject chairF = PlaceOfficeChair(parent, "Chair_Female", new Vector3(1.15f, 0f, -8f), 180f);
 
-        GameObject chairF = (GameObject)PrefabUtility.InstantiatePrefab(chairPrefab);
-        chairF.name = "Chair_Female";
-        chairF.transform.SetParent(parent, true);
-        chairF.transform.SetPositionAndRotation(new Vector3(1.15f, 0f, -8f), Quaternion.Euler(0f, 180f, 0f));
+        SeatOnOfficeChair(malePrefab, "MaleCasual_Chair", chairM.transform, sitController, 180f);
+        SeatOnOfficeChair(femalePrefab, "FemaleCasual_Chair", chairF.transform, sitController, 180f);
+    }
 
-        SeatOnFurniture(malePrefab, "MaleCasual_Chair", chairM.transform, sitController, CharacterPoseId.SitRelaxed, 0.06f, null, null);
-        SeatOnFurniture(femalePrefab, "FemaleCasual_Chair", chairF.transform, sitController, CharacterPoseId.SitRelaxed, 0.06f, null, null);
+    private static GameObject PlaceOfficeChair(Transform parent, string name, Vector3 position, float yaw)
+    {
+        GameObject prefab = LoadPrefab(OfficeChairPrefab);
+        GameObject chair = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        chair.name = name;
+        chair.transform.SetParent(parent, true);
+
+        // Keep the prefab's upright rotation, then yaw to the seat facing.
+        Quaternion upright = chair.transform.rotation;
+        Bounds bounds = ComputeBounds(chair.transform);
+        if (bounds.size.y < bounds.size.z || bounds.max.y < 0.5f)
+            upright = Quaternion.Euler(270f, 0f, 0f);
+        chair.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f) * upright);
+
+        bounds = ComputeBounds(chair.transform);
+        if (Mathf.Abs(bounds.min.y) > 0.01f)
+            chair.transform.position += Vector3.up * -bounds.min.y;
+
+        return chair;
+    }
+
+    private static void SeatOnOfficeChair(
+        GameObject prefab,
+        string name,
+        Transform chair,
+        RuntimeAnimatorController sitController,
+        float yaw)
+    {
+        Bounds bounds = ComputeNamedBounds(chair, "Fabric_plastic_part");
+        if (bounds.size.sqrMagnitude < 0.01f)
+            bounds = ComputeBounds(chair);
+
+        Vector3 face = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+        Vector3 seat = bounds.center;
+        float seatY = EstimateSeatY(chair, bounds, seat);
+        if (seatY > 0.56f || seatY < 0.36f)
+            seatY = 0.47f;
+        seat.y = seatY;
+
+        GameObject character = SpawnCharacter(prefab, name, chair.parent);
+        CharacterPoseDriver driver = CharacterPose.Bind(character, sitController);
+        driver.SetRestHandsOnLap(true);
+        driver.Apply(CharacterPoseId.SitRelaxed);
+        driver.SeatHips(seat, Quaternion.LookRotation(face, Vector3.up), seatY, 0.08f);
     }
 
     private static Transform CreateHandPair(Transform parent, string name, Transform chair, Transform desk, float deskTop)

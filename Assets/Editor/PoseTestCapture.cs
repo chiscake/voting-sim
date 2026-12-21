@@ -17,6 +17,7 @@ public static class PoseTestCapture
 
     public static string CaptureAll()
     {
+        PoseTestSceneBuilder.ResolveCaptureDirs();
         Directory.CreateDirectory(PoseTestSceneBuilder.OutputDir);
         Directory.CreateDirectory(PoseTestSceneBuilder.MediaDir);
 
