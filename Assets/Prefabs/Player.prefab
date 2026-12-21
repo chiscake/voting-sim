@@ -250,7 +250,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCharacterVisual
   malePrefab: {fileID: 2090652470461695912, guid: 5d5d7720890cd178387e255b94029871, type: 3}
   femalePrefab: {fileID: 4615039959340407994, guid: 53d6213bf297178c594bae43c16df038, type: 3}
-  showCharacterModel: 0
+  showCharacterModel: 1
+  bodyLocalOffset: {x: 0, y: 0, z: -0.08}
 --- !u!1 &5533045825753941713
 GameObject:
   m_ObjectHideFlags: 0
@@ -521,7 +522,7 @@ Transform:
   m_GameObject: {fileID: 7823673614746374677}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: 0}
+  m_LocalPosition: {x: 0, y: 1.68, z: 0.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
