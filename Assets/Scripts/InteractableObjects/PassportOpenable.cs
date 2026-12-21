@@ -1,4 +1,9 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
+#endif
 
 /// <summary>
 /// Open/close for the Shared passport (E toggles via <see cref="IInteractable"/>).
@@ -9,7 +14,9 @@ using UnityEngine;
 /// The same mesh carries a second (paper) submesh: two rectangles that share one edge on the spine arc and
 /// reach the spine edges of PageRight and PageLeft, so the open spread shows only page-coloured surfaces.
 /// Layout expected from Passport.fbx: book extends -X from the spine, thickness along Y, spine axis Z.
+/// Start Open also previews the open pose in Edit Mode so Scene View matches Play.
 /// </summary>
+[ExecuteAlways]
 public class PassportOpenable : MonoBehaviour, IInteractable
 {
     [SerializeField] private Transform hinge;
@@ -43,6 +50,7 @@ public class PassportOpenable : MonoBehaviour, IInteractable
     private float _spineHalfHeight;
     private float _spineThickness;
     private Mesh _spineMesh;
+    private Mesh _authoredSpineMesh;
     private Transform _pageLeft;
     private Transform _pageRight;
     private Vector3 _pageRightEdge0;
@@ -61,23 +69,133 @@ public class PassportOpenable : MonoBehaviour, IInteractable
 
     private void Awake()
     {
-        EnsureInitialized();
-        _isOpen = startOpen;
-        _progress = startOpen ? 1f : 0f;
-        ApplyPose(_progress);
+        ApplyStartPose();
         if (GetComponent<PassportDataPage>() == null)
             gameObject.AddComponent<PassportDataPage>();
     }
 
+    private void OnEnable()
+    {
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            EditorSceneManager.sceneSaving -= OnSceneSaving;
+            EditorSceneManager.sceneSaving += OnSceneSaving;
+            EditorSceneManager.sceneSaved -= OnSceneSaved;
+            EditorSceneManager.sceneSaved += OnSceneSaved;
+            ApplyStartPose();
+        }
+#endif
+    }
+
+    private void OnDisable()
+    {
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            EditorSceneManager.sceneSaving -= OnSceneSaving;
+            EditorSceneManager.sceneSaved -= OnSceneSaved;
+            RestoreClosedPreview();
+        }
+#endif
+    }
+
     private void OnDestroy()
     {
-        if (_spineMesh != null)
+        RestoreAuthoredSpineMesh();
+        ReleaseSpineMesh();
+    }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (Application.isPlaying)
+            return;
+
+        EditorApplication.delayCall -= ApplyEditorPreviewDelayed;
+        EditorApplication.delayCall += ApplyEditorPreviewDelayed;
+    }
+
+    private void ApplyEditorPreviewDelayed()
+    {
+        if (this == null || Application.isPlaying)
+            return;
+
+        ApplyStartPose();
+        var page = GetComponent<PassportDataPage>();
+        if (page != null)
+            page.RefreshEditorPreview();
+    }
+
+    private void OnPlayModeStateChanged(PlayModeStateChange state)
+    {
+        if (state == PlayModeStateChange.ExitingEditMode)
+            RestoreClosedPreview();
+    }
+
+    private void OnSceneSaving(Scene scene, string path)
+    {
+        if (!Application.isPlaying)
+            RestoreClosedPreview();
+    }
+
+    private void OnSceneSaved(Scene scene)
+    {
+        if (!Application.isPlaying)
+            ApplyStartPose();
+    }
+#endif
+
+    private void ApplyStartPose()
+    {
+        EnsureInitialized();
+        EnsureRuntimeSpineMesh();
+        _isOpen = startOpen;
+        _progress = startOpen ? 1f : 0f;
+        ApplyPose(_progress);
+    }
+
+    private void EnsureRuntimeSpineMesh()
+    {
+        if (spine != null && _spineMesh != null)
+            spine.sharedMesh = _spineMesh;
+    }
+
+    private void RestoreClosedPreview()
+    {
+        if (!_initialized)
+            return;
+
+        _isOpen = false;
+        _progress = 0f;
+        ApplyPose(0f);
+        RestoreAuthoredSpineMesh();
+    }
+
+    private void RestoreAuthoredSpineMesh()
+    {
+        if (spine != null && _authoredSpineMesh != null)
+            spine.sharedMesh = _authoredSpineMesh;
+    }
+
+    private void ReleaseSpineMesh()
+    {
+        if (_spineMesh == null)
+            return;
+
+        if (Application.isPlaying)
             Destroy(_spineMesh);
+        else
+            DestroyImmediate(_spineMesh);
+        _spineMesh = null;
     }
 
     private void Update()
     {
-        if (!IsAnimating)
+        if (!Application.isPlaying || !IsAnimating)
             return;
 
         float target = _isOpen ? 1f : 0f;
@@ -169,6 +287,8 @@ public class PassportOpenable : MonoBehaviour, IInteractable
             spine.transform.localPosition = Vector3.zero;
             spine.transform.localRotation = Quaternion.identity;
             spine.transform.localScale = Vector3.one;
+            if (_authoredSpineMesh == null)
+                _authoredSpineMesh = spine.sharedMesh;
             _spineMesh = new Mesh { name = "PassportSpineRuntime", hideFlags = HideFlags.DontSave };
             _spineMesh.MarkDynamic();
             spine.sharedMesh = _spineMesh;
