@@ -10,6 +10,7 @@ public class PlayerPhoneFovHandler
 {
     private readonly PlayerController owner;
     private bool active;
+    private bool returning;
     private float defaultFov = 60f;
     private bool fovCaptured;
 
@@ -31,19 +32,33 @@ public class PlayerPhoneFovHandler
     {
         CaptureDefaultFov();
         active = true;
+        returning = false;
         if (FovLerpSpeed <= 0.0001f && owner.mainCamera != null)
             owner.mainCamera.fieldOfView = ZoomedFov;
     }
 
     /// <summary>
-    /// Release phone FOV and snap back to default. TV zoom may resume on the next
-    /// unpaused sit update if the player is still looking at the TV.
+    /// Release phone FOV back toward default using the same lerp speed as the zoom-in.
+    /// TV zoom may resume once the return finishes.
     /// </summary>
     public void End()
     {
-        active = false;
-        if (owner.mainCamera != null && fovCaptured)
+        if (!fovCaptured || owner.mainCamera == null || FovLerpSpeed <= 0.0001f || !active)
+        {
+            active = false;
+            returning = false;
+            if (owner.mainCamera != null && fovCaptured)
+                owner.mainCamera.fieldOfView = defaultFov;
+            return;
+        }
+
+        returning = true;
+        if (Mathf.Abs(owner.mainCamera.fieldOfView - defaultFov) < 0.05f)
+        {
             owner.mainCamera.fieldOfView = defaultFov;
+            active = false;
+            returning = false;
+        }
     }
 
     public void Update()
@@ -53,12 +68,17 @@ public class PlayerPhoneFovHandler
 
         CaptureDefaultFov();
 
-        float targetFov = ZoomedFov;
+        float targetFov = returning ? defaultFov : ZoomedFov;
         float lerpSpeed = FovLerpSpeed;
         // lerp speed 0 → snap immediately (no ease-in).
         if (lerpSpeed <= 0.0001f)
         {
             owner.mainCamera.fieldOfView = targetFov;
+            if (returning)
+            {
+                active = false;
+                returning = false;
+            }
             return;
         }
 
@@ -69,7 +89,14 @@ public class PlayerPhoneFovHandler
             dt * lerpSpeed);
 
         if (Mathf.Abs(owner.mainCamera.fieldOfView - targetFov) < 0.05f)
+        {
             owner.mainCamera.fieldOfView = targetFov;
+            if (returning)
+            {
+                active = false;
+                returning = false;
+            }
+        }
     }
 
     private void CaptureDefaultFov()

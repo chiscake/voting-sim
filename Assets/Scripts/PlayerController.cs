@@ -61,10 +61,15 @@ public class PlayerController : MonoBehaviour
     [Header("Phone FOV Zoom")]
     [Tooltip("Gameplay camera FOV while the phone modal is open (default standing FOV is typically ~60).")]
     [SerializeField] private float phoneZoomedFov = 32f;
-    [Tooltip("Unscaled-time lerp speed toward phoneZoomedFov. Set to 0 for an instant snap.")]
+    [Tooltip("Unscaled-time lerp speed toward phoneZoomedFov. Set to 0 for an instant snap; non-zero also enables the phone slide-in/out animation.")]
     [SerializeField] private float phoneFovLerpSpeed = 10f;
+    [Tooltip("Unscaled slide speed in full phone-slide lengths per second (6 = ~0.17s each way). Used only when phoneFovLerpSpeed is non-zero.")]
+    [SerializeField] private float phoneSlideSpeed = 6f;
     public float PhoneZoomedFov => phoneZoomedFov;
     public float PhoneFovLerpSpeed => phoneFovLerpSpeed;
+    public float PhoneSlideSpeed => phoneSlideSpeed;
+    public bool PhoneSlideAnimationEnabled => phoneFovLerpSpeed > 0.0001f;
+    public bool IsPhoneFovActive => phoneFovHandler != null && phoneFovHandler.IsActive;
 
 #if UNITY_EDITOR
     public void EditorSetInteractionKeyHint(VsKeyHint hint) => interactionKeyHint = hint;
@@ -241,7 +246,7 @@ public class PlayerController : MonoBehaviour
         SetCrosshairVisible(false);
 
         if (phoneUiController != null)
-            phoneUiController.Show(screenId);
+            phoneUiController.Show(screenId, PhoneSlideAnimationEnabled, phoneSlideSpeed);
         else
         {
             if (phoneView != null) phoneView.SetActive(true);
@@ -259,7 +264,7 @@ public class PlayerController : MonoBehaviour
         LockCursor();
 
         if (phoneUiController != null)
-            phoneUiController.Hide();
+            phoneUiController.Hide(PhoneSlideAnimationEnabled, phoneSlideSpeed);
         else
         {
             if (phoneView != null) phoneView.SetActive(false);

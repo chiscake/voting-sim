@@ -37,10 +37,10 @@ public class PassportOpenable : MonoBehaviour, IInteractable
     private const float GutterLift = 0.0003f;
 
     private bool _initialized;
-    private Quaternion _closedWorldRotation;
-    private Vector3 _closedWorldPosition;
-    private Vector3 _closedCenter;
-    private Vector3 _turnAxis = Vector3.up;
+    private Transform[] _posedRoots;
+    private Vector3[] _posedRootInitialPositions;
+    private Quaternion[] _posedRootInitialRotations;
+    private Vector3 _closedCenterLocal;
     private Vector3 _closedHingePosition;
     private Quaternion _closedHingeRotation;
     private float _halfGap;
@@ -242,7 +242,11 @@ public class PassportOpenable : MonoBehaviour, IInteractable
     public void EnsureInitialized()
     {
         if (_initialized)
+        {
+            if (_posedRoots == null || _posedRootInitialPositions == null || _posedRootInitialRotations == null)
+                CachePosedRoots();
             return;
+        }
 
         if (hinge == null)
             hinge = FindDeep(transform, "CoverFront");
@@ -295,12 +299,45 @@ public class PassportOpenable : MonoBehaviour, IInteractable
             CachePageEdges();
         }
 
-        _closedWorldRotation = transform.rotation;
-        _closedWorldPosition = transform.position;
-        _closedCenter = RendererCenter();
-        _turnAxis = transform.up.sqrMagnitude > 1e-6f ? transform.up.normalized : Vector3.up;
+        CachePosedRoots();
 
         _initialized = true;
+    }
+
+    /// <summary>
+    /// The root Transform is the authored placement (where the passport lies closed) and is never moved by
+    /// pose playback. The open preview offsets only the visual/collider children in root-local space, so a
+    /// prefab instantiated at the origin (before the designer drags it) or reloaded while Start Open is on
+    /// can never snap its root back to (0, 0, 0).
+    /// </summary>
+    private void CachePosedRoots()
+    {
+        Transform visual = transform.Find("Visual");
+        Transform colliders = transform.Find("Colliders");
+
+        if (visual == null && colliders == null)
+        {
+            var roots = new System.Collections.Generic.List<Transform>(transform.childCount);
+            for (int i = 0; i < transform.childCount; i++)
+                roots.Add(transform.GetChild(i));
+            _posedRoots = roots.ToArray();
+        }
+        else
+        {
+            _posedRoots = visual != null && colliders != null
+                ? new[] { visual, colliders }
+                : new[] { visual != null ? visual : colliders };
+        }
+
+        _posedRootInitialPositions = new Vector3[_posedRoots.Length];
+        _posedRootInitialRotations = new Quaternion[_posedRoots.Length];
+        for (int i = 0; i < _posedRoots.Length; i++)
+        {
+            _posedRootInitialPositions[i] = _posedRoots[i].localPosition;
+            _posedRootInitialRotations[i] = _posedRoots[i].localRotation;
+        }
+
+        _closedCenterLocal = transform.InverseTransformPoint(RendererCenter());
     }
 
     private Vector3 RendererCenter()
@@ -332,11 +369,21 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         RebuildSpine(alpha, arcLength);
 
         // Closed, the spine stays on the side. Opening turns the book 90 degrees
-        // so the reading pose shows one page above the other.
-        Quaternion turn = Quaternion.AngleAxis(eased * 90f, _turnAxis);
-        transform.SetPositionAndRotation(
-            _closedCenter + turn * (_closedWorldPosition - _closedCenter),
-            turn * _closedWorldRotation);
+        // so the reading pose shows one page above the other. The turn happens in
+        // root-local space so the root Transform itself stays at its authored placement.
+        Quaternion turn = Quaternion.AngleAxis(eased * 90f, Vector3.up);
+        Vector3 turnOffset = _closedCenterLocal - turn * _closedCenterLocal;
+        if (_posedRoots != null)
+        {
+            for (int i = 0; i < _posedRoots.Length; i++)
+            {
+                Transform posed = _posedRoots[i];
+                if (posed == null)
+                    continue;
+                posed.localPosition = turnOffset + turn * _posedRootInitialPositions[i];
+                posed.localRotation = turn * _posedRootInitialRotations[i];
+            }
+        }
     }
 
     /// <summary>End of an arc of fixed length that starts at the origin heading +X and turns left by alpha.</summary>

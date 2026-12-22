@@ -393,6 +393,13 @@ public class PlayerSitHandler
 
     private void UpdateSofaTvZoom()
     {
+        // Phone FOV zoom owns the camera while open and while zooming back out on close.
+        if (owner.IsPhoneFovActive)
+        {
+            debugHasTvLook = false;
+            return;
+        }
+
         if (owner.mainCamera == null || currentSeat == null || !currentSeat.EnableSofaTvZoom
             || owner.isPaused || owner.isDrawingMode)
         {
