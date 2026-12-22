@@ -31,6 +31,12 @@ public class PlayerInteractionHandler
         CheckLookAtObject();
     }
 
+    /// <summary>Removes the hover highlight while interaction scanning is suspended (e.g. phone modal open).</summary>
+    public void ClearOutline()
+    {
+        DisableCurrentOutline();
+    }
+
     private void HandleInteractions()
     {
         // Взаимодействие по клавише E (interactAction)

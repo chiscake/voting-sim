@@ -243,6 +243,8 @@ public class PlayerController : MonoBehaviour
         if (interactionKeyHint != null)
             interactionKeyHint.Clear();
 
+        interactionHandler?.ClearOutline();
+
         SetCrosshairVisible(false);
 
         if (phoneUiController != null)
