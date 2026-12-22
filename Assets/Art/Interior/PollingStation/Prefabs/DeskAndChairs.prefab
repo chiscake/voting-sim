@@ -341,6 +341,7 @@ MonoBehaviour:
   sitAnchor: {fileID: 556818914494739013}
   standLocalOffset: {x: 0, y: 0, z: -0.55}
   seatedCameraLocalY: 0.98
+  bakedSitPose: 2
   enableSofaTvZoom: 0
   tvTarget: {fileID: 0}
 --- !u!4 &2175051998243620502 stripped

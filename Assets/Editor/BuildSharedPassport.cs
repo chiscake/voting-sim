@@ -147,6 +147,8 @@ public static class BuildSharedPassport
 
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
         importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+        // QuickOutline reads/writes vertices, normals, UV3 and triangles on every child mesh.
+        importer.isReadable = true;
         string[] names = { "M_PassportCover", "M_PassportInnerPage", "M_PassportPaper", "M_PassportNavyEdge" };
         string[] paths = { MatCover, MatInner, MatPaper, MatNavy };
         var external = importer.GetExternalObjectMap();
@@ -237,6 +239,7 @@ public static class BuildSharedPassport
         root.AddComponent<TurnOffOutline>();
 
         var openable = root.AddComponent<PassportOpenable>();
+        root.AddComponent<PassportDataPage>();
         var so = new SerializedObject(openable);
         so.FindProperty("hinge").objectReferenceValue = coverFront;
         so.FindProperty("coverBack").objectReferenceValue = coverBack;

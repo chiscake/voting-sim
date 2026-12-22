@@ -19,10 +19,28 @@ public class PlayerLookHandler
         float mouseX = lookInput.x * owner.lookSensitivity;
         float mouseY = lookInput.y * owner.lookSensitivity;
 
-        owner.transform.Rotate(Vector3.up * mouseX);
+        bool sitting = owner.SitHandler != null && owner.SitHandler.IsSitting && owner.SitHandler.CurrentSeat != null;
+        if (sitting)
+            ApplySeatedYaw(mouseX);
+        else
+            owner.transform.Rotate(Vector3.up * mouseX);
 
         verticalRotation -= mouseY;
-        verticalRotation = Mathf.Clamp(verticalRotation, -owner.maxLookAngle, owner.maxLookAngle);
+        float upLimit = sitting ? Mathf.Max(0f, owner.seatedLookUpLimit) : owner.maxLookAngle;
+        float downLimit = sitting ? Mathf.Max(0f, owner.seatedLookDownLimit) : owner.maxLookAngle;
+        verticalRotation = Mathf.Clamp(verticalRotation, -upLimit, downLimit);
         owner.mainCamera.transform.localRotation = Quaternion.Euler(verticalRotation, 0f, 0f);
+    }
+
+    private void ApplySeatedYaw(float mouseX)
+    {
+        float seatYaw;
+        if (!owner.SitHandler.TryGetSeatedLookYaw(out seatYaw))
+            seatYaw = owner.transform.eulerAngles.y;
+
+        float yawOffset = Mathf.DeltaAngle(seatYaw, owner.transform.eulerAngles.y) + mouseX;
+        float yawLimit = Mathf.Max(0f, owner.seatedLookYawLimit);
+        yawOffset = Mathf.Clamp(yawOffset, -yawLimit, yawLimit);
+        owner.transform.rotation = Quaternion.Euler(0f, seatYaw + yawOffset, 0f);
     }
 }
