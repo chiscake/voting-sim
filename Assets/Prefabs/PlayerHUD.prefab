@@ -86,6 +86,7 @@ GameObject:
   - component: {fileID: 3881050299005658234}
   - component: {fileID: 8911318728177890716}
   - component: {fileID: 2218813515837897908}
+  - component: {fileID: 3978276617261833189}
   m_Layer: 5
   m_Name: Crosshair
   m_TagString: Untagged
@@ -107,11 +108,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 733029663388476473}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 956, y: 536}
-  m_SizeDelta: {x: 10, y: 10}
-  m_Pivot: {x: 0, y: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 14, y: 14}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8911318728177890716
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -150,6 +151,18 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3978276617261833189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2494510706504432376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45b60cda0455e39418d488f196f85d97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CrosshairPixelSnap
 --- !u!1 &3150614084780098287
 GameObject:
   m_ObjectHideFlags: 0

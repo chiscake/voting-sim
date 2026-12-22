@@ -44,9 +44,7 @@ public class PlayerInteractionHandler
         {
             if (owner.mainCamera != null)
             {
-                Ray ray = new Ray(owner.mainCamera.transform.position, owner.mainCamera.transform.forward);
-                // Передаем interactLayerMask в Raycast
-                if (Physics.Raycast(ray, out RaycastHit hit, owner.pickUpRange, interactLayerMask))
+                if (TryGetInteractionHit(out RaycastHit hit))
                 {
                     // Visual+Colliders wrappers keep IInteractable on the root, collider on Body.
                     IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
@@ -59,13 +57,38 @@ public class PlayerInteractionHandler
         }
     }
 
+    private bool TryGetInteractionHit(out RaycastHit hit)
+    {
+        hit = new RaycastHit();
+        if (owner.mainCamera == null)
+            return false;
+
+        Transform cameraTransform = owner.mainCamera.transform;
+        Ray ray = new Ray(cameraTransform.position, cameraTransform.forward);
+        RaycastHit[] hits = Physics.RaycastAll(ray, owner.pickUpRange, interactLayerMask);
+
+        float closest = float.PositiveInfinity;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            // Skip the player's own colliders (e.g. the capsule that contains the camera).
+            if (hits[i].collider.transform.IsChildOf(owner.transform))
+                continue;
+
+            if (hits[i].distance < closest)
+            {
+                closest = hits[i].distance;
+                hit = hits[i];
+            }
+        }
+
+        return closest < float.PositiveInfinity;
+    }
+
     private void CheckLookAtObject()
     {
         if (owner.mainCamera == null) return;
 
-        Ray ray = new Ray(owner.mainCamera.transform.position, owner.mainCamera.transform.forward);
-        // Передаем interactLayerMask в Raycast для проверки взгляда и подсветки
-        if (Physics.Raycast(ray, out RaycastHit hit, owner.pickUpRange, interactLayerMask))
+        if (TryGetInteractionHit(out RaycastHit hit))
         {
             // 1. Interactive object (may live on wrapper root above Colliders/Body)
             IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
