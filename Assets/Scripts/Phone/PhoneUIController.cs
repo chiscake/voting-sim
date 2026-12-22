@@ -31,6 +31,8 @@ public class PhoneUIController : MonoBehaviour
     private RenderTexture _renderTexture;
     private PhoneScreenId _activeScreen = PhoneScreenId.Pause;
     private bool _isVisible;
+    private bool _isHiding;
+    private PhoneViewCameraAnchor _slideAnchor;
     private int _rtWidth = 1080;
     private int _rtHeight = 1920;
 
@@ -49,16 +51,26 @@ public class PhoneUIController : MonoBehaviour
         HideImmediate();
     }
 
+    private PhoneViewCameraAnchor ResolveSlideAnchor()
+    {
+        if (_slideAnchor == null && phoneView != null)
+            _slideAnchor = phoneView.GetComponentInChildren<PhoneViewCameraAnchor>(true);
+        return _slideAnchor;
+    }
+
     private void OnDestroy()
     {
         ReleaseRenderTexture();
     }
 
-    public void Show(PhoneScreenId screenId)
+    public void Show(PhoneScreenId screenId, bool animateSlide = false, float slideSpeed = 0f)
     {
         EnsurePipeline();
+        PhoneViewCameraAnchor anchor = ResolveSlideAnchor();
         _activeScreen = screenId;
         ApplyActivePage();
+
+        _isHiding = false;
 
         if (phoneView != null)
             phoneView.SetActive(true);
@@ -79,11 +91,22 @@ public class PhoneUIController : MonoBehaviour
         WireInputBridge();
         inputBridge?.SetBridgeEnabled(true);
 
+        bool canAnimate = animateSlide && slideSpeed > 0.0001f && anchor != null;
+        if (canAnimate)
+            anchor.AnimateToVisible(true, slideSpeed);
+        else
+            anchor?.SnapVisible(true);
+
         _isVisible = true;
         VisibilityChanged?.Invoke(true);
     }
 
     public void Hide()
+    {
+        Hide(false, 0f);
+    }
+
+    public void Hide(bool animateSlide, float slideSpeed)
     {
         if (!_isVisible)
         {
@@ -91,6 +114,22 @@ public class PhoneUIController : MonoBehaviour
             return;
         }
 
+        PhoneViewCameraAnchor anchor = ResolveSlideAnchor();
+        bool canAnimate = animateSlide && slideSpeed > 0.0001f && anchor != null;
+
+        if (canAnimate)
+        {
+            if (_isHiding)
+                return;
+
+            // Keep the phone rendered while it slides out; ignore pointer input meanwhile.
+            _isHiding = true;
+            inputBridge?.SetBridgeEnabled(false);
+            anchor.AnimateToVisible(false, slideSpeed);
+            return;
+        }
+
+        _isHiding = false;
         HideImmediate();
         VisibilityChanged?.Invoke(false);
     }
@@ -98,6 +137,8 @@ public class PhoneUIController : MonoBehaviour
     private void HideImmediate()
     {
         inputBridge?.SetBridgeEnabled(false);
+        _isHiding = false;
+        ResolveSlideAnchor()?.SnapVisible(false);
 
         if (phoneView != null)
             phoneView.SetActive(false);
@@ -119,8 +160,19 @@ public class PhoneUIController : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (_isHiding)
+        {
+            PhoneViewCameraAnchor anchor = ResolveSlideAnchor();
+            if (anchor == null || !anchor.IsAnimating)
+            {
+                HideImmediate();
+                VisibilityChanged?.Invoke(false);
+                return;
+            }
+        }
+
         // Something in HUD flow can re-enable Crosshair; keep it down while phone is up.
-        if (_isVisible)
+        if (_isVisible || _isHiding)
             SetCrosshairVisible(false);
     }
 

@@ -13,6 +13,16 @@ public class PhoneViewCameraAnchor : MonoBehaviour
     // Screen faces +Y on the mesh. (90,180,0) points it at the camera with volume keys on the right.
     [SerializeField] private Vector3 offsetLocalEuler = new Vector3(90f, 180f, 0f);
     [SerializeField] private float uniformScale = 1f;
+    [Tooltip("How far the phone starts below its final pose, in camera-local metres, while hidden.")]
+    [SerializeField] private float hiddenSlideDistance = 0.32f;
+
+    private float _slideProgress = 1f;
+    private float _slideTarget = 1f;
+    private float _slideSpeed;
+    private bool _slideAnimating;
+
+    public bool IsAnimating => _slideAnimating;
+    public float SlideProgress => _slideProgress;
 
     public void Configure(Transform gameplayCamera, Vector3 localPosition, Vector3 localEuler, float scale)
     {
@@ -23,6 +33,36 @@ public class PhoneViewCameraAnchor : MonoBehaviour
         ApplyPose();
     }
 
+    /// <summary>
+    /// Jumps the phone straight to its shown/hidden pose (no animation).
+    /// </summary>
+    public void SnapVisible(bool visible)
+    {
+        _slideProgress = visible ? 1f : 0f;
+        _slideTarget = _slideProgress;
+        _slideAnimating = false;
+        ApplyPose();
+    }
+
+    /// <summary>
+    /// Starts sliding toward the shown (progress 1) or hidden (progress 0) pose.
+    /// Reversing mid-slide continues from the current progress. Unscaled time so the
+    /// open animation still runs while <c>timeScale</c> is 0.
+    /// </summary>
+    public void AnimateToVisible(bool visible, float speed)
+    {
+        _slideTarget = visible ? 1f : 0f;
+        _slideSpeed = speed;
+
+        if (_slideSpeed <= 0.0001f || Mathf.Approximately(_slideProgress, _slideTarget))
+        {
+            SnapVisible(visible);
+            return;
+        }
+
+        _slideAnimating = true;
+    }
+
     private void Awake()
     {
         if (cameraTransform == null)
@@ -30,6 +70,23 @@ public class PhoneViewCameraAnchor : MonoBehaviour
             var cam = GetComponentInParent<Camera>();
             if (cam != null)
                 cameraTransform = cam.transform;
+        }
+    }
+
+    private void Update()
+    {
+        if (!_slideAnimating)
+            return;
+
+        _slideProgress = Mathf.MoveTowards(
+            _slideProgress,
+            _slideTarget,
+            Time.unscaledDeltaTime * _slideSpeed);
+
+        if (Mathf.Approximately(_slideProgress, _slideTarget))
+        {
+            _slideProgress = _slideTarget;
+            _slideAnimating = false;
         }
     }
 
@@ -44,8 +101,11 @@ public class PhoneViewCameraAnchor : MonoBehaviour
             return;
 
         Quaternion offsetRot = Quaternion.Euler(offsetLocalEuler);
+        Vector3 localPosition = offsetLocalPosition;
+        localPosition += Vector3.down * (hiddenSlideDistance * (1f - _slideProgress));
+
         transform.SetPositionAndRotation(
-            cameraTransform.position + cameraTransform.rotation * offsetLocalPosition,
+            cameraTransform.position + cameraTransform.rotation * localPosition,
             cameraTransform.rotation * offsetRot);
         transform.localScale = Vector3.one * uniformScale;
     }

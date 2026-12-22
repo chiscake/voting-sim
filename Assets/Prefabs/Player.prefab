@@ -184,7 +184,8 @@ MonoBehaviour:
   interactionPromptText: {fileID: 8824919893427357781}
   interactionKeyHint: {fileID: 2822322139967948477}
   phoneZoomedFov: 21
-  phoneFovLerpSpeed: 0
+  phoneFovLerpSpeed: 12
+  phoneSlideSpeed: 6
   moveAction: {fileID: 7454724818989214286, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   sprintAction: {fileID: 3438433487604979822, guid: 38386854fdec7ad4689249033a95354c, type: 3}
   jumpAction: {fileID: 36158460222966918, guid: 38386854fdec7ad4689249033a95354c, type: 3}
@@ -1314,6 +1315,7 @@ MonoBehaviour:
   offsetLocalPosition: {x: 0, y: 0, z: 0.45}
   offsetLocalEuler: {x: 90, y: 180, z: 0}
   uniformScale: 1
+  hiddenSlideDistance: 0.32
 --- !u!23 &7718167533269920771 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 2848064410474348680, guid: 37263f8613a602a44b44c29dda86137e, type: 3}
