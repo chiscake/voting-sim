@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "unity-mcp": {
+    "command": "powershell.exe",
+    "args": ["-ExecutionPolicy", "Bypass", "-File", "$(pwd)/.cursor/scripts/mcp-ollama.ps1"],
+    "timeout": 60000
+  },
+  "ollama-api": {
+    "url": "http://localhost:11434/api/generate",
+    "model": "qwen3.5:4b",
+    "transport": "sse"
+  }
+  }
+}

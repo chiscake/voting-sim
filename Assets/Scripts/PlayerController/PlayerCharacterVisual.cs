@@ -26,6 +26,7 @@ public class PlayerCharacterVisual : MonoBehaviour
     private Camera gameplayCamera;
     private Vector3 restCameraLocal;
     private bool restCaptured;
+    private PlayerLocomotionAnimationHandler locomotionAnimationHandler;
 
     public bool ShowCharacterModel
     {
@@ -43,7 +44,13 @@ public class PlayerCharacterVisual : MonoBehaviour
     {
         CacheCamera();
         SpawnChosenModel();
+        InitializeLocomotionAnimations();
         ApplyVisibility();
+    }
+
+    private void Update()
+    {
+        locomotionAnimationHandler?.Update();
     }
 
     private void OnValidate()
@@ -84,6 +91,28 @@ public class PlayerCharacterVisual : MonoBehaviour
         // Sit IK moves the feet far from the bind pose. Stale skinned bounds then
         // cull the shoes as soon as the seated camera turns away and back.
         KeepSkinnedBoundsCurrent(spawnedModel);
+    }
+
+    private void InitializeLocomotionAnimations()
+    {
+        if (spawnedModel == null)
+            return;
+
+        PlayerController player = GetComponent<PlayerController>();
+        if (player == null)
+        {
+            Debug.LogWarning("PlayerCharacterVisual: PlayerController is required for locomotion animations.");
+            return;
+        }
+
+        Animator animator = spawnedModel.GetComponentInChildren<Animator>(true);
+        if (animator == null)
+        {
+            Debug.LogWarning("PlayerCharacterVisual: no Animator found on the spawned character model.");
+            return;
+        }
+
+        locomotionAnimationHandler = new PlayerLocomotionAnimationHandler(player, animator);
     }
 
     private GameObject ResolveChosenPrefab()
