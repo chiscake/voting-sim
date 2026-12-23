@@ -1,0 +1,445 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+/// <summary>
+/// Extends the generated UAL1 locomotion controller with Jump Start and Jump Loop states.
+/// Landing returns directly to locomotion; no landing clip is played. Runtime take-off playback
+/// uses Animator.Play so a new jump interrupts and restarts the take-off clip.
+/// The CharacterController remains responsible for all physical jump movement.
+/// </summary>
+[InitializeOnLoad]
+public static class PlayerJumpAnimationControllerBuilder
+{
+    private const string AnimationFbxPath = "Assets/Art/Quaternius/Characters/Animations/UAL1_Standard.fbx";
+    private const string ControllerPath = "Assets/Resources/Animations/PlayerLocomotion.controller";
+
+    private const string JumpStartClipName = "Jump_Start";
+    private const string JumpLoopClipName = "Jump_Loop";
+
+    private const string LocomotionStateName = "Locomotion";
+    private const string JumpStartStateName = "Jump Start";
+    private const string JumpLoopStateName = "Jump Loop";
+    private const string LegacyJumpLandStateName = "Jump Land";
+
+    private const string JumpParameterName = "Jump"; // Removed from existing controllers; jumps are restarted directly by Animator.Play.
+    private const string IsGroundedParameterName = "IsGrounded";
+
+    private static bool ensureScheduled;
+
+    static PlayerJumpAnimationControllerBuilder()
+    {
+        ScheduleEnsureController();
+    }
+
+    [MenuItem("Tools/Voting Sim/Animations/Rebuild Player Locomotion + Jump Controller")]
+    public static void RebuildController()
+    {
+        PlayerLocomotionControllerBuilder.RebuildController();
+        ScheduleEnsureController();
+    }
+
+    internal static void ScheduleEnsureController()
+    {
+        if (ensureScheduled)
+            return;
+
+        ensureScheduled = true;
+        EditorApplication.delayCall += EnsureControllerDelayed;
+    }
+
+    public static bool EnsureController()
+    {
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            return false;
+
+        // Keep the existing locomotion generator as the single source for Idle / Walk / Sprint.
+        if (!PlayerLocomotionControllerBuilder.EnsureController())
+            return false;
+
+        if (!EnsureJumpClipImportSettings())
+            return false;
+
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+        if (controller == null)
+        {
+            Debug.LogError("[PlayerJumpAnimationControllerBuilder] Locomotion controller not found at " + ControllerPath);
+            return false;
+        }
+
+        AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(AnimationFbxPath)
+            .OfType<AnimationClip>()
+            .Where(clip => clip != null && !clip.name.StartsWith("__preview__", StringComparison.Ordinal))
+            .ToArray();
+
+        AnimationClip jumpStartClip = FindClip(clips, JumpStartClipName);
+        AnimationClip jumpLoopClip = FindClip(clips, JumpLoopClipName);
+
+        if (jumpStartClip == null || jumpLoopClip == null)
+        {
+            Debug.LogError(
+                "[PlayerJumpAnimationControllerBuilder] Could not find UAL1 jump clips: " +
+                "Armature|" + JumpStartClipName + " and Armature|" + JumpLoopClipName +
+                ". Check the animation import at " + AnimationFbxPath);
+            return false;
+        }
+
+        bool changed = false;
+        changed |= RemoveParameterIfExists(controller, JumpParameterName);
+        changed |= EnsureParameter(controller, IsGroundedParameterName, AnimatorControllerParameterType.Bool);
+
+        AnimatorControllerLayer[] layers = controller.layers;
+        if (layers == null || layers.Length == 0)
+        {
+            Debug.LogError("[PlayerJumpAnimationControllerBuilder] The locomotion controller has no Animator layer.");
+            return false;
+        }
+
+        AnimatorStateMachine stateMachine = layers[0].stateMachine;
+        AnimatorState locomotionState = FindState(stateMachine, LocomotionStateName);
+        if (locomotionState == null)
+        {
+            Debug.LogError("[PlayerJumpAnimationControllerBuilder] The Locomotion state was not found.");
+            return false;
+        }
+
+        AnimatorState jumpStartState = GetOrCreateState(stateMachine, JumpStartStateName, out bool startCreated);
+        AnimatorState jumpLoopState = GetOrCreateState(stateMachine, JumpLoopStateName, out bool loopCreated);
+        changed |= startCreated || loopCreated;
+
+        changed |= SetMotionIfChanged(jumpStartState, jumpStartClip);
+        changed |= SetMotionIfChanged(jumpLoopState, jumpLoopClip);
+        changed |= SetStateSpeedIfChanged(jumpStartState, 1f);
+        changed |= SetStateSpeedIfChanged(jumpLoopState, 1f);
+
+        // Remove the old, slow Jump Land state from controllers generated by earlier patches.
+        AnimatorState legacyJumpLandState = FindState(stateMachine, LegacyJumpLandStateName);
+        if (legacyJumpLandState != null)
+        {
+            stateMachine.RemoveState(legacyJumpLandState);
+            changed = true;
+        }
+
+        if (!IsJumpGraphReady(locomotionState, jumpStartState, jumpLoopState))
+        {
+            // A take-off is sent directly to Jump Start by Animator.Play. This also
+            // restarts the clip from frame zero when another jump animation is active.
+            RemoveTransitionTo(locomotionState, jumpStartState);
+            RemoveAllTransitions(jumpStartState);
+            RemoveAllTransitions(jumpLoopState);
+
+            // Jump Start normally hands off to the airborne loop before its final frame.
+            AnimatorStateTransition airborne = jumpStartState.AddTransition(jumpLoopState);
+            ConfigureTransition(airborne, true, 0.35f, 0.05f);
+
+            // If a very short jump lands before Jump Start finishes, exit immediately.
+            AnimatorStateTransition earlyLanding = jumpStartState.AddTransition(locomotionState);
+            ConfigureTransition(earlyLanding, false, 0f, 0.05f);
+            earlyLanding.AddCondition(AnimatorConditionMode.If, 0f, IsGroundedParameterName);
+
+            // On landing, skip Jump_Land entirely and return straight to the live Blend Tree.
+            AnimatorStateTransition resumeLocomotion = jumpLoopState.AddTransition(locomotionState);
+            ConfigureTransition(resumeLocomotion, false, 0f, 0.05f);
+            resumeLocomotion.AddCondition(AnimatorConditionMode.If, 0f, IsGroundedParameterName);
+            changed = true;
+        }
+
+        // Avoid dirtying and saving the controller on every domain reload/import.
+        // Saving an unchanged controller causes another import callback in Unity.
+        if (!changed)
+            return true;
+
+        EditorUtility.SetDirty(locomotionState);
+        EditorUtility.SetDirty(jumpStartState);
+        EditorUtility.SetDirty(jumpLoopState);
+        EditorUtility.SetDirty(stateMachine);
+        EditorUtility.SetDirty(controller);
+        AssetDatabase.SaveAssets();
+
+        Debug.Log(
+            "[PlayerJumpAnimationControllerBuilder] Jump states configured: " +
+            jumpStartClip.name + " -> " + jumpLoopClip.name + " -> Locomotion (landing clip skipped).");
+        return true;
+    }
+
+    private static void EnsureControllerDelayed()
+    {
+        ensureScheduled = false;
+        EnsureController();
+    }
+
+    private static bool RemoveParameterIfExists(AnimatorController controller, string parameterName)
+    {
+        AnimatorControllerParameter[] parameters = controller.parameters;
+        for (int i = parameters.Length - 1; i >= 0; i--)
+        {
+            if (parameters[i].name != parameterName)
+                continue;
+
+            controller.RemoveParameter(i);
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool EnsureParameter(
+        AnimatorController controller,
+        string parameterName,
+        AnimatorControllerParameterType parameterType)
+    {
+        AnimatorControllerParameter[] parameters = controller.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].name != parameterName)
+                continue;
+
+            if (parameters[i].type == parameterType)
+                return false;
+
+            controller.RemoveParameter(i);
+            controller.AddParameter(parameterName, parameterType);
+            return true;
+        }
+
+        controller.AddParameter(parameterName, parameterType);
+        return true;
+    }
+
+    private static bool SetMotionIfChanged(AnimatorState state, Motion motion)
+    {
+        if (state.motion == motion)
+            return false;
+
+        state.motion = motion;
+        return true;
+    }
+
+    private static bool SetStateSpeedIfChanged(AnimatorState state, float speed)
+    {
+        if (Mathf.Approximately(state.speed, speed))
+            return false;
+
+        state.speed = speed;
+        return true;
+    }
+
+
+    private static bool EnsureJumpClipImportSettings()
+    {
+        ModelImporter importer = AssetImporter.GetAtPath(AnimationFbxPath) as ModelImporter;
+        if (importer == null)
+        {
+            Debug.LogError("[PlayerJumpAnimationControllerBuilder] UAL1 FBX importer not found at " + AnimationFbxPath);
+            return false;
+        }
+
+        ModelImporterClipAnimation[] clipAnimations = importer.clipAnimations;
+        if (clipAnimations == null || clipAnimations.Length == 0)
+            clipAnimations = importer.defaultClipAnimations;
+
+        if (clipAnimations == null || clipAnimations.Length == 0)
+        {
+            Debug.LogError("[PlayerJumpAnimationControllerBuilder] No animation clip definitions found in " + AnimationFbxPath);
+            return false;
+        }
+
+        bool changed = false;
+        int matchedCount = 0;
+
+        for (int i = 0; i < clipAnimations.Length; i++)
+        {
+            ModelImporterClipAnimation clip = clipAnimations[i];
+            bool shouldLoop = IsClipName(clip.name, JumpLoopClipName);
+            bool isJumpClip = shouldLoop || IsClipName(clip.name, JumpStartClipName);
+            if (!isJumpClip)
+                continue;
+
+            matchedCount++;
+            if (clip.loopTime != shouldLoop)
+            {
+                clip.loopTime = shouldLoop;
+                changed = true;
+            }
+
+            if (clip.loopPose != shouldLoop)
+            {
+                clip.loopPose = shouldLoop;
+                changed = true;
+            }
+        }
+
+        if (matchedCount < 2)
+        {
+            Debug.LogWarning(
+                "[PlayerJumpAnimationControllerBuilder] Expected UAL1 Jump_Start and Jump_Loop clips, but matched " + matchedCount + ".");
+            return false;
+        }
+
+        if (changed)
+        {
+            importer.clipAnimations = clipAnimations;
+            importer.SaveAndReimport();
+            Debug.Log(
+                "[PlayerJumpAnimationControllerBuilder] Configured Jump_Loop to loop and Jump_Start as a one-shot. " +
+                "The FBX is being reimported; jump states will be generated afterward.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static AnimatorState FindState(AnimatorStateMachine stateMachine, string stateName)
+    {
+        ChildAnimatorState[] states = stateMachine.states;
+        for (int i = 0; i < states.Length; i++)
+        {
+            if (states[i].state != null && states[i].state.name == stateName)
+                return states[i].state;
+        }
+
+        return null;
+    }
+
+    private static AnimatorState GetOrCreateState(
+        AnimatorStateMachine stateMachine,
+        string stateName,
+        out bool created)
+    {
+        AnimatorState state = FindState(stateMachine, stateName);
+        created = state == null;
+        return created ? stateMachine.AddState(stateName) : state;
+    }
+
+    private static bool IsJumpGraphReady(
+        AnimatorState locomotion,
+        AnimatorState jumpStart,
+        AnimatorState jumpLoop)
+    {
+        return !HasAnyTransitionTo(locomotion, jumpStart) &&
+               HasTransition(jumpStart, jumpLoop, true, 0.35f, null) &&
+               HasTransition(jumpStart, locomotion, false, 0f, IsGroundedParameterName) &&
+               HasTransition(jumpLoop, locomotion, false, 0f, IsGroundedParameterName);
+    }
+
+    private static bool HasAnyTransitionTo(AnimatorState source, AnimatorState destination)
+    {
+        AnimatorStateTransition[] transitions = source.transitions;
+        return transitions.Any(transition => transition.destinationState == destination);
+    }
+
+    private static bool HasTransition(
+        AnimatorState source,
+        AnimatorState destination,
+        bool hasExitTime,
+        float exitTime,
+        string conditionParameter)
+    {
+        AnimatorStateTransition[] transitions = source.transitions;
+        for (int i = 0; i < transitions.Length; i++)
+        {
+            AnimatorStateTransition transition = transitions[i];
+            if (transition.destinationState != destination || transition.hasExitTime != hasExitTime)
+                continue;
+
+            if (hasExitTime && !Mathf.Approximately(transition.exitTime, exitTime))
+                continue;
+
+            if (string.IsNullOrEmpty(conditionParameter))
+            {
+                if (transition.conditions.Length == 0)
+                    return true;
+                continue;
+            }
+
+            AnimatorCondition[] conditions = transition.conditions;
+            if (conditions.Any(condition =>
+                    condition.parameter == conditionParameter &&
+                    condition.mode == AnimatorConditionMode.If))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void ConfigureTransition(
+        AnimatorStateTransition transition,
+        bool hasExitTime,
+        float exitTime,
+        float duration)
+    {
+        transition.hasExitTime = hasExitTime;
+        transition.exitTime = exitTime;
+        transition.hasFixedDuration = false;
+        transition.duration = duration;
+        transition.offset = 0f;
+        transition.interruptionSource = TransitionInterruptionSource.None;
+        transition.orderedInterruption = false;
+        transition.canTransitionToSelf = false;
+    }
+
+    private static void RemoveTransitionTo(AnimatorState source, AnimatorState destination)
+    {
+        AnimatorStateTransition[] transitions = source.transitions;
+        for (int i = transitions.Length - 1; i >= 0; i--)
+        {
+            if (transitions[i].destinationState == destination)
+                source.RemoveTransition(transitions[i]);
+        }
+    }
+
+    private static void RemoveAllTransitions(AnimatorState source)
+    {
+        AnimatorStateTransition[] transitions = source.transitions;
+        for (int i = transitions.Length - 1; i >= 0; i--)
+            source.RemoveTransition(transitions[i]);
+    }
+
+    private static AnimationClip FindClip(AnimationClip[] clips, string shortName)
+    {
+        string expectedName = "Armature|" + shortName;
+        AnimationClip exact = clips.FirstOrDefault(clip =>
+            string.Equals(clip.name, expectedName, StringComparison.OrdinalIgnoreCase));
+        if (exact != null)
+            return exact;
+
+        return clips.FirstOrDefault(clip => IsClipName(clip.name, shortName));
+    }
+
+    private static bool IsClipName(string clipName, string shortName)
+    {
+        if (string.IsNullOrEmpty(clipName))
+            return false;
+
+        return string.Equals(clipName, "Armature|" + shortName, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(clipName, shortName, StringComparison.OrdinalIgnoreCase) ||
+               clipName.EndsWith("|" + shortName, StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+/// <summary>
+/// Re-applies jump states when Unity imports or reimports the UAL1 FBX.
+/// </summary>
+internal sealed class PlayerJumpAnimationImportPostprocessor : AssetPostprocessor
+{
+    private static void OnPostprocessAllAssets(
+        string[] importedAssets,
+        string[] deletedAssets,
+        string[] movedAssets,
+        string[] movedFromAssetPaths)
+    {
+        // The controller is this builder's output. Watching it here creates a feedback loop:
+        // SaveAssets imports the controller, which schedules another EnsureController call.
+        // Only a source FBX import should trigger an automatic rebuild.
+        bool sourceAnimationImported = importedAssets.Any(path =>
+            path == "Assets/Art/Quaternius/Characters/Animations/UAL1_Standard.fbx");
+
+        if (sourceAnimationImported)
+            PlayerJumpAnimationControllerBuilder.ScheduleEnsureController();
+    }
+}
