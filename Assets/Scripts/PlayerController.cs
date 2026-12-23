@@ -6,17 +6,22 @@ using TMPro;
 public class PlayerController : MonoBehaviour
 {
     [Header("Movement Stats")]
-    public float walkSpeed = 5.5f;
-    public float runningSpeed = 9.0f;
+    // Matched to the ground speed built into the Quaternius locomotion clips so the feet do not slide:
+    // Walk_Loop ≈ 1.0–1.1 m/s, Sprint_Loop ≈ 5.8–6.2 m/s (cycle length 1.333 s / 0.667 s at 30 fps).
+    public float walkSpeed = 1.05f;
+    public float runningSpeed = 6.0f;
     public float jumpForce = 8.0f;
     public float gravity = 20.0f;
 
     [Header("Headbobbing Stats")]
     public bool enableHeadBob = true;
-    public float walkBobSpeed = 14f;
-    public float walkBobAmount = 0.05f;
-    public float sprintBobSpeed = 18f;
-    public float sprintBobAmount = 0.09f;
+    // Rad/s of the vertical bounce: 2π × steps per second. Walk_Loop has 2 steps per 1.333 s
+    // (1.5 Hz) and Sprint_Loop 2 steps per 0.667 s (3 Hz). Amount is the half-amplitude in
+    // metres, taken from the clips' head bob (Walk ≈ ±2.2 cm, Sprint ≈ ±6.4 cm).
+    public float walkBobSpeed = 9.42f;
+    public float walkBobAmount = 0.022f;
+    public float sprintBobSpeed = 18.85f;
+    public float sprintBobAmount = 0.064f;
 
     [Header("Camera & Look Stats")]
     public float lookSensitivity = 0.2f;

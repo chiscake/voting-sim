@@ -18,6 +18,23 @@ public class PlayerSitHandler
     private bool tvZoomApplied;
     private float defaultCameraLocalY = 1.55f;
     private bool cameraHeightCaptured;
+
+    private enum TransitionKind { None, ApproachingSeat, TurningToSeat, SittingDown, StandingUp }
+    private TransitionKind transitionKind;
+    private string transitionStateName;
+    private Vector3 transitionStartPosition;
+    private Vector3 transitionTargetPosition;
+    private Quaternion transitionStartRotation;
+    private Quaternion transitionTargetRotation;
+    private float transitionStartCameraWorldY;
+    private float transitionTargetCameraWorldY;
+    private float transitionElapsed;
+    private float transitionDuration;
+    private float currentApproachAnimationSpeed;
+    private Vector3 pendingStandPosition;
+    private Quaternion pendingStandRotation;
+    private bool characterControllerWasEnabled;
+
     /// <summary>
     /// After standing with Jump, ignore jump until the button is released so the same
     /// Space press (or held Space) cannot stand and jump in one go.
@@ -34,6 +51,23 @@ public class PlayerSitHandler
     /// Standing prefab camera is ~1.55; per-seat values live on <see cref="SitInteractable"/>.
     /// </summary>
     private const float DefaultSeatedCameraLocalY = 1.18f;
+
+    private const string SittingEnterStateName = "Sitting Enter";
+    private const string SittingExitStateName = "Sitting Exit";
+    private const string SittingIdleStateName = "Sitting Idle";
+    private const float FallbackSittingEnterDuration = 1.35f;
+    private const float FallbackSittingExitDuration = 1.1f;
+    private const float SeatApproachSpeed = 1.85f;
+    private const float SeatApproachTurnSpeed = 150f;
+    private const float MinimumSeatApproachDuration = 0.28f;
+    private const float MaximumSeatApproachDuration = 2.0f;
+    private const float MinimumSeatTurnDuration = 0.18f;
+    private const float MaximumSeatTurnDuration = 1.35f;
+    private const float SeatApproachMinDistance = 0.08f;
+    private const float SeatApproachAnimationBlendSpeed = 6f;
+    private const float SeatedEyeHeightSmoothSpeed = 10f;
+    private const float StandClearanceStep = 0.05f;
+    private const int StandClearanceIterations = 8;
 
     // Last TV-look evaluation (for Scene/Game gizmos).
     private bool debugHasTvLook;
@@ -56,6 +90,7 @@ public class PlayerSitHandler
     }
 
     public bool IsSitting => currentSeat != null;
+    public bool IsTransitioning => transitionKind != TransitionKind.None;
     public SitInteractable CurrentSeat => currentSeat;
 
     /// <summary>
@@ -122,27 +157,48 @@ public class PlayerSitHandler
 
         resumePosition = owner.transform.position;
         resumeRotation = owner.transform.rotation;
-
-        currentSeat = seat;
-        seat.GetSitPose(out Vector3 sitPos, out Quaternion sitRot);
-
-        if (owner.characterController != null)
-            owner.characterController.enabled = false;
-
-        owner.transform.SetPositionAndRotation(sitPos, sitRot);
-
-        if (owner.characterController != null)
-            owner.characterController.enabled = true;
-
-        ApplySeatedCameraHeight();
+        CaptureDefaultCameraHeight();
         CaptureDefaultFov();
         ClearTvZoomImmediate();
-        BeginBakedPose(seat);
-        FaceSeatedBody();
-        ApplySeatedCameraHeight();
 
-        if (owner.interactionPromptText != null)
-            owner.interactionPromptText.text = "[Space] Встать";
+        currentSeat = seat;
+        seatedPose = GetOrCreateSeatedPose();
+        currentApproachAnimationSpeed = 0f;
+
+        // Approach point is in front of the seat along the seated body's true facing.
+        seat.GetStandPose(out Vector3 approachPosition, out Quaternion approachRotation);
+        approachPosition.y = resumePosition.y;
+        approachPosition = ResolveClearStandPosition(
+            approachPosition, approachRotation * Vector3.forward, approachPosition.y);
+        pendingStandPosition = approachPosition;
+        pendingStandRotation = approachRotation;
+        transitionTargetPosition = approachPosition;
+        transitionTargetRotation = approachRotation;
+        transitionTargetCameraWorldY = SampleCameraWorldY();
+
+        DisableCharacterControllerForTransition();
+
+        Vector3 toApproach = Flat(approachPosition - owner.transform.position);
+        float moveDistance = toApproach.magnitude;
+        if (moveDistance > SeatApproachMinDistance)
+        {
+            // Walk to the front point facing the travel direction, then turn to the
+            // seat body orientation and only after that start the sit animation.
+            Quaternion travelRotation = Quaternion.LookRotation(toApproach / moveDistance, Vector3.up);
+            float moveDuration = CalculateApproachDuration(moveDistance);
+            transitionTargetPosition = approachPosition;
+            transitionTargetRotation = travelRotation;
+            seatedPose?.PlayLocomotion();
+
+            if (!BeginTransition(TransitionKind.ApproachingSeat, null, moveDuration))
+                BeginSittingDownTransition();
+            return;
+        }
+
+        if (FlatAngle(owner.transform.forward, approachRotation * Vector3.forward) <= 1.5f)
+            BeginSittingDownTransition();
+        else
+            BeginTurningToSeat();
     }
 
     /// <summary>
@@ -177,36 +233,29 @@ public class PlayerSitHandler
 
     public void StandUp()
     {
-        if (!IsSitting)
+        if (!IsSitting || transitionKind != TransitionKind.None)
             return;
 
         SitInteractable seat = currentSeat;
-        currentSeat = null;
-        seatedPose = null;
         debugHasTvLook = false;
+        currentApproachAnimationSpeed = 0f;
 
-        EndBakedPose();
-        ClearTvZoomImmediate();
-        RestoreCameraHeight();
-
+        // Always stand up in front of the seat instead of returning to the point
+        // from which the player originally sat down.
         seat.GetStandPose(out Vector3 standPos, out Quaternion standRot);
+        standPos.y = resumePosition.y;
+        standPos = ResolveClearStandPosition(standPos, standRot * Vector3.forward, standPos.y);
 
-        Vector3 candidate = resumePosition;
-        if (Vector3.Distance(candidate, seat.SitAnchor.position) > 2.5f)
-            candidate = standPos;
+        transitionTargetPosition = standPos;
+        transitionTargetRotation = standRot;
+        transitionTargetCameraWorldY = standPos.y + defaultCameraLocalY;
 
-        candidate.y = resumePosition.y;
+        ClearTvZoomImmediate();
+        EndBakedPose();
+        DisableCharacterControllerForTransition();
 
-        if (owner.characterController != null)
-            owner.characterController.enabled = false;
-
-        owner.transform.SetPositionAndRotation(candidate, standRot);
-
-        if (owner.characterController != null)
-            owner.characterController.enabled = true;
-
-        // Consume the stand Jump so movement cannot jump on the same press / while held.
-        suppressJumpUntilReleased = true;
+        if (!BeginTransition(TransitionKind.StandingUp, SittingExitStateName, FallbackSittingExitDuration))
+            CompleteStandUp();
 
         if (owner.interactionPromptText != null)
             owner.interactionPromptText.text = "";
@@ -216,11 +265,13 @@ public class PlayerSitHandler
     {
         if (!IsSitting)
         {
-            // Clear suppress once Jump is released (also covers stand-up outside this path).
             if (suppressJumpUntilReleased)
                 CanJumpFromInput();
             return;
         }
+
+        if (transitionKind != TransitionKind.None)
+            return;
 
         if (owner.jumpAction != null && owner.jumpAction.action.WasPressedThisFrame())
         {
@@ -228,12 +279,12 @@ public class PlayerSitHandler
             return;
         }
 
-        // Keep rooted to the seat (prevents CharacterController drift).
         currentSeat.GetSitPose(out Vector3 sitPos, out _);
-        if (owner.characterController != null)
+        bool controllerWasEnabled = owner.characterController != null && owner.characterController.enabled;
+        if (controllerWasEnabled)
             owner.characterController.enabled = false;
         owner.transform.position = sitPos;
-        if (owner.characterController != null)
+        if (controllerWasEnabled)
             owner.characterController.enabled = true;
 
         UpdateSofaTvZoom();
@@ -242,9 +293,411 @@ public class PlayerSitHandler
     /// <summary>Called from PlayerController.LateUpdate after movement/look so height sticks.</summary>
     public void LateUpdate()
     {
-        if (!IsSitting)
+        if (transitionKind != TransitionKind.None)
+        {
+            UpdateTransition();
             return;
+        }
+
+        if (IsSitting)
+            ApplySeatedCameraHeight();
+    }
+
+    private void CaptureDefaultCameraHeight()
+    {
+        if (cameraHeightCaptured || owner.mainCamera == null)
+            return;
+
+        defaultCameraLocalY = owner.mainCamera.transform.localPosition.y;
+        cameraHeightCaptured = true;
+    }
+
+    private PlayerSofaSitPose GetOrCreateSeatedPose()
+    {
+        if (owner == null)
+            return null;
+
+        PlayerSofaSitPose pose = owner.GetComponent<PlayerSofaSitPose>();
+        if (pose == null)
+            pose = owner.gameObject.AddComponent<PlayerSofaSitPose>();
+        return pose;
+    }
+
+    private static Vector3 Flat(Vector3 vector)
+    {
+        vector.y = 0f;
+        return vector;
+    }
+
+    private static float FlatAngle(Vector3 fromDirection, Vector3 toDirection)
+    {
+        Vector3 from = Flat(fromDirection);
+        Vector3 to = Flat(toDirection);
+        if (from.sqrMagnitude < 0.0001f || to.sqrMagnitude < 0.0001f)
+            return 0f;
+        return Vector3.Angle(from, to);
+    }
+
+    private static float CalculateApproachDuration(float distance)
+    {
+        return Mathf.Clamp(
+            distance / Mathf.Max(0.1f, SeatApproachSpeed),
+            MinimumSeatApproachDuration,
+            MaximumSeatApproachDuration);
+    }
+
+    private static float CalculateTurnDuration(float turnAngle)
+    {
+        return Mathf.Clamp(
+            turnAngle / Mathf.Max(1f, SeatApproachTurnSpeed),
+            MinimumSeatTurnDuration,
+            MaximumSeatTurnDuration);
+    }
+
+    private float SampleCameraWorldY()
+    {
+        if (owner == null)
+            return 0f;
+        if (owner.mainCamera != null)
+            return owner.mainCamera.transform.position.y;
+        return owner.transform.position.y + defaultCameraLocalY;
+    }
+
+    private void BeginTurningToSeat()
+    {
+        if (owner == null || currentSeat == null)
+            return;
+
+        Vector3 standPosition = pendingStandPosition;
+        standPosition.y = resumePosition.y;
+        Quaternion standRotation = pendingStandRotation;
+
+        currentApproachAnimationSpeed = 0f;
+        seatedPose?.PlayLocomotion();
+        seatedPose?.SetLocomotionSpeed(0f);
+
+        float turnAngle = FlatAngle(owner.transform.forward, standRotation * Vector3.forward);
+        if (turnAngle <= 1.5f)
+        {
+            transitionTargetPosition = standPosition;
+            transitionTargetRotation = standRotation;
+            BeginSittingDownTransition();
+            return;
+        }
+
+        // Pivot in place at the front point before starting the sit animation.
+        transitionTargetPosition = owner.transform.position;
+        transitionTargetRotation = standRotation;
+        float turnDuration = CalculateTurnDuration(turnAngle);
+        if (!BeginTransition(TransitionKind.TurningToSeat, null, turnDuration))
+            BeginSittingDownTransition();
+    }
+
+    private void BeginSittingDownTransition()
+    {
+        if (owner == null || currentSeat == null)
+            return;
+
+        currentSeat.GetSitPose(out transitionTargetPosition, out transitionTargetRotation);
+        // Predict the seated eye line in world space for the transition; once the baked
+        // pose is applied, ApplySeatedCameraHeight smoothly settles on the exact head height.
+        transitionTargetCameraWorldY = transitionTargetPosition.y + currentSeat.SeatedCameraLocalY;
+
+        // Detach the visual model from the player root and move it toward the exact
+        // baked furniture pose while the enter animation plays. This prevents a
+        // late vertical/positional snap when the baked pose takes control.
+        seatedPose = GetOrCreateSeatedPose();
+        seatedPose?.BeginAnimatedSit(currentSeat);
+
+        if (!BeginTransition(TransitionKind.SittingDown, SittingEnterStateName, FallbackSittingEnterDuration))
+            CompleteSitDown();
+    }
+
+    private bool BeginTransition(TransitionKind kind, string stateName, float fallbackDuration)
+    {
+        if (owner == null)
+            return false;
+
+        transitionStartPosition = owner.transform.position;
+        transitionStartRotation = owner.transform.rotation;
+        transitionStartCameraWorldY = SampleCameraWorldY();
+        if (kind == TransitionKind.ApproachingSeat || kind == TransitionKind.TurningToSeat)
+            transitionTargetCameraWorldY = transitionStartCameraWorldY;
+        transitionElapsed = 0f;
+        transitionStateName = stateName;
+
+        if (seatedPose == null)
+            seatedPose = GetOrCreateSeatedPose();
+
+        float animationDuration = 0f;
+        if (seatedPose != null)
+            seatedPose.TryPlayAnimation(stateName, out animationDuration);
+
+        // Always interpolate the player root, even if the animation controller is not ready yet.
+        transitionDuration = animationDuration > 0.05f ? animationDuration : fallbackDuration;
+        transitionKind = kind;
+        return true;
+    }
+
+    private void UpdateTransition()
+    {
+        if (owner == null)
+            return;
+
+        transitionElapsed += Time.deltaTime;
+        float fallbackProgress = Mathf.Clamp01(transitionElapsed / Mathf.Max(0.01f, transitionDuration));
+        float progress = fallbackProgress;
+
+        if (!string.IsNullOrEmpty(transitionStateName) && seatedPose != null &&
+            seatedPose.TryGetAnimationProgress(transitionStateName, out float animationProgress))
+        {
+            progress = Mathf.Max(progress, Mathf.Clamp01(animationProgress));
+        }
+
+        float eased = Mathf.SmoothStep(0f, 1f, progress);
+
+        if (transitionKind == TransitionKind.ApproachingSeat || transitionKind == TransitionKind.TurningToSeat)
+            UpdateApproachAnimation(progress);
+
+        owner.transform.SetPositionAndRotation(
+            Vector3.Lerp(transitionStartPosition, transitionTargetPosition, eased),
+            Quaternion.Slerp(transitionStartRotation, transitionTargetRotation, eased));
+
+        if (transitionKind == TransitionKind.SittingDown && seatedPose != null)
+            seatedPose.UpdateAnimatedSit(eased);
+
+        ApplyTransitionCameraHeight(eased);
+
+        if (progress < 0.999f)
+            return;
+
+        if (transitionKind == TransitionKind.ApproachingSeat)
+            BeginTurningToSeat();
+        else if (transitionKind == TransitionKind.TurningToSeat)
+            BeginSittingDownTransition();
+        else if (transitionKind == TransitionKind.SittingDown)
+            CompleteSitDown();
+        else if (transitionKind == TransitionKind.StandingUp)
+            CompleteStandUp();
+    }
+
+    private void UpdateApproachAnimation(float progress)
+    {
+        float targetSpeed = 0f;
+        if (transitionKind == TransitionKind.ApproachingSeat)
+        {
+            float moveDistance = Flat(transitionTargetPosition - transitionStartPosition).magnitude;
+            if (moveDistance > 0.001f && transitionDuration > 0.01f)
+            {
+                float smoothStepDerivative = 6f * progress * (1f - progress);
+                float planarSpeed = moveDistance * smoothStepDerivative / transitionDuration;
+                float walkReferenceSpeed = owner.walkSpeed > 0.1f ? owner.walkSpeed : 1.05f;
+                targetSpeed = Mathf.Clamp01(planarSpeed / walkReferenceSpeed);
+            }
+        }
+
+        currentApproachAnimationSpeed = Mathf.MoveTowards(
+            currentApproachAnimationSpeed,
+            targetSpeed,
+            SeatApproachAnimationBlendSpeed * Time.deltaTime);
+        seatedPose?.SetLocomotionSpeed(currentApproachAnimationSpeed);
+    }
+
+    private void ApplyTransitionCameraHeight(float eased)
+    {
+        if (owner.mainCamera == null)
+            return;
+
+        float worldY = Mathf.Lerp(transitionStartCameraWorldY, transitionTargetCameraWorldY, eased);
+        Vector3 cameraLocal = owner.mainCamera.transform.localPosition;
+        cameraLocal.y = worldY - owner.transform.position.y;
+        owner.mainCamera.transform.localPosition = cameraLocal;
+    }
+
+    private void CompleteSitDown()
+    {
+        if (owner == null || currentSeat == null)
+            return;
+
+        currentApproachAnimationSpeed = 0f;
+        owner.transform.SetPositionAndRotation(transitionTargetPosition, transitionTargetRotation);
+        transitionKind = TransitionKind.None;
+        RestoreCharacterControllerAfterTransition();
+
+        if (seatedPose != null)
+        {
+            seatedPose.UpdateAnimatedSit(1f);
+            bool bakedPoseApplied = seatedPose.CompleteAnimatedSit();
+            if (!bakedPoseApplied)
+                seatedPose.TryPlayAnimation(SittingIdleStateName, out _);
+        }
+
+        FaceSeatedBody();
         ApplySeatedCameraHeight();
+
+        if (owner.interactionPromptText != null)
+            owner.interactionPromptText.text = "[Space] Встать";
+    }
+
+    private void CompleteStandUp()
+    {
+        if (owner == null)
+            return;
+
+        currentApproachAnimationSpeed = 0f;
+        owner.transform.SetPositionAndRotation(transitionTargetPosition, transitionTargetRotation);
+        transitionKind = TransitionKind.None;
+        RestoreCharacterControllerAfterTransition();
+        RestoreCameraHeight();
+
+        if (seatedPose != null)
+            seatedPose.PlayLocomotion();
+
+        currentSeat = null;
+        seatedPose = null;
+        debugHasTvLook = false;
+        suppressJumpUntilReleased = true;
+
+        if (owner.interactionPromptText != null)
+            owner.interactionPromptText.text = "";
+    }
+
+    /// <summary>
+    /// Pushes an authored stand/approach point outward along the seat facing until the
+    /// player capsule overlaps no solid geometry. Scaled furniture can leave the authored
+    /// point a couple of centimetres inside a collider; resolving it before the walk/stand
+    /// transition prevents the CharacterController from popping the player on re-enable.
+    /// </summary>
+    private Vector3 ResolveClearStandPosition(Vector3 candidate, Vector3 facing, float groundY)
+    {
+        if (owner == null || owner.characterController == null)
+            return candidate;
+
+        CharacterController controller = owner.characterController;
+        Vector3 flatFacing = Flat(facing);
+        if (flatFacing.sqrMagnitude < 0.0001f)
+            flatFacing = Vector3.forward;
+        flatFacing.Normalize();
+        Vector3 flatRight = new Vector3(flatFacing.z, 0f, -flatFacing.x);
+
+        bool wasEnabled = controller.enabled;
+        if (wasEnabled)
+            controller.enabled = false;
+
+        Vector3 resolved = candidate;
+        bool foundClear = false;
+        try
+        {
+            if (IsStandCapsuleClear(candidate, controller))
+            {
+                foundClear = true;
+            }
+            else
+            {
+                // Small lateral shifts first: a nearby desk or wall often grazes only one
+                // edge of the capsule, and nudging sideways keeps the authored distance in
+                // front of the seat instead of pushing the player far back along the aisle.
+                for (int step = 1; step <= StandClearanceIterations && !foundClear; step++)
+                {
+                    float offset = StandClearanceStep * step;
+                    Vector3 right = candidate + flatRight * offset;
+                    if (IsStandCapsuleClear(right, controller))
+                    {
+                        resolved = right;
+                        foundClear = true;
+                        break;
+                    }
+
+                    Vector3 left = candidate - flatRight * offset;
+                    if (IsStandCapsuleClear(left, controller))
+                    {
+                        resolved = left;
+                        foundClear = true;
+                    }
+                }
+
+                // If both sides are blocked, step outward along the seat facing.
+                for (int step = 1; step <= StandClearanceIterations && !foundClear; step++)
+                {
+                    Vector3 outward = candidate + flatFacing * (StandClearanceStep * step);
+                    if (IsStandCapsuleClear(outward, controller))
+                    {
+                        resolved = outward;
+                        foundClear = true;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            if (wasEnabled)
+                controller.enabled = true;
+        }
+
+        if (!foundClear)
+            return candidate;
+
+        resolved.y = groundY;
+        return resolved;
+    }
+
+    private bool IsStandCapsuleClear(Vector3 rootPosition, CharacterController controller)
+    {
+        float radius = Mathf.Max(0.05f, controller.radius);
+        float height = Mathf.Max(controller.height, radius * 2f);
+        float halfHeight = Mathf.Max(0f, height * 0.5f - radius);
+        Vector3 capsuleCenter = controller.center;
+
+        // Keep the test capsule just above the floor so the ground collider is not
+        // mistaken for an obstacle; furniture still intersects the remaining body volume.
+        float floorLift = Mathf.Max(0.05f, controller.skinWidth + 0.01f);
+        float bottomY = capsuleCenter.y - halfHeight + floorLift;
+        float topY = capsuleCenter.y + halfHeight;
+        if (bottomY > topY)
+            bottomY = topY;
+
+        Vector3 bottom = rootPosition + Vector3.up * bottomY;
+        Vector3 top = rootPosition + Vector3.up * topY;
+        Collider[] overlaps = Physics.OverlapCapsule(
+            bottom, top, radius, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < overlaps.Length; i++)
+        {
+            Collider col = overlaps[i];
+            if (col == null || col.transform.IsChildOf(owner.transform))
+                continue;
+            return false;
+        }
+
+        return true;
+    }
+
+    private void DisableCharacterControllerForTransition()
+    {
+        if (owner.characterController == null)
+        {
+            characterControllerWasEnabled = false;
+            return;
+        }
+
+        characterControllerWasEnabled = owner.characterController.enabled;
+        owner.characterController.enabled = false;
+    }
+
+    private void RestoreCharacterControllerAfterTransition()
+    {
+        if (owner.characterController != null)
+            owner.characterController.enabled = characterControllerWasEnabled;
+    }
+
+    private void EndBakedPose()
+    {
+        if (owner == null)
+            return;
+
+        if (seatedPose == null)
+            seatedPose = owner.GetComponent<PlayerSofaSitPose>();
+        if (seatedPose != null)
+            seatedPose.End();
     }
 
     /// <summary>
@@ -339,45 +792,37 @@ public class PlayerSitHandler
         owner.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
     }
 
-    private void BeginBakedPose(SitInteractable seat)
-    {
-        if (owner == null || seat == null || seat.BakedSitPose == BakedSitPoseId.None)
-            return;
-
-        seatedPose = owner.GetComponent<PlayerSofaSitPose>();
-        if (seatedPose == null)
-            seatedPose = owner.gameObject.AddComponent<PlayerSofaSitPose>();
-        seatedPose.Begin(seat);
-    }
-
-    private void EndBakedPose()
-    {
-        if (owner == null)
-            return;
-
-        PlayerSofaSitPose pose = owner.GetComponent<PlayerSofaSitPose>();
-        if (pose != null)
-            pose.End();
-    }
-
     private void ApplySeatedCameraHeight()
     {
         if (owner.mainCamera == null)
             return;
 
-        if (!cameraHeightCaptured)
+        CaptureDefaultCameraHeight();
+
+        float targetWorldY;
+        if (seatedPose != null && seatedPose.TryGetSeatedEyeWorldY(out float eyeWorldY))
         {
-            defaultCameraLocalY = owner.mainCamera.transform.localPosition.y;
-            cameraHeightCaptured = true;
+            targetWorldY = eyeWorldY;
+        }
+        else if (currentSeat != null)
+        {
+            currentSeat.GetSitPose(out Vector3 sitPosition, out _);
+            targetWorldY = sitPosition.y + currentSeat.SeatedCameraLocalY;
+        }
+        else
+        {
+            targetWorldY = owner.transform.position.y + DefaultSeatedCameraLocalY;
         }
 
-        float localY = currentSeat != null ? currentSeat.SeatedCameraLocalY : DefaultSeatedCameraLocalY;
-        float eyeWorldY;
-        if (seatedPose != null && seatedPose.TryGetSeatedEyeWorldY(out eyeWorldY))
-            localY = eyeWorldY - owner.transform.position.y;
+        // Interpolate in world space so changes of the seated root height do not
+        // produce a camera snap when the pose settles, and ease out any residual
+        // difference between the predicted transition height and the baked eye line.
+        float currentWorldY = owner.mainCamera.transform.position.y;
+        float blend = 1f - Mathf.Exp(-SeatedEyeHeightSmoothSpeed * Time.deltaTime);
+        float worldY = Mathf.Lerp(currentWorldY, targetWorldY, blend);
 
         Vector3 local = owner.mainCamera.transform.localPosition;
-        local.y = localY;
+        local.y = worldY - owner.transform.position.y;
         owner.mainCamera.transform.localPosition = local;
     }
 

@@ -151,15 +151,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be228a397fa828445bd1a07b35f5385c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  walkSpeed: 5.5
-  runningSpeed: 9
+  walkSpeed: 1.05
+  runningSpeed: 6
   jumpForce: 8
   gravity: 20
   enableHeadBob: 1
-  walkBobSpeed: 14
-  walkBobAmount: 0.05
-  sprintBobSpeed: 18
-  sprintBobAmount: 0.09
+  walkBobSpeed: 9.42
+  walkBobAmount: 0.022
+  sprintBobSpeed: 18.85
+  sprintBobAmount: 0.064
   lookSensitivity: 0.2
   maxLookAngle: 80
   seatedLookYawLimit: 80

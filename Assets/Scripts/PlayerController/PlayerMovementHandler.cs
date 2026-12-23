@@ -2,10 +2,15 @@ using UnityEngine;
 
 public class PlayerMovementHandler
 {
+    private const float HeadBobBlendSpeed = 8f;
+
     private PlayerController owner;
     private Vector3 moveDirection = Vector3.zero;
     private float bobTimer = 0f;
     private float defaultCameraPosY = 0f;
+    private float bobWeight = 0f;
+    private float currentBobSpeed = 0f;
+    private float currentBobAmount = 0f;
 
     public PlayerMovementHandler(PlayerController owner)
     {
@@ -63,43 +68,62 @@ public class PlayerMovementHandler
     {
         if (!owner.enableHeadBob || owner.mainCamera == null) return;
 
-        // Seated camera height is owned by PlayerSitHandler — do not reset bob to standing Y.
+        // Seated camera height is owned by PlayerSitHandler — never touch it here.
         if (owner.SitHandler != null && owner.SitHandler.IsSitting)
-            return;
-
-        if (!owner.characterController.isGrounded)
         {
-            ResetHeadBob();
+            ResetHeadBobState();
             return;
         }
 
-        Vector2 moveVector = owner.moveAction != null ? owner.moveAction.action.ReadValue<Vector2>() : Vector2.zero;
-
-        if (moveVector.sqrMagnitude > 0.1f)
+        bool isMoving = false;
+        bool isRunning = false;
+        if (owner.characterController.isGrounded && owner.moveAction != null)
         {
-            bool isRunning = owner.sprintAction != null && owner.sprintAction.action.IsPressed();
-            float currentSpeed = isRunning ? owner.sprintBobSpeed : owner.walkBobSpeed;
-            float currentAmount = isRunning ? owner.sprintBobAmount : owner.walkBobAmount;
-
-            bobTimer += Time.deltaTime * currentSpeed;
-
-            float targetY = defaultCameraPosY + Mathf.Sin(bobTimer) * currentAmount;
-            float targetX = Mathf.Cos(bobTimer * 0.5f) * (currentAmount * 0.5f);
-
-            Vector3 targetPosition = new Vector3(targetX, targetY, owner.mainCamera.transform.localPosition.z);
-            owner.mainCamera.transform.localPosition = Vector3.Lerp(owner.mainCamera.transform.localPosition, targetPosition, Time.deltaTime * 10f);
+            Vector2 moveVector = owner.moveAction.action.ReadValue<Vector2>();
+            isMoving = moveVector.sqrMagnitude > 0.1f;
+            isRunning = isMoving && owner.sprintAction != null && owner.sprintAction.action.IsPressed();
         }
-        else
+
+        float targetSpeed = isRunning ? owner.sprintBobSpeed : owner.walkBobSpeed;
+        float targetAmount = isRunning ? owner.sprintBobAmount : owner.walkBobAmount;
+
+        // Ease cadence/amplitude changes (walk <-> sprint) and fade the bob in/out smoothly.
+        float blend = 1f - Mathf.Exp(-HeadBobBlendSpeed * Time.deltaTime);
+        currentBobSpeed = Mathf.Lerp(currentBobSpeed, targetSpeed, blend);
+        currentBobAmount = Mathf.Lerp(currentBobAmount, targetAmount, blend);
+        bobWeight = Mathf.MoveTowards(bobWeight, isMoving ? 1f : 0f, Time.deltaTime * HeadBobBlendSpeed);
+
+        if (bobWeight <= 0f)
         {
-            ResetHeadBob();
+            currentBobSpeed = targetSpeed;
+            currentBobAmount = targetAmount;
+            bobTimer = 0f;
+            ApplyHeadBobOffset(0f, 0f);
+            return;
         }
+
+        bobTimer += Time.deltaTime * currentBobSpeed;
+
+        // One vertical bounce per step (Walk_Loop: 1.5 Hz, Sprint_Loop: 3 Hz); the lateral sway
+        // runs at half that rate — once per stride (left + right foot), like the clips.
+        float offsetY = Mathf.Sin(bobTimer) * currentBobAmount * bobWeight;
+        float offsetX = Mathf.Cos(bobTimer * 0.5f) * (currentBobAmount * 0.5f) * bobWeight;
+        ApplyHeadBobOffset(offsetX, offsetY);
     }
 
-    private void ResetHeadBob()
+    private void ResetHeadBobState()
     {
-        if (owner.mainCamera == null) return;
+        bobWeight = 0f;
         bobTimer = 0f;
-        Vector3 targetPosition = new Vector3(0f, defaultCameraPosY, owner.mainCamera.transform.localPosition.z);
-        owner.mainCamera.transform.localPosition = Vector3.Lerp(owner.mainCamera.transform.localPosition, targetPosition, Time.deltaTime * 6f);
+        currentBobSpeed = 0f;
+        currentBobAmount = 0f;
+    }
+
+    private void ApplyHeadBobOffset(float offsetX, float offsetY)
+    {
+        Vector3 local = owner.mainCamera.transform.localPosition;
+        local.x = offsetX;
+        local.y = defaultCameraPosY + offsetY;
+        owner.mainCamera.transform.localPosition = local;
     }
 }

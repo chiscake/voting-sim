@@ -14,6 +14,11 @@ public class PlayerLookHandler
     {
         if (owner.lookAction == null || owner.mainCamera == null) return;
 
+        // Lock look input while the character is automatically approaching, sitting,
+        // or standing. The player can look freely again once the transition completes.
+        if (owner.SitHandler != null && owner.SitHandler.IsTransitioning)
+            return;
+
         Vector2 lookInput = owner.lookAction.action.ReadValue<Vector2>();
 
         float mouseX = lookInput.x * owner.lookSensitivity;
