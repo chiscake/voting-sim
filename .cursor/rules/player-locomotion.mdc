@@ -1,0 +1,14 @@
+---
+description: Generated UAL1 player locomotion, jump, and sit Animator pipeline
+globs: Assets/Scripts/Editor/PlayerLocomotionControllerBuilder.cs, Assets/Scripts/Editor/PlayerJumpAnimationControllerBuilder.cs, Assets/Scripts/Editor/PlayerSitAnimationControllerBuilder.cs, Assets/Scripts/PlayerController/PlayerLocomotionAnimationHandler.cs, Assets/Resources/Animations/**, Assets/Art/Quaternius/Characters/Animations/UAL1_Standard.fbx, docs/agents/player-locomotion.md
+alwaysApply: false
+---
+
+# Player locomotion
+
+Before changing locomotion builders, UAL1 import settings, or `PlayerLocomotion.controller`, read [`docs/agents/player-locomotion.md`](../../docs/agents/player-locomotion.md).
+
+- Do not hand-edit `Assets/Resources/Animations/PlayerLocomotion.controller`; rebuild through the Editor builders.
+- Builder chain: locomotion → jump → sit. Sit states are applied on Editor load / UAL1 reimport.
+- If builders or `UAL1_Standard.fbx` change, commit the regenerated controller in the same change.
+- Baked sofa/chair sit poses stay in [`docs/agents/pose-system.md`](../../docs/agents/pose-system.md).

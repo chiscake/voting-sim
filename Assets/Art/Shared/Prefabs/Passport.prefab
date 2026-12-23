@@ -104,8 +104,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.00265, y: 0.0053, z: 0.125}
-  m_Center: {x: 0.0013249993, y: 0.00265, z: 0}
+  m_Size: {x: 0.0036499999, y: 0.0058, z: 0.126}
+  m_Center: {x: 0.001325, y: 0.00265, z: 0}
 --- !u!1 &3699261332731430557
 GameObject:
   m_ObjectHideFlags: 0
@@ -429,30 +429,6 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3821738444571110958, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3821738444571110958, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3821738444571110958, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5210933400510262958, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -6.2944394e-10
-      objectReference: {fileID: 0}
-    - target: {fileID: 5210933400510262958, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5210933400510262958, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 5421799626736145721, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
       propertyPath: m_CastShadows
       value: 0
@@ -460,10 +436,6 @@ PrefabInstance:
     - target: {fileID: 5421799626736145721, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
       propertyPath: m_ReceiveShadows
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8902064042604078644, guid: 6bf65c03f22916f799f6c90bcee713c9, type: 3}
-      propertyPath: m_Mesh
-      value: 
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

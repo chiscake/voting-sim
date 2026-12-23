@@ -173,9 +173,17 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 6410672330067449349, guid: 198bc212d841b64dea58e2fcd7e24135, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 198012781}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 198bc212d841b64dea58e2fcd7e24135, type: 3}
+--- !u!4 &1677481 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6410672330067449349, guid: 198bc212d841b64dea58e2fcd7e24135, type: 3}
+  m_PrefabInstance: {fileID: 1677480}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &7818315
 GameObject:
   m_ObjectHideFlags: 0
@@ -400,20 +408,8 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 0}
+    m_TransformParent: {fileID: 1677481}
     m_Modifications:
-    - target: {fileID: 1568160220648192155, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -6.2944394e-10
-      objectReference: {fileID: 0}
-    - target: {fileID: 1568160220648192155, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2745420253754454017, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_Mesh
-      value: 
-      objectReference: {fileID: 0}
     - target: {fileID: 3240423381895512584, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.34
@@ -458,35 +454,16 @@ PrefabInstance:
       propertyPath: m_Name
       value: Passport
       objectReference: {fileID: 0}
-    - target: {fileID: 6910720920401653260, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_Size.x
-      value: 0.002650015
-      objectReference: {fileID: 0}
-    - target: {fileID: 6910720920401653260, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_Size.y
-      value: 0.0052999854
-      objectReference: {fileID: 0}
-    - target: {fileID: 6910720920401653260, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_Size.z
-      value: 0.12500013
-      objectReference: {fileID: 0}
-    - target: {fileID: 6910720920401653260, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_Center.x
-      value: 0.0013250075
-      objectReference: {fileID: 0}
-    - target: {fileID: 6910720920401653260, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_Center.y
-      value: 0.0026499927
-      objectReference: {fileID: 0}
-    - target: {fileID: 6910720920401653260, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
-      propertyPath: m_ProvidesContacts
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
+--- !u!4 &198012781 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3240423381895512584, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
+  m_PrefabInstance: {fileID: 198012780}
+  m_PrefabAsset: {fileID: 0}
 --- !u!21 &232702187
 Material:
   serializedVersion: 8
@@ -1497,21 +1474,9 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 1457453906614472179, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -36.000015
-      objectReference: {fileID: 0}
-    - target: {fileID: 3092074593524875671, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_fontSize
-      value: 40.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 3092074593524875671, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_fontSizeBase
-      value: 40.5
-      objectReference: {fileID: 0}
     - target: {fileID: 3092074593524875671, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4294967295
+      value: 4280228378
       objectReference: {fileID: 0}
     - target: {fileID: 3092074593524875671, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -1538,16 +1503,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4256813861382600279, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_fontSize
-      value: 40.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 4256813861382600279, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_fontSizeBase
-      value: 40.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 4256813861382600279, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4294967295
+      value: 4280228378
       objectReference: {fileID: 0}
     - target: {fileID: 4256813861382600279, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -1604,30 +1561,6 @@ PrefabInstance:
     - target: {fileID: 5607124701324572514, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_AdditionalShaderChannelsFlag
       value: 25
-      objectReference: {fileID: 0}
-    - target: {fileID: 5889543039951057065, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_fontSize
-      value: 48
-      objectReference: {fileID: 0}
-    - target: {fileID: 5889543039951057065, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_lineSpacing
-      value: 12.000005
-      objectReference: {fileID: 0}
-    - target: {fileID: 5889543039951057065, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_fontSizeBase
-      value: 48
-      objectReference: {fileID: 0}
-    - target: {fileID: 6226827579324465331, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_fontSize
-      value: 66
-      objectReference: {fileID: 0}
-    - target: {fileID: 6226827579324465331, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_lineSpacing
-      value: 11.999997
-      objectReference: {fileID: 0}
-    - target: {fileID: 6226827579324465331, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
-      propertyPath: m_fontSizeBase
-      value: 66
       objectReference: {fileID: 0}
     - target: {fileID: 6226827579324465331, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -3709,7 +3642,6 @@ SceneRoots:
   - {fileID: 998347847}
   - {fileID: 287636805}
   - {fileID: 1105567650}
-  - {fileID: 198012780}
   - {fileID: 1677480}
   - {fileID: 1981950756}
   - {fileID: 1964952377}

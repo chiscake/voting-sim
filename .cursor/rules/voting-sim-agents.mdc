@@ -37,6 +37,7 @@ Read `AGENTS.md` at the repo root for layout, roadmap stage, and cleanup policy.
 | Bake `T_*`/`M_*`, prop FBX export       | `blender-unity-textures` (`.cursor/skills/`)    |
 | Room bake manifest + FBX gate           | `art-bake-orchestrator` (`.cursor/skills/`)     |
 | Sit poses / PoseTest / bake / seated look | `docs/agents/pose-system.md`                  |
+| Player locomotion / jump / sit Animator   | `docs/agents/player-locomotion.md` + rule `player-locomotion.mdc` |
 
 Ignore unrelated ecosystems (web, MAUI, Blazor, etc.).
 

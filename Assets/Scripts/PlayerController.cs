@@ -312,7 +312,7 @@ public class PlayerController : MonoBehaviour
 
     private static bool IsHiddenFirstPersonVisual(string name)
     {
-        return name == "Body" || name == "Eyes" || name == "skeleton1";
+        return name == "Body" || name == "Eyes" || name == "skeleton";
     }
 
     /// <summary>Legacy entry used by older pause UI hooks.</summary>

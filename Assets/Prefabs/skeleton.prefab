@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 144589795999101307}
   m_Layer: 0
-  m_Name: skeleton1
+  m_Name: skeleton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -44,7 +44,7 @@ GameObject:
   - component: {fileID: 5065911138387617831}
   - component: {fileID: 6267028632142390072}
   m_Layer: 0
-  m_Name: skeleton1
+  m_Name: skeleton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

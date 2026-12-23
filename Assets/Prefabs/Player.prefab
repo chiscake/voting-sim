@@ -1371,7 +1371,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4868327013949855424, guid: cb8fa3726ba9ff840aa659a6e281a90e, type: 3}
       propertyPath: m_Name
-      value: skeleton1
+      value: skeleton
       objectReference: {fileID: 0}
     - target: {fileID: 4868327013949855424, guid: cb8fa3726ba9ff840aa659a6e281a90e, type: 3}
       propertyPath: m_IsActive
