@@ -125,14 +125,7 @@ public class PlayerController : MonoBehaviour
         LockCursor();
         HideFirstPersonBodyVisuals();
 
-        movementHandler = new PlayerMovementHandler(this);
-        lookHandler = new PlayerLookHandler(this);
-        cameraCollisionHandler = new PlayerCameraCollisionHandler(this);
-        cameraCollisionHandler.ApplyNearClip();
-        inventoryHandler = new PlayerInventoryHandler(this);
-        interactionHandler = new PlayerInteractionHandler(this);
-        sitHandler = new PlayerSitHandler(this);
-        phoneFovHandler = new PlayerPhoneFovHandler(this);
+        EnsureHandlersInitialized();
 
         if (worldDimPanel != null) worldDimPanel.SetActive(false);
         if (phoneView != null)
@@ -178,8 +171,37 @@ public class PlayerController : MonoBehaviour
         openBrowserActionReference?.action.Disable();
     }
 
+    private void EnsureHandlersInitialized()
+    {
+        if (mainCamera == null)
+            mainCamera = GetComponentInChildren<Camera>();
+        if (characterController == null)
+            characterController = GetComponent<CharacterController>();
+        if (phoneUiController == null)
+            phoneUiController = GetComponent<PhoneUIController>();
+
+        if (movementHandler == null)
+            movementHandler = new PlayerMovementHandler(this);
+        if (lookHandler == null)
+            lookHandler = new PlayerLookHandler(this);
+        if (cameraCollisionHandler == null)
+        {
+            cameraCollisionHandler = new PlayerCameraCollisionHandler(this);
+            cameraCollisionHandler.ApplyNearClip();
+        }
+        if (inventoryHandler == null)
+            inventoryHandler = new PlayerInventoryHandler(this);
+        if (interactionHandler == null)
+            interactionHandler = new PlayerInteractionHandler(this);
+        if (sitHandler == null)
+            sitHandler = new PlayerSitHandler(this);
+        if (phoneFovHandler == null)
+            phoneFovHandler = new PlayerPhoneFovHandler(this);
+    }
+
     private void Update()
     {
+        EnsureHandlersInitialized();
         HandlePhoneInput();
 
         // Phone FOV zoom runs while paused (timeScale=0) via unscaled delta time.
@@ -195,6 +217,7 @@ public class PlayerController : MonoBehaviour
 
     private void LateUpdate()
     {
+        EnsureHandlersInitialized();
         if (isPaused || isDrawingMode) return;
 
         lookHandler.LateUpdate();

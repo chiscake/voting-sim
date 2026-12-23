@@ -21,6 +21,8 @@ public class PlayerCharacterVisual : MonoBehaviour
     [Header("Camera Alignment")]
     [Tooltip("Rest offset from the player root so the neck sits behind the eye camera.")]
     [SerializeField] private Vector3 bodyLocalOffset = new Vector3(0f, 0f, -0.08f);
+    [Tooltip("Additional backward Z offset while sprinting so the forward-leaning neck stays behind the eye camera.")]
+    [SerializeField] private float runExtraBackOffset = -0.10f;
 
     private GameObject spawnedModel;
     private Camera gameplayCamera;
@@ -159,10 +161,11 @@ public class PlayerCharacterVisual : MonoBehaviour
             return;
 
         Vector3 camLocal = gameplayCamera.transform.localPosition;
+        float runWeight = locomotionAnimationHandler != null ? locomotionAnimationHandler.RunBlendWeight : 0f;
         spawnedModel.transform.localPosition = new Vector3(
             bodyLocalOffset.x + camLocal.x - restCameraLocal.x,
             bodyLocalOffset.y,
-            bodyLocalOffset.z + camLocal.z - restCameraLocal.z);
+            bodyLocalOffset.z + runExtraBackOffset * runWeight + camLocal.z - restCameraLocal.z);
         spawnedModel.transform.localRotation = Quaternion.identity;
     }
 

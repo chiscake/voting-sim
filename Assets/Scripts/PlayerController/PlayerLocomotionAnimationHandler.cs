@@ -22,6 +22,8 @@ public sealed class PlayerLocomotionAnimationHandler
     private bool wasGrounded;
     private bool hasGroundState;
 
+    public float RunBlendWeight => Mathf.Clamp01(currentBlendValue - 1f);
+
     public PlayerLocomotionAnimationHandler(PlayerController owner, Animator animator)
     {
         this.owner = owner;
