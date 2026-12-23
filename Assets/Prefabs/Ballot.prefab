@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 2158325195250369050}
   - component: {fileID: 2654306475933199024}
   - component: {fileID: 4449447911793325234}
+  - component: {fileID: 5384729610438572619}
   m_Layer: 0
   m_Name: Ballot
   m_TagString: Untagged
@@ -107,7 +108,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a83a0511c4789ad49bceb3a966e183b9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldItem
-  itemData: {fileID: 0}
+  itemData: {fileID: 11400000, guid: 5dd1580a257bdb341886d6091deff159, type: 2}
 --- !u!65 &4449447911793325234
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -470,7 +471,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 21
+      value: 19
       objectReference: {fileID: 0}
     - target: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -572,7 +573,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 21
+      value: 19
       objectReference: {fileID: 0}
     - target: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -674,7 +675,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 21
+      value: 19
       objectReference: {fileID: 0}
     - target: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -776,7 +777,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 21
+      value: 19
       objectReference: {fileID: 0}
     - target: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -836,3 +837,19 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 6268384227384939388, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
   m_PrefabInstance: {fileID: 9028843472407068247}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &5384729610438572619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 589919783034967299}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04c28ac9d9f7480285f40624b968b38a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallotFiller
+  slotsRoot: {fileID: 4989655723562190136}
+  slotPrefab: {fileID: 6148927350192847365, guid: cb4b260d7ded73843962c6e6d046410f, type: 3}
+  fallbackCatalog: {fileID: 11400000, guid: f6ceded7ef4cadefdbfaa14fd810e309, type: 2}
+  fillOnStart: 1

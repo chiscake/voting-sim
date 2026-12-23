@@ -143,12 +143,17 @@ public class BallotUI : MonoBehaviour
 
     private void RefreshBallotSlots()
     {
-        List<CandidateInfo> candidates = PlayerData.Instance != null
-            ? PlayerData.Instance.sessionCandidates
-            : new List<CandidateInfo>();
+        IReadOnlyList<CandidateData> candidates = System.Array.Empty<CandidateData>();
+        if (ElectionSession.Instance != null)
+        {
+            ElectionSession.Instance.EnsureSelection();
+            candidates = ElectionSession.Instance.SelectedCandidates;
+        }
 
-        int votedIndex = PlayerData.Instance != null ? PlayerData.Instance.votedCandidateIndex : -1;
-        bool alreadyVoted = votedIndex >= 0;
+        string votedCandidateId = PlayerData.Instance != null
+            ? PlayerData.Instance.votedCandidateId
+            : string.Empty;
+        bool alreadyVoted = !string.IsNullOrEmpty(votedCandidateId);
 
         for (int i = 0; i < candidateSlots.Count; i++)
         {
@@ -164,15 +169,17 @@ public class BallotUI : MonoBehaviour
 
             if (!hasCandidate) continue;
 
+            CandidateData candidate = candidates[i];
+
             if (slot.nameText != null)
             {
-                slot.nameText.text = candidates[i].fullName;
+                slot.nameText.text = candidate.DisplayName;
             }
 
             // Показываем галочку только у выбранного кандидата
             if (slot.checkmarkImage != null)
             {
-                slot.checkmarkImage.enabled = (i == votedIndex);
+                slot.checkmarkImage.enabled = alreadyVoted && candidate.Id == votedCandidateId;
             }
 
             if (slot.voteButton != null)
@@ -182,20 +189,20 @@ public class BallotUI : MonoBehaviour
                 // Кнопки активны ТОЛЬКО в режиме голосования на столе и если голос ещё не отдан
                 slot.voteButton.interactable = isVotingMode && !alreadyVoted;
 
-                int capturedIndex = i;
-                slot.voteButton.onClick.AddListener(() => OnCandidateClicked(capturedIndex));
+                string capturedId = candidate.Id;
+                slot.voteButton.onClick.AddListener(() => OnCandidateClicked(capturedId));
             }
         }
     }
 
-    private void OnCandidateClicked(int index)
+    private void OnCandidateClicked(string candidateId)
     {
         if (!isVotingMode) return;
 
         if (PlayerData.Instance != null)
         {
             if (PlayerData.Instance.HasVotedOnBallot) return;
-            PlayerData.Instance.votedCandidateIndex = index;
+            PlayerData.Instance.SetVotedCandidate(candidateId);
         }
 
         // Сразу блокируем все кнопки и отрисовываем галочку

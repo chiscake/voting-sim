@@ -50,6 +50,7 @@
 | `docs/agents/quaternius-characters.md`                    | Quaternius modular character assembly runbook                         |
 | `docs/agents/ui-kit.md`                                   | uGUI UI Kit tokens, components, KeyHint Variant 1, scope              |
 | `docs/agents/pose-system.md`                              | Sit pose authoring, PoseTest bake, player/NPC playback                |
+| `docs/agents/player-locomotion.md`                        | Generated UAL1 locomotion / jump / sit Animator controller            |
 | `.cursor/rules/`                                          | Cursor agent rules (skills routing, conventions); `ui-kit.mdc`        |
 | `.gitignore` / `.gitattributes`                           | Unity ignore + YAML merge + Git LFS                                   |
 
@@ -70,7 +71,7 @@
 
 ## Current gameplay state
 
-Implemented (prototype in `SampleScene`): FPS walk/look/sprint/jump; raycast interact (E); grab/throw/drop; inventory hotbar; ballot draw UI; pause menu; QuickOutline highlights. Candidate catalog ScriptableObjects; ElectionSession picks X per playthrough; phone BrowserFeed lists intro + selected candidates; CandidateStandDisplay stub for world stands. App chrome UI Kit (Nunito Cyrillic, tactile buttons, Character Creation + phone + HUD KeyHint) — see [`docs/agents/ui-kit.md`](docs/agents/ui-kit.md). Sit poses: PoseTest authoring + baked sofa/office-chair playback — see [`docs/agents/pose-system.md`](docs/agents/pose-system.md).
+Implemented (prototype in `SampleScene`): FPS walk/look/sprint/jump; raycast interact (E); grab/throw/drop; inventory hotbar; ballot draw UI; pause menu; QuickOutline highlights. Candidate catalog ScriptableObjects; ElectionSession picks X per playthrough; phone BrowserFeed lists intro + selected candidates; CandidateStandDisplay stub for world stands. App chrome UI Kit (Nunito Cyrillic, tactile buttons, Character Creation + phone + HUD KeyHint) — see [`docs/agents/ui-kit.md`](docs/agents/ui-kit.md). Sit poses: PoseTest authoring + baked sofa/office-chair playback — see [`docs/agents/pose-system.md`](docs/agents/pose-system.md). Player locomotion / jump / sit Animator: [`docs/agents/player-locomotion.md`](docs/agents/player-locomotion.md).
 
 Not done yet (roadmap Stage 1–2+): furnish polling station (desk/booth/urn); registration desk flow; ballot validation; ballot box; on-screen guidance; main menu / ballot **paper** UI (out of UI Kit scope for now); Windows build polish.
 
@@ -99,6 +100,7 @@ Agent skills live under the user's installed skills roots (e.g. `.agents/skills/
 | Bake tile/atlas → `T_*` / `M_*`, FBX for single props | `blender-unity-textures` (`.cursor/skills/`; see [`docs/agents/blender-unity-textures.md`](docs/agents/blender-unity-textures.md)) |
 | Room/location bake manifest + FBX gate                | `art-bake-orchestrator` (`.cursor/skills/`)                                                                                        |
 | Sit poses / PoseTest / bake / seated look             | Read [`docs/agents/pose-system.md`](docs/agents/pose-system.md)                                                                    |
+| Player locomotion / jump / sit Animator               | Read [`docs/agents/player-locomotion.md`](docs/agents/player-locomotion.md)                                                        |
 
 Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 
@@ -167,7 +169,7 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 - **Merging into `main`:** merge commit must use the same format and **summarize** what the branch adds (not a bare `Merge branch …`).
 - `.gitattributes`: text/diff for C#/shaders; `merge=unityyamlmerge` + `eol=lf` for Unity YAML; Git LFS for images, audio, video, 3D, fonts, `.dll`, `.unitypackage`, etc. Also LFS for `.blend` / `.fbx` / `.glb`.
 - Never commit secrets or local Editor caches.
-- **Preflight hook:** enable once per clone with `git config core.hooksPath .githooks`. Before each commit `.githooks/pre-commit` runs `tools/preflight.sh` (no Unity needed): `.meta` pairing, Build Settings scenes present, Unity version `6000.6.6f1`, no `Library/`/`Temp/`/build folders, UTF-8, no conflict markers, large files via LFS. `tools/preflight.sh --all` checks the whole repo. Bump `EXPECTED_UNITY_VERSION` in the script when upgrading Unity on purpose.
+- **Preflight hook:** enable once per clone with `git config core.hooksPath .githooks`. Before each commit `.githooks/pre-commit` runs `tools/preflight.sh` (no Unity needed): `.meta` pairing, Build Settings scenes present, Unity version `6000.6.6f1`, no `Library/`/`Temp/`/build folders, UTF-8, no conflict markers, large files via LFS, locomotion builders/UAL1 changes ship with `PlayerLocomotion.controller`. `tools/preflight.sh --all` checks the whole repo. Bump `EXPECTED_UNITY_VERSION` in the script when upgrading Unity on purpose.
 
 ## Cleanup policy
 

@@ -102,6 +102,64 @@ public class PlayerInventoryHandler
         return currentHandItemAction != null ? currentHandItemAction.GetUsePrompt() : "";
     }
 
+    /// <summary>Item currently in the selected (held) slot, or null when the hands are empty.</summary>
+    public ItemData GetSelectedItemData()
+    {
+        if (selectedSlotIndex < 0 || selectedSlotIndex >= inventory.Length)
+            return null;
+        return inventory[selectedSlotIndex].itemData;
+    }
+
+    /// <summary>True when at least one inventory slot is empty.</summary>
+    public bool HasFreeSlot
+    {
+        get
+        {
+            for (int i = 0; i < inventory.Length; i++)
+            {
+                if (inventory[i].IsEmpty)
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>True when the given item asset is stored in any inventory slot.</summary>
+    public bool HasItem(ItemData item)
+    {
+        if (item == null)
+            return false;
+
+        for (int i = 0; i < inventory.Length; i++)
+        {
+            if (inventory[i].itemData == item)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Removes the first slot holding the given item asset. Keeps the selected slot index; when that
+    /// slot becomes empty the hand model is cleared by UpdateHandItemVisual.
+    /// </summary>
+    public bool TryRemoveItem(ItemData item)
+    {
+        if (item == null)
+            return false;
+
+        for (int i = 0; i < inventory.Length; i++)
+        {
+            if (inventory[i].itemData != item)
+                continue;
+
+            inventory[i].itemData = null;
+            UpdateUI();
+            UpdateHandItemVisual();
+            return true;
+        }
+        return false;
+    }
+
     public bool TryAddItem(ItemData item)
     {
         int emptySlot = -1;

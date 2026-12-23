@@ -2,27 +2,31 @@ using UnityEngine;
 
 public class BallotHandItem : HandItemAction
 {
-    private BallotUI ballotUI;
+    [Header("UI Reference")]
+    [SerializeField] private BallotInspectUI inspectUI; // overlay-панель осмотра бюллетеня (аналог PassportInspectUI)
 
     private void Awake()
     {
-        ballotUI = GetComponentInChildren<BallotUI>(true);
+        if (string.IsNullOrWhiteSpace(GetUsePrompt()))
+        {
+            usePrompt = "[ЛКМ] Осмотреть";
+        }
     }
 
     public override void Use(PlayerController player)
     {
-        if (ballotUI == null)
+        if (inspectUI == null)
         {
-            ballotUI = GetComponentInChildren<BallotUI>(true);
+            inspectUI = GetComponentInChildren<BallotInspectUI>(true);
         }
 
-        if (ballotUI != null)
+        if (inspectUI != null)
         {
-            ballotUI.OpenInspection();
+            inspectUI.OpenInspection();
         }
         else
         {
-            Debug.LogWarning("Внутри префаба бюллетеня не найден компонент BallotUI!");
+            Debug.LogWarning("Внутри префаба бюллетеня не найден компонент BallotInspectUI!", this);
         }
     }
 }

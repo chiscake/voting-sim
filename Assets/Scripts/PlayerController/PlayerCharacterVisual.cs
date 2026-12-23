@@ -21,11 +21,14 @@ public class PlayerCharacterVisual : MonoBehaviour
     [Header("Camera Alignment")]
     [Tooltip("Rest offset from the player root so the neck sits behind the eye camera.")]
     [SerializeField] private Vector3 bodyLocalOffset = new Vector3(0f, 0f, -0.08f);
+    [Tooltip("Additional backward Z offset while sprinting so the forward-leaning neck stays behind the eye camera.")]
+    [SerializeField] private float runExtraBackOffset = -0.10f;
 
     private GameObject spawnedModel;
     private Camera gameplayCamera;
     private Vector3 restCameraLocal;
     private bool restCaptured;
+    private PlayerLocomotionAnimationHandler locomotionAnimationHandler;
 
     public bool ShowCharacterModel
     {
@@ -43,7 +46,13 @@ public class PlayerCharacterVisual : MonoBehaviour
     {
         CacheCamera();
         SpawnChosenModel();
+        InitializeLocomotionAnimations();
         ApplyVisibility();
+    }
+
+    private void Update()
+    {
+        locomotionAnimationHandler?.Update();
     }
 
     private void OnValidate()
@@ -84,6 +93,28 @@ public class PlayerCharacterVisual : MonoBehaviour
         // Sit IK moves the feet far from the bind pose. Stale skinned bounds then
         // cull the shoes as soon as the seated camera turns away and back.
         KeepSkinnedBoundsCurrent(spawnedModel);
+    }
+
+    private void InitializeLocomotionAnimations()
+    {
+        if (spawnedModel == null)
+            return;
+
+        PlayerController player = GetComponent<PlayerController>();
+        if (player == null)
+        {
+            Debug.LogWarning("PlayerCharacterVisual: PlayerController is required for locomotion animations.");
+            return;
+        }
+
+        Animator animator = spawnedModel.GetComponentInChildren<Animator>(true);
+        if (animator == null)
+        {
+            Debug.LogWarning("PlayerCharacterVisual: no Animator found on the spawned character model.");
+            return;
+        }
+
+        locomotionAnimationHandler = new PlayerLocomotionAnimationHandler(player, animator);
     }
 
     private GameObject ResolveChosenPrefab()
@@ -130,10 +161,11 @@ public class PlayerCharacterVisual : MonoBehaviour
             return;
 
         Vector3 camLocal = gameplayCamera.transform.localPosition;
+        float runWeight = locomotionAnimationHandler != null ? locomotionAnimationHandler.RunBlendWeight : 0f;
         spawnedModel.transform.localPosition = new Vector3(
             bodyLocalOffset.x + camLocal.x - restCameraLocal.x,
             bodyLocalOffset.y,
-            bodyLocalOffset.z + camLocal.z - restCameraLocal.z);
+            bodyLocalOffset.z + runExtraBackOffset * runWeight + camLocal.z - restCameraLocal.z);
         spawnedModel.transform.localRotation = Quaternion.identity;
     }
 

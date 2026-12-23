@@ -91,31 +91,20 @@ public class PlayerData : MonoBehaviour
     }
 
     [Header("Election Session Data")]
-    public System.Collections.Generic.List<CandidateInfo> sessionCandidates = new System.Collections.Generic.List<CandidateInfo>();
-    public int votedCandidateIndex = -1;
-    public bool isBallotCast = false;
+    [Tooltip("Id of the candidate the player voted for. Empty when the vote has not been cast yet.")]
+    public string votedCandidateId = string.Empty;
+    public bool isBallotCast = false;    // Опущен ли бюллетень в урну
 
-    public bool HasVotedOnBallot => votedCandidateIndex >= 0 && votedCandidateIndex < sessionCandidates.Count;
+    public bool HasVotedOnBallot => !string.IsNullOrEmpty(votedCandidateId);
 
-    public CandidateInfo GetVotedCandidate()
+    public void SetVotedCandidate(string candidateId)
     {
-        if (HasVotedOnBallot)
-            return sessionCandidates[votedCandidateIndex];
-        return null;
+        votedCandidateId = candidateId ?? string.Empty;
     }
 
     public void ResetElectionState()
     {
-        votedCandidateIndex = -1;
+        votedCandidateId = string.Empty;
         isBallotCast = false;
     }
-}
-
-
-[System.Serializable]
-public class CandidateInfo
-{
-    public string candidateId;
-    public string fullName;
-    [TextArea] public string description;
 }

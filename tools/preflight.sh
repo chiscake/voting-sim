@@ -13,9 +13,14 @@
 #   5. Text files are valid UTF-8.
 #   6. No leftover merge conflict markers.
 #   7. Files larger than MAX_FILE_MB go through Git LFS.
+#   8. Player locomotion builders / UAL1 FBX changes ship with the generated
+#      PlayerLocomotion.controller, and that controller still has the required
+#      states and parameters.
 #
 # Checks 5-7 look only at added/modified files in staged mode, so old
 # files do not block unrelated commits; --all checks everything.
+# Check 8 always validates the controller graph; the "controller staged
+# together with sources" rule applies in staged mode.
 
 set -u
 
@@ -148,6 +153,52 @@ while IFS= read -r f; do
         fail "$f is $((size / 1024 / 1024)) MB and not in Git LFS (add its extension to .gitattributes)"
     fi
 done <<< "$CHANGED_FILES"
+
+# -------------------------------------- 8. Player locomotion controller
+section "8. Player locomotion controller"
+LOCOMOTION_CONTROLLER="Assets/Resources/Animations/PlayerLocomotion.controller"
+UAL1_FBX="Assets/Art/Quaternius/Characters/Animations/UAL1_Standard.fbx"
+LOCOMOTION_SOURCES="
+Assets/Scripts/Editor/PlayerLocomotionControllerBuilder.cs
+Assets/Scripts/Editor/PlayerJumpAnimationControllerBuilder.cs
+Assets/Scripts/Editor/PlayerSitAnimationControllerBuilder.cs
+$UAL1_FBX
+${UAL1_FBX}.meta
+"
+index_has() { printf '%s\n' "$INDEX_FILES" | grep -qxF "$1"; }
+changed_has() { printf '%s\n' "$CHANGED_FILES" | grep -qxF "$1"; }
+
+if index_has "$LOCOMOTION_CONTROLLER" || index_has "Assets/Scripts/Editor/PlayerLocomotionControllerBuilder.cs"; then
+    if ! index_has "$LOCOMOTION_CONTROLLER"; then
+        fail "missing generated controller: $LOCOMOTION_CONTROLLER"
+    else
+        controller_yaml="$(staged_cat "$LOCOMOTION_CONTROLLER")"
+        for marker in \
+            "m_Name: Locomotion" \
+            "m_Name: Jump Start" \
+            "m_Name: Jump Loop" \
+            "m_Name: Sitting Enter" \
+            "m_Name: Sitting Idle" \
+            "m_Name: Sitting Exit" \
+            "m_Name: Speed" \
+            "m_Name: IsGrounded"
+        do
+            printf '%s\n' "$controller_yaml" | grep -qF "$marker" \
+                || fail "$LOCOMOTION_CONTROLLER is missing '$marker' (rebuild via Tools/Voting Sim/Animations and commit the controller)"
+        done
+    fi
+
+    if [ "$MODE" = "staged" ]; then
+        sources_changed=0
+        while IFS= read -r src; do
+            [ -z "$src" ] && continue
+            changed_has "$src" && sources_changed=1
+        done <<< "$LOCOMOTION_SOURCES"
+        if [ "$sources_changed" = 1 ] && ! changed_has "$LOCOMOTION_CONTROLLER"; then
+            fail "locomotion builders or UAL1 FBX changed, but $LOCOMOTION_CONTROLLER is not in this commit (open Unity so the builders regenerate it, then stage the controller)"
+        fi
+    fi
+fi
 
 echo
 if [ "$errors" -gt 0 ]; then

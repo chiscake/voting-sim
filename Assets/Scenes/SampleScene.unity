@@ -2216,15 +2216,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be228a397fa828445bd1a07b35f5385c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  walkSpeed: 5.5
-  runningSpeed: 9
+  walkSpeed: 1.05
+  runningSpeed: 6
   jumpForce: 8
   gravity: 20
   enableHeadBob: 1
-  walkBobSpeed: 14
-  walkBobAmount: 0.05
-  sprintBobSpeed: 18
-  sprintBobAmount: 0.09
+  walkBobSpeed: 9.42
+  walkBobAmount: 0.022
+  sprintBobSpeed: 18.85
+  sprintBobAmount: 0.064
   lookSensitivity: 0.2
   maxLookAngle: 80
   seatedLookYawLimit: 60
@@ -3290,6 +3290,54 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ballot
       objectReference: {fileID: 0}
+    - target: {fileID: 3148336593310166315, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3148336593310166315, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3148336593310166315, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3148336593310166315, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4453378917055064614, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4453378917055064614, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4453378917055064614, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4453378917055064614, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5674040205874563970, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5674040205874563970, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5674040205874563970, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5674040205874563970, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7552402269389775833, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
       propertyPath: m_LocalPosition.x
       value: -2.22
@@ -3329,6 +3377,26 @@ PrefabInstance:
     - target: {fileID: 7552402269389775833, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8109049956864708514, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8109049956864708514, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8109049956864708514, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8109049956864708514, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8433794908784944678, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
+      propertyPath: m_CollisionDetection
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

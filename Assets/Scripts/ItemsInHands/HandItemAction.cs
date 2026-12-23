@@ -4,7 +4,7 @@ using UnityEngine.Events;
 public class HandItemAction : MonoBehaviour
 {
     [Header("Prompt")]
-    [SerializeField] private string usePrompt = "[ЛКМ] Осмотреть";
+    [SerializeField] protected string usePrompt = "[ЛКМ] Осмотреть";
 
     [Header("Action")]
     [SerializeField] private UnityEvent onUseItem;

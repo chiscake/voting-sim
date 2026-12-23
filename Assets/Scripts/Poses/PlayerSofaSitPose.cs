@@ -15,23 +15,54 @@ public class PlayerSofaSitPose : MonoBehaviour
     private bool modelWasVisible;
     private bool capturedModel;
     private GameObject poseRoot;
+    private Transform leftHandHandle;
+    private Transform rightHandHandle;
+    private Transform leftLowerArmHandle;
+    private Transform rightLowerArmHandle;
+    private Transform hipsHandle;
+    private Transform chestHandle;
+    private Transform activeFurniture;
+    private SitPoseBake activeBake;
+    private SitPoseLibrary activeLibrary;
+    private Vector3 animatedSitStartPosition;
+    private Quaternion animatedSitStartRotation;
+    private Vector3 animatedSitWorldScale;
+    private bool animatedSitPrepared;
+    private Transform[] bakedBlendBones;
+    private Vector3[] bakedBlendPositions;
+    private Quaternion[] bakedBlendRotations;
     private Renderer[] hiddenHeadRenderers;
     private bool[] hiddenHeadWasEnabled;
 
     /// <summary>Eye line sits a little above the Head bone on these casual models.</summary>
     private const float EyeAboveHeadBone = 0.08f;
 
+    public bool HasActiveBakedPose { get; private set; }
+
     public void Begin(SitInteractable seat)
     {
         End();
-        if (seat == null || seat.BakedSitPose == BakedSitPoseId.None)
+        if (!BeginAnimatedSit(seat))
             return;
+
+        UpdateAnimatedSit(1f);
+        CompleteAnimatedSit();
+    }
+
+    /// <summary>
+    /// Captures and detaches the visual model before the sit animation starts.
+    /// The caller then blends the model toward the exact furniture-local baked pose.
+    /// </summary>
+    public bool BeginAnimatedSit(SitInteractable seat)
+    {
+        if (seat == null || seat.BakedSitPose == BakedSitPoseId.None)
+            return false;
 
         SitPoseLibrary library = SitPoseLibrary.Load();
         if (library == null || library.sitController == null)
         {
             Debug.LogWarning("PlayerSofaSitPose: baked sit pose library is missing.");
-            return;
+            return false;
         }
 
         bool female = IsFemale();
@@ -39,7 +70,7 @@ public class PlayerSofaSitPose : MonoBehaviour
         if (bake == null || !bake.IsValid)
         {
             Debug.LogWarning("PlayerSofaSitPose: sit pose bake is missing for " + seat.BakedSitPose + " " + (female ? "female." : "male."));
-            return;
+            return false;
         }
 
         visual = GetComponent<PlayerCharacterVisual>();
@@ -48,55 +79,284 @@ public class PlayerSofaSitPose : MonoBehaviour
         if (visual == null || visual.SpawnedModel == null)
         {
             Debug.LogWarning("PlayerSofaSitPose: player character model is not spawned.");
-            return;
+            return false;
         }
 
         model = visual.SpawnedModel;
+        if (model == null)
+            return false;
+
         modelParent = model.transform.parent;
         modelLocalPosition = model.transform.localPosition;
         modelLocalRotation = model.transform.localRotation;
         modelLocalScale = model.transform.localScale;
         modelWasVisible = visual.ShowCharacterModel;
         capturedModel = true;
-
         visual.SetShowCharacterModel(true);
-        Transform furniture = seat.transform;
-        Vector3 worldScale = model.transform.lossyScale;
-        model.transform.SetParent(furniture, true);
-        model.transform.SetPositionAndRotation(
-            furniture.TransformPoint(bake.characterLocalPosition),
-            furniture.rotation * bake.characterLocalRotation);
-        // Office chairs are scaled; keep the character at its gameplay size.
-        model.transform.localScale = DivideScale(worldScale, furniture.lossyScale);
 
-        poseRoot = new GameObject("BakedSitPose");
-        poseRoot.transform.SetParent(furniture, true);
-        // PoseTest characters face +Z under an identity pose root, and wrist rotation
-        // is relative to that parent. Match the seated character so the same delta
-        // is applied after the seat turns the body.
-        poseRoot.transform.SetPositionAndRotation(furniture.position, model.transform.rotation);
+        activeFurniture = seat.transform;
+        activeBake = bake;
+        activeLibrary = library;
+        animatedSitWorldScale = model.transform.lossyScale;
+        animatedSitStartPosition = model.transform.position;
+        animatedSitStartRotation = model.transform.rotation;
 
-        Transform leftHand = CreateHandle("LeftHand", furniture, bake.leftHand);
-        Transform rightHand = CreateHandle("RightHand", furniture, bake.rightHand);
-        Transform leftLowerArm = CreateHandle("LeftLowerArm", furniture, bake.leftLowerArm);
-        Transform rightLowerArm = CreateHandle("RightLowerArm", furniture, bake.rightLowerArm);
-        Transform hips = CreateHandle("Hips", furniture, bake.hips);
-        Transform chest = CreateHandle("Chest", furniture, bake.chest);
+        // Preserve the model's current world pose while switching to the furniture
+        // coordinate frame. PlayerCharacterVisual no longer overwrites it in LateUpdate.
+        model.transform.SetParent(activeFurniture, true);
+        model.transform.localScale = DivideScale(animatedSitWorldScale, activeFurniture.lossyScale);
+        model.transform.SetPositionAndRotation(animatedSitStartPosition, animatedSitStartRotation);
+        animatedSitPrepared = true;
 
-        CharacterPoseDriver driver = CharacterPose.Bind(model, library.sitController);
-        if (driver == null)
+        // Sample the baked pose once before the enter clip starts. The clip ends with
+        // the hips far above the seat, so the transition blends the skeleton toward
+        // this pose instead of letting the baked IK snap the whole body down at the end.
+        CaptureBakedLocalPose();
+        return true;
+    }
+
+    public void UpdateAnimatedSit(float progress)
+    {
+        if (!animatedSitPrepared || model == null || activeFurniture == null || activeBake == null)
             return;
+
+        float t = Mathf.Clamp01(progress);
+        Vector3 targetPosition = activeFurniture.TransformPoint(activeBake.characterLocalPosition);
+        Quaternion targetRotation = activeFurniture.rotation * activeBake.characterLocalRotation;
+        model.transform.SetPositionAndRotation(
+            Vector3.Lerp(animatedSitStartPosition, targetPosition, t),
+            Quaternion.Slerp(animatedSitStartRotation, targetRotation, t));
+        model.transform.localScale = DivideScale(animatedSitWorldScale, activeFurniture.lossyScale);
+
+        if (bakedBlendBones == null || bakedBlendPositions == null || bakedBlendRotations == null)
+            return;
+
+        // The Animator has already evaluated the enter clip this frame; ease every bone
+        // from that pose into the baked seated pose so both reach the target together.
+        for (int i = 0; i < bakedBlendBones.Length; i++)
+        {
+            Transform bone = bakedBlendBones[i];
+            if (bone == null)
+                continue;
+            bone.localPosition = Vector3.Lerp(bone.localPosition, bakedBlendPositions[i], t);
+            bone.localRotation = Quaternion.Slerp(bone.localRotation, bakedBlendRotations[i], t);
+        }
+    }
+
+    /// <summary>Applies the baked IK pose after the enter animation reaches its target.</summary>
+    public bool CompleteAnimatedSit()
+    {
+        if (!animatedSitPrepared || model == null || activeFurniture == null || activeBake == null || activeLibrary == null)
+            return false;
+
+        UpdateAnimatedSit(1f);
+        EnsureBakedPoseHandles();
+
+        CharacterPoseDriver driver = CharacterPose.Bind(model, activeLibrary.sitController);
+        if (driver == null)
+            return false;
 
         driver.SetRestHandsOnLap(true);
         driver.ApplyBakedSit(
-            bake.pose,
-            leftHand,
-            rightHand,
-            leftLowerArm,
-            rightLowerArm,
-            hips,
-            chest);
+            activeBake.pose,
+            leftHandHandle,
+            rightHandHandle,
+            leftLowerArmHandle,
+            rightLowerArmHandle,
+            hipsHandle,
+            chestHandle);
         HideHeadForFirstPerson();
+        HasActiveBakedPose = true;
+        animatedSitPrepared = false;
+        bakedBlendBones = null;
+        bakedBlendPositions = null;
+        bakedBlendRotations = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Evaluates the baked sit pose at the final furniture pose and remembers every
+    /// descendant bone's local pose, then restores the Animator controller so the
+    /// enter clip can play. The handles stay alive for <see cref="CompleteAnimatedSit"/>.
+    /// </summary>
+    private bool CaptureBakedLocalPose()
+    {
+        if (model == null || activeFurniture == null || activeBake == null || activeLibrary == null)
+            return false;
+
+        Vector3 targetPosition = activeFurniture.TransformPoint(activeBake.characterLocalPosition);
+        Quaternion targetRotation = activeFurniture.rotation * activeBake.characterLocalRotation;
+        model.transform.SetPositionAndRotation(targetPosition, targetRotation);
+        model.transform.localScale = DivideScale(animatedSitWorldScale, activeFurniture.lossyScale);
+
+        EnsureBakedPoseHandles();
+        CharacterPoseDriver driver = CharacterPose.Bind(model, activeLibrary.sitController);
+        if (driver == null)
+            return false;
+
+        driver.SetRestHandsOnLap(true);
+        driver.ApplyBakedSit(
+            activeBake.pose,
+            leftHandHandle,
+            rightHandHandle,
+            leftLowerArmHandle,
+            rightLowerArmHandle,
+            hipsHandle,
+            chestHandle);
+
+        Transform[] allBones = model.GetComponentsInChildren<Transform>(true);
+        int count = 0;
+        for (int i = 0; i < allBones.Length; i++)
+        {
+            if (allBones[i] != null && allBones[i] != model.transform)
+                count++;
+        }
+
+        bakedBlendBones = new Transform[count];
+        bakedBlendPositions = new Vector3[count];
+        bakedBlendRotations = new Quaternion[count];
+        int write = 0;
+        for (int i = 0; i < allBones.Length; i++)
+        {
+            Transform bone = allBones[i];
+            if (bone == null || bone == model.transform)
+                continue;
+            bakedBlendBones[write] = bone;
+            bakedBlendPositions[write] = bone.localPosition;
+            bakedBlendRotations[write] = bone.localRotation;
+            write++;
+        }
+
+        driver.Clear();
+
+        // Rebind restored the default controller state; BeginTransition now plays the
+        // enter clip from the model's original pre-sit world pose.
+        model.transform.SetPositionAndRotation(animatedSitStartPosition, animatedSitStartRotation);
+        model.transform.localScale = DivideScale(animatedSitWorldScale, activeFurniture.lossyScale);
+        return write > 0;
+    }
+
+    private void EnsureBakedPoseHandles()
+    {
+        if (poseRoot != null || model == null || activeFurniture == null || activeBake == null)
+            return;
+
+        poseRoot = new GameObject("BakedSitPose");
+        poseRoot.transform.SetParent(activeFurniture, true);
+        // PoseTest characters face +Z under an identity pose root, and wrist rotation
+        // is relative to that parent. Match the seated character so the same delta
+        // is applied after the seat turns the body.
+        poseRoot.transform.SetPositionAndRotation(activeFurniture.position, model.transform.rotation);
+
+        leftHandHandle = CreateHandle("LeftHand", activeFurniture, activeBake.leftHand);
+        rightHandHandle = CreateHandle("RightHand", activeFurniture, activeBake.rightHand);
+        leftLowerArmHandle = CreateHandle("LeftLowerArm", activeFurniture, activeBake.leftLowerArm);
+        rightLowerArmHandle = CreateHandle("RightLowerArm", activeFurniture, activeBake.rightLowerArm);
+        hipsHandle = CreateHandle("Hips", activeFurniture, activeBake.hips);
+        chestHandle = CreateHandle("Chest", activeFurniture, activeBake.chest);
+    }
+
+    public bool TryPlayAnimation(string stateName, out float durationSeconds)
+    {
+        durationSeconds = 0f;
+        Animator targetAnimator = ResolveAnimator();
+        if (targetAnimator == null || !targetAnimator.isActiveAndEnabled ||
+            targetAnimator.runtimeAnimatorController == null ||
+            string.IsNullOrEmpty(stateName))
+        {
+            return false;
+        }
+
+        int stateHash = Animator.StringToHash("Base Layer." + stateName);
+        if (!targetAnimator.HasState(0, stateHash))
+        {
+            Debug.LogWarning("PlayerSofaSitPose: Animator state is missing: " + stateName);
+            return false;
+        }
+
+        // The player root and the model are positioned by PlayerSitHandler. Letting
+        // the clip apply root motion would add a second, uncontrolled displacement.
+        targetAnimator.applyRootMotion = false;
+        targetAnimator.Play(stateHash, 0, 0f);
+        targetAnimator.Update(0f);
+
+        AnimatorStateInfo state = targetAnimator.GetCurrentAnimatorStateInfo(0);
+        durationSeconds = state.length;
+        return state.fullPathHash == stateHash;
+    }
+
+    public bool TryGetAnimationProgress(string stateName, out float normalizedProgress)
+    {
+        normalizedProgress = 0f;
+        Animator targetAnimator = ResolveAnimator();
+        if (targetAnimator == null || !targetAnimator.isActiveAndEnabled ||
+            string.IsNullOrEmpty(stateName))
+        {
+            return false;
+        }
+
+        int stateHash = Animator.StringToHash("Base Layer." + stateName);
+        AnimatorStateInfo state = targetAnimator.GetCurrentAnimatorStateInfo(0);
+        if (state.fullPathHash != stateHash)
+            return false;
+
+        normalizedProgress = state.normalizedTime;
+        return true;
+    }
+
+    public void PlayLocomotion()
+    {
+        Animator targetAnimator = ResolveAnimator();
+        if (targetAnimator == null || targetAnimator.runtimeAnimatorController == null)
+            return;
+
+        int locomotionHash = Animator.StringToHash("Base Layer.Locomotion");
+        if (targetAnimator.HasState(0, locomotionHash))
+            targetAnimator.CrossFade(locomotionHash, 0.12f, 0, 0f);
+    }
+
+    /// <summary>
+    /// Drives the locomotion blend tree while the sit handler walks the player to the seat.
+    /// The regular locomotion handler skips updates while IsSitting is true, so this lets the
+    /// approach play a matching walk cycle instead of sliding in an idle pose.
+    /// </summary>
+    public bool SetLocomotionSpeed(float speed)
+    {
+        Animator targetAnimator = ResolveAnimator();
+        if (targetAnimator == null || !targetAnimator.isActiveAndEnabled ||
+            targetAnimator.runtimeAnimatorController == null)
+        {
+            return false;
+        }
+
+        int speedHash = Animator.StringToHash("Speed");
+        int parameterCount = targetAnimator.parameterCount;
+        for (int i = 0; i < parameterCount; i++)
+        {
+            AnimatorControllerParameter parameter = targetAnimator.GetParameter(i);
+            if (parameter.nameHash != speedHash || parameter.type != AnimatorControllerParameterType.Float)
+                continue;
+
+            targetAnimator.SetFloat(speedHash, Mathf.Max(0f, speed));
+            return true;
+        }
+
+        return false;
+    }
+
+    private Animator ResolveAnimator()
+    {
+        if (visual == null)
+        {
+            visual = GetComponent<PlayerCharacterVisual>();
+            if (visual == null)
+                visual = GetComponentInChildren<PlayerCharacterVisual>();
+        }
+
+        if (model == null && visual != null)
+            model = visual.SpawnedModel;
+
+        return model != null ? model.GetComponentInChildren<Animator>(true) : null;
     }
 
     /// <summary>
@@ -141,6 +401,7 @@ public class PlayerSofaSitPose : MonoBehaviour
 
     public void End()
     {
+        HasActiveBakedPose = false;
         if (model != null)
         {
             CharacterPose.Clear(model);
@@ -152,6 +413,16 @@ public class PlayerSofaSitPose : MonoBehaviour
             Destroy(poseRoot);
             poseRoot = null;
         }
+
+        leftHandHandle = null;
+        rightHandHandle = null;
+        leftLowerArmHandle = null;
+        rightLowerArmHandle = null;
+        hipsHandle = null;
+        chestHandle = null;
+        bakedBlendBones = null;
+        bakedBlendPositions = null;
+        bakedBlendRotations = null;
 
         if (capturedModel && model != null)
         {
@@ -166,6 +437,10 @@ public class PlayerSofaSitPose : MonoBehaviour
         model = null;
         visual = null;
         modelParent = null;
+        activeFurniture = null;
+        activeBake = null;
+        activeLibrary = null;
+        animatedSitPrepared = false;
         capturedModel = false;
     }
 

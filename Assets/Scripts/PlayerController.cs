@@ -6,17 +6,22 @@ using TMPro;
 public class PlayerController : MonoBehaviour
 {
     [Header("Movement Stats")]
-    public float walkSpeed = 5.5f;
-    public float runningSpeed = 9.0f;
+    // Matched to the ground speed built into the Quaternius locomotion clips so the feet do not slide:
+    // Walk_Loop ≈ 1.0–1.1 m/s, Sprint_Loop ≈ 5.8–6.2 m/s (cycle length 1.333 s / 0.667 s at 30 fps).
+    public float walkSpeed = 1.05f;
+    public float runningSpeed = 6.0f;
     public float jumpForce = 8.0f;
     public float gravity = 20.0f;
 
     [Header("Headbobbing Stats")]
     public bool enableHeadBob = true;
-    public float walkBobSpeed = 14f;
-    public float walkBobAmount = 0.05f;
-    public float sprintBobSpeed = 18f;
-    public float sprintBobAmount = 0.09f;
+    // Rad/s of the vertical bounce: 2π × steps per second. Walk_Loop has 2 steps per 1.333 s
+    // (1.5 Hz) and Sprint_Loop 2 steps per 0.667 s (3 Hz). Amount is the half-amplitude in
+    // metres, taken from the clips' head bob (Walk ≈ ±2.2 cm, Sprint ≈ ±6.4 cm).
+    public float walkBobSpeed = 9.42f;
+    public float walkBobAmount = 0.022f;
+    public float sprintBobSpeed = 18.85f;
+    public float sprintBobAmount = 0.064f;
 
     [Header("Camera & Look Stats")]
     public float lookSensitivity = 0.2f;
@@ -120,14 +125,7 @@ public class PlayerController : MonoBehaviour
         LockCursor();
         HideFirstPersonBodyVisuals();
 
-        movementHandler = new PlayerMovementHandler(this);
-        lookHandler = new PlayerLookHandler(this);
-        cameraCollisionHandler = new PlayerCameraCollisionHandler(this);
-        cameraCollisionHandler.ApplyNearClip();
-        inventoryHandler = new PlayerInventoryHandler(this);
-        interactionHandler = new PlayerInteractionHandler(this);
-        sitHandler = new PlayerSitHandler(this);
-        phoneFovHandler = new PlayerPhoneFovHandler(this);
+        EnsureHandlersInitialized();
 
         if (worldDimPanel != null) worldDimPanel.SetActive(false);
         if (phoneView != null)
@@ -173,8 +171,37 @@ public class PlayerController : MonoBehaviour
         openBrowserActionReference?.action.Disable();
     }
 
+    private void EnsureHandlersInitialized()
+    {
+        if (mainCamera == null)
+            mainCamera = GetComponentInChildren<Camera>();
+        if (characterController == null)
+            characterController = GetComponent<CharacterController>();
+        if (phoneUiController == null)
+            phoneUiController = GetComponent<PhoneUIController>();
+
+        if (movementHandler == null)
+            movementHandler = new PlayerMovementHandler(this);
+        if (lookHandler == null)
+            lookHandler = new PlayerLookHandler(this);
+        if (cameraCollisionHandler == null)
+        {
+            cameraCollisionHandler = new PlayerCameraCollisionHandler(this);
+            cameraCollisionHandler.ApplyNearClip();
+        }
+        if (inventoryHandler == null)
+            inventoryHandler = new PlayerInventoryHandler(this);
+        if (interactionHandler == null)
+            interactionHandler = new PlayerInteractionHandler(this);
+        if (sitHandler == null)
+            sitHandler = new PlayerSitHandler(this);
+        if (phoneFovHandler == null)
+            phoneFovHandler = new PlayerPhoneFovHandler(this);
+    }
+
     private void Update()
     {
+        EnsureHandlersInitialized();
         HandlePhoneInput();
 
         // Phone FOV zoom runs while paused (timeScale=0) via unscaled delta time.
@@ -190,6 +217,7 @@ public class PlayerController : MonoBehaviour
 
     private void LateUpdate()
     {
+        EnsureHandlersInitialized();
         if (isPaused || isDrawingMode) return;
 
         lookHandler.LateUpdate();
@@ -276,7 +304,7 @@ public class PlayerController : MonoBehaviour
         SetCrosshairVisible(true);
     }
 
-    private void SetCrosshairVisible(bool visible)
+    public void SetCrosshairVisible(bool visible)
     {
         if (phoneUiController != null)
         {
@@ -309,7 +337,7 @@ public class PlayerController : MonoBehaviour
 
     private static bool IsHiddenFirstPersonVisual(string name)
     {
-        return name == "Body" || name == "Eyes" || name == "skeleton1";
+        return name == "Body" || name == "Eyes" || name == "skeleton";
     }
 
     /// <summary>Legacy entry used by older pause UI hooks.</summary>
