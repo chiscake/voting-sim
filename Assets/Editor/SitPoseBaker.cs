@@ -111,6 +111,10 @@ public static class SitPoseBaker
             || bake.rightLowerArm == null || bake.hips == null || bake.chest == null)
             return null;
 
+        // Knee handles are optional: poses without them bake exactly as before.
+        bake.leftLowerLeg = BakeOptionalHandle(furniture, pose, "LeftLowerLeg");
+        bake.rightLowerLeg = BakeOptionalHandle(furniture, pose, "RightLowerLeg");
+
         return bake;
     }
 
@@ -125,6 +129,16 @@ public static class SitPoseBaker
             localPosition = sofa.InverseTransformPoint(handle.position),
             localRotation = Quaternion.Inverse(sofa.rotation) * handle.rotation
         };
+    }
+
+    private static SitPoseHandleBake BakeOptionalHandle(Transform furniture, Transform pose, string handleName)
+    {
+        SitPoseHandleBake handle = BakeHandle(furniture, pose, handleName);
+        if (handle == null)
+            return new SitPoseHandleBake();
+
+        handle.assigned = true;
+        return handle;
     }
 
     private static bool IsIgnored(Transform target)

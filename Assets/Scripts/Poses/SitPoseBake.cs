@@ -4,6 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// One furniture-local handle copied from PoseTest.
+/// Optional handles (knees) set <see cref="assigned"/> when PoseTest has them;
+/// older bakes and poses without the handle leave it false.
 /// Positions stay in the furniture root space so the same bake fits every instance.
 /// </summary>
 [Serializable]
@@ -11,6 +13,7 @@ public class SitPoseHandleBake
 {
     public Vector3 localPosition;
     public Quaternion localRotation = Quaternion.identity;
+    public bool assigned;
 }
 
 /// <summary>
@@ -29,6 +32,8 @@ public class SitPoseBake
     public SitPoseHandleBake rightLowerArm = new SitPoseHandleBake();
     public SitPoseHandleBake hips = new SitPoseHandleBake();
     public SitPoseHandleBake chest = new SitPoseHandleBake();
+    public SitPoseHandleBake leftLowerLeg = new SitPoseHandleBake();
+    public SitPoseHandleBake rightLowerLeg = new SitPoseHandleBake();
 
     public bool IsValid =>
         leftHand != null && rightHand != null

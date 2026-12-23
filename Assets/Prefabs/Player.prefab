@@ -111,9 +111,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.32
-  m_Height: 1.85
+  m_Height: 1.72
   m_Direction: 1
-  m_Center: {x: 0, y: 0.925, z: 0}
+  m_Center: {x: 0, y: 0.86, z: 0}
 --- !u!143 &4357123935197669026
 CharacterController:
   m_ObjectHideFlags: 0
@@ -132,13 +132,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 1.85
+  m_Height: 1.68
   m_Radius: 0.32
   m_SlopeLimit: 45
   m_StepOffset: 0.25
-  m_SkinWidth: 0.06
+  m_SkinWidth: 0.02
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.925, z: 0}
+  m_Center: {x: 0, y: 0.86, z: 0}
 --- !u!114 &4151688678648269289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -162,7 +162,7 @@ MonoBehaviour:
   sprintBobAmount: 0.064
   lookSensitivity: 0.2
   maxLookAngle: 80
-  seatedLookYawLimit: 80
+  seatedLookYawLimit: 70
   seatedLookUpLimit: 60
   seatedLookDownLimit: 60
   cameraNearClipPlane: 0.05
@@ -257,6 +257,7 @@ MonoBehaviour:
   showCharacterModel: 1
   bodyLocalOffset: {x: 0, y: 0, z: -0.08}
   runExtraBackOffset: -0.25
+  modelScale: 0.93
 --- !u!1 &5533045825753941713
 GameObject:
   m_ObjectHideFlags: 0
@@ -527,7 +528,7 @@ Transform:
   m_GameObject: {fileID: 7823673614746374677}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.68, z: 0.1}
+  m_LocalPosition: {x: 0, y: 1.56, z: 0.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

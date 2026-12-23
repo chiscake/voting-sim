@@ -21,6 +21,8 @@ public class PlayerSofaSitPose : MonoBehaviour
     private Transform rightLowerArmHandle;
     private Transform hipsHandle;
     private Transform chestHandle;
+    private Transform leftLowerLegHandle;
+    private Transform rightLowerLegHandle;
     private Transform activeFurniture;
     private SitPoseBake activeBake;
     private SitPoseLibrary activeLibrary;
@@ -164,7 +166,9 @@ public class PlayerSofaSitPose : MonoBehaviour
             leftLowerArmHandle,
             rightLowerArmHandle,
             hipsHandle,
-            chestHandle);
+            chestHandle,
+            leftLowerLegHandle,
+            rightLowerLegHandle);
         HideHeadForFirstPerson();
         HasActiveBakedPose = true;
         animatedSitPrepared = false;
@@ -202,7 +206,9 @@ public class PlayerSofaSitPose : MonoBehaviour
             leftLowerArmHandle,
             rightLowerArmHandle,
             hipsHandle,
-            chestHandle);
+            chestHandle,
+            leftLowerLegHandle,
+            rightLowerLegHandle);
 
         Transform[] allBones = model.GetComponentsInChildren<Transform>(true);
         int count = 0;
@@ -254,6 +260,17 @@ public class PlayerSofaSitPose : MonoBehaviour
         rightLowerArmHandle = CreateHandle("RightLowerArm", activeFurniture, activeBake.rightLowerArm);
         hipsHandle = CreateHandle("Hips", activeFurniture, activeBake.hips);
         chestHandle = CreateHandle("Chest", activeFurniture, activeBake.chest);
+        leftLowerLegHandle = CreateOptionalHandle("LeftLowerLeg", activeFurniture, activeBake.leftLowerLeg);
+        rightLowerLegHandle = CreateOptionalHandle("RightLowerLeg", activeFurniture, activeBake.rightLowerLeg);
+    }
+
+    // Knee handles exist only in bakes made after they were added to PoseTest.
+    private Transform CreateOptionalHandle(string name, Transform furniture, SitPoseHandleBake bake)
+    {
+        if (bake == null || !bake.assigned)
+            return null;
+
+        return CreateHandle(name, furniture, bake);
     }
 
     public bool TryPlayAnimation(string stateName, out float durationSeconds)
@@ -384,6 +401,21 @@ public class PlayerSofaSitPose : MonoBehaviour
     public bool TryGetSeatedEyeWorldY(out float worldY)
     {
         worldY = 0f;
+        if (!TryGetSeatedEyeWorldPosition(out Vector3 eyeWorldPos))
+            return false;
+
+        worldY = eyeWorldPos.y;
+        return true;
+    }
+
+    /// <summary>
+    /// World position of the seated eye line (Head bone plus <see cref="EyeAboveHeadBone"/>).
+    /// A baked pose can shift the head sideways from the seat anchor, so the seated camera
+    /// follows this point both vertically and laterally.
+    /// </summary>
+    public bool TryGetSeatedEyeWorldPosition(out Vector3 eyeWorldPos)
+    {
+        eyeWorldPos = Vector3.zero;
         if (model == null || !model.activeInHierarchy)
             return false;
 
@@ -395,7 +427,7 @@ public class PlayerSofaSitPose : MonoBehaviour
         if (head == null)
             return false;
 
-        worldY = head.position.y + EyeAboveHeadBone;
+        eyeWorldPos = head.position + Vector3.up * EyeAboveHeadBone;
         return true;
     }
 
@@ -420,6 +452,8 @@ public class PlayerSofaSitPose : MonoBehaviour
         rightLowerArmHandle = null;
         hipsHandle = null;
         chestHandle = null;
+        leftLowerLegHandle = null;
+        rightLowerLegHandle = null;
         bakedBlendBones = null;
         bakedBlendPositions = null;
         bakedBlendRotations = null;

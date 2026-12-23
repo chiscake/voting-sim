@@ -23,6 +23,8 @@ public class PlayerCharacterVisual : MonoBehaviour
     [SerializeField] private Vector3 bodyLocalOffset = new Vector3(0f, 0f, -0.08f);
     [Tooltip("Additional backward Z offset while sprinting so the forward-leaning neck stays behind the eye camera.")]
     [SerializeField] private float runExtraBackOffset = -0.10f;
+    [Tooltip("Uniform local scale applied to the spawned character model so height matches ~1.72 m without scaling the Player root.")]
+    [SerializeField] private float modelScale = 0.93f;
 
     private GameObject spawnedModel;
     private Camera gameplayCamera;
@@ -58,7 +60,11 @@ public class PlayerCharacterVisual : MonoBehaviour
     private void OnValidate()
     {
         if (Application.isPlaying)
+        {
             ApplyVisibility();
+            if (spawnedModel != null && spawnedModel.transform.parent == transform)
+                spawnedModel.transform.localScale = Vector3.one * Mathf.Max(0.1f, modelScale);
+        }
     }
 
     private void LateUpdate()
@@ -87,7 +93,7 @@ public class PlayerCharacterVisual : MonoBehaviour
         spawnedModel.name = prefab.name;
         spawnedModel.transform.localPosition = bodyLocalOffset;
         spawnedModel.transform.localRotation = Quaternion.identity;
-        spawnedModel.transform.localScale = Vector3.one;
+        spawnedModel.transform.localScale = Vector3.one * Mathf.Max(0.1f, modelScale);
         DisableModelColliders(spawnedModel);
         HideHeadFromGameplayCamera(spawnedModel);
         // Sit IK moves the feet far from the bind pose. Stale skinned bounds then

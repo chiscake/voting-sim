@@ -18,6 +18,13 @@ public class PlayerSitHandler
     private bool tvZoomApplied;
     private float defaultCameraLocalY = 1.55f;
     private bool cameraHeightCaptured;
+    /// <summary>
+    /// Seated lateral camera offset that this handler last wrote. Kept separately because
+    /// PlayerMovementHandler resets local X to 0 every seated frame before this handler runs.
+    /// </summary>
+    private float seatedCameraLocalX;
+    private bool seatedCameraLateralActive;
+    private float transitionStartCameraLocalX;
 
     private enum TransitionKind { None, ApproachingSeat, TurningToSeat, SittingDown, StandingUp }
     private TransitionKind transitionKind;
@@ -66,6 +73,8 @@ public class PlayerSitHandler
     private const float SeatApproachMinDistance = 0.08f;
     private const float SeatApproachAnimationBlendSpeed = 6f;
     private const float SeatedEyeHeightSmoothSpeed = 10f;
+    /// <summary>Safety clamp so a stray animation frame cannot throw the seated camera far sideways.</summary>
+    private const float MaxSeatedCameraLateralOffset = 0.15f;
     private const float StandClearanceStep = 0.05f;
     private const int StandClearanceIterations = 8;
 
@@ -421,6 +430,7 @@ public class PlayerSitHandler
         transitionStartPosition = owner.transform.position;
         transitionStartRotation = owner.transform.rotation;
         transitionStartCameraWorldY = SampleCameraWorldY();
+        transitionStartCameraLocalX = seatedCameraLateralActive ? seatedCameraLocalX : 0f;
         if (kind == TransitionKind.ApproachingSeat || kind == TransitionKind.TurningToSeat)
             transitionTargetCameraWorldY = transitionStartCameraWorldY;
         transitionElapsed = 0f;
@@ -511,6 +521,14 @@ public class PlayerSitHandler
         float worldY = Mathf.Lerp(transitionStartCameraWorldY, transitionTargetCameraWorldY, eased);
         Vector3 cameraLocal = owner.mainCamera.transform.localPosition;
         cameraLocal.y = worldY - owner.transform.position.y;
+
+        // Lateral: while sitting down, ease toward the (animating) seated head X; while
+        // approaching, turning, or standing up, ease back to the centered X = 0.
+        float targetLocalX = transitionKind == TransitionKind.SittingDown ? GetSeatedEyeLocalXOrZero() : 0f;
+        seatedCameraLocalX = Mathf.Lerp(transitionStartCameraLocalX, targetLocalX, eased);
+        seatedCameraLateralActive = true;
+        cameraLocal.x = seatedCameraLocalX;
+
         owner.mainCamera.transform.localPosition = cameraLocal;
     }
 
@@ -800,9 +818,12 @@ public class PlayerSitHandler
         CaptureDefaultCameraHeight();
 
         float targetWorldY;
-        if (seatedPose != null && seatedPose.TryGetSeatedEyeWorldY(out float eyeWorldY))
+        float targetLocalX = 0f;
+        if (seatedPose != null && seatedPose.TryGetSeatedEyeWorldPosition(out Vector3 eyeWorldPos))
         {
-            targetWorldY = eyeWorldY;
+            targetWorldY = eyeWorldPos.y;
+            // Baked poses can sit the head slightly off the seat anchor sideways; follow it.
+            targetLocalX = ClampSeatedCameraLocalX(owner.transform.InverseTransformPoint(eyeWorldPos).x);
         }
         else if (currentSeat != null)
         {
@@ -821,18 +842,42 @@ public class PlayerSitHandler
         float blend = 1f - Mathf.Exp(-SeatedEyeHeightSmoothSpeed * Time.deltaTime);
         float worldY = Mathf.Lerp(currentWorldY, targetWorldY, blend);
 
+        // Same smoothing for the lateral axis. Start from the offset this handler last wrote,
+        // not from the transform (its X was just reset to 0 by PlayerMovementHandler).
+        float currentLocalX = seatedCameraLateralActive ? seatedCameraLocalX : 0f;
+        seatedCameraLocalX = Mathf.Lerp(currentLocalX, targetLocalX, blend);
+        seatedCameraLateralActive = true;
+
         Vector3 local = owner.mainCamera.transform.localPosition;
         local.y = worldY - owner.transform.position.y;
+        local.x = seatedCameraLocalX;
         owner.mainCamera.transform.localPosition = local;
+    }
+
+    private float GetSeatedEyeLocalXOrZero()
+    {
+        if (seatedPose != null && seatedPose.TryGetSeatedEyeWorldPosition(out Vector3 eyeWorldPos))
+            return ClampSeatedCameraLocalX(owner.transform.InverseTransformPoint(eyeWorldPos).x);
+        return 0f;
+    }
+
+    private static float ClampSeatedCameraLocalX(float localX)
+    {
+        return Mathf.Clamp(localX, -MaxSeatedCameraLateralOffset, MaxSeatedCameraLateralOffset);
     }
 
     private void RestoreCameraHeight()
     {
-        if (owner.mainCamera == null || !cameraHeightCaptured)
+        seatedCameraLocalX = 0f;
+        seatedCameraLateralActive = false;
+        if (owner.mainCamera == null)
             return;
 
         Vector3 local = owner.mainCamera.transform.localPosition;
-        local.y = defaultCameraLocalY;
+        // Standing camera is centered on the body (prefab X = 0).
+        local.x = 0f;
+        if (cameraHeightCaptured)
+            local.y = defaultCameraLocalY;
         owner.mainCamera.transform.localPosition = local;
     }
 

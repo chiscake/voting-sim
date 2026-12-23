@@ -72,6 +72,11 @@ public class PlayerMovementHandler
         if (owner.SitHandler != null && owner.SitHandler.IsSitting)
         {
             ResetHeadBobState();
+            // Sitting while moving freezes the lateral head-bob where it was (up to a few cm).
+            // Clear only X; Y is owned by PlayerSitHandler, which then aligns X with the seated head.
+            Vector3 seatedLocal = owner.mainCamera.transform.localPosition;
+            seatedLocal.x = 0f;
+            owner.mainCamera.transform.localPosition = seatedLocal;
             return;
         }
 

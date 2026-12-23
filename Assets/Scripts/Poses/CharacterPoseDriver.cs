@@ -8,6 +8,10 @@ using UnityEngine;
 /// assigned. Desk sitting folds the hands onto optional hand targets.
 /// Optional LowerArm handles place the elbows, and optional Hips and Chest
 /// handles set those bones before the hands are solved again.
+/// Optional LowerLeg handles place the knees after the feet are planted:
+/// the thigh turns so the knee points at the handle, the shin keeps the
+/// direction it had relative to the knee before, so the foot follows the
+/// knee, and a planted foot is put back at its planted height and leveled again.
 /// Wrists are straightened onto the forearm because the sit clip
 /// retargets a sharp bend into the right hand.
 /// After the clip, the head is leveled so the character looks straight ahead.
@@ -25,6 +29,8 @@ public class CharacterPoseDriver : MonoBehaviour
     [SerializeField] private Transform rightLowerArmTarget;
     [SerializeField] private Transform hipsTarget;
     [SerializeField] private Transform chestTarget;
+    [SerializeField, Tooltip("Optional left knee handle. Unassigned keeps the planted leg unchanged.")] private Transform leftLowerLegTarget;
+    [SerializeField, Tooltip("Optional right knee handle. Unassigned keeps the planted leg unchanged.")] private Transform rightLowerLegTarget;
     [SerializeField] private bool plantFeet = true;
     [SerializeField] private float footPlantY = 0.02f;
     [SerializeField, Tooltip("Toe lift above horizontal after planting, degrees.")] private float footLevelPitch = 3f;
@@ -32,6 +38,10 @@ public class CharacterPoseDriver : MonoBehaviour
     [SerializeField, Tooltip("Straighten and level all five fingers to the desk plane in SitAtDesk.")] private bool flattenFingersOnDesk = true;
     [SerializeField, Tooltip("How far below the wrist bone center the leveled fingertips sit, meters.")] private float deskFingerTipDrop = 0.012f;
     [SerializeField] private bool restHandsOnLap;
+    [SerializeField, Tooltip("Mirror both feet across the character's local x = 0 plane: ankle positions and toe directions. Off keeps the pose unchanged.")]
+    private bool symmetrizeFeet = false;
+    [SerializeField, Tooltip("With Symmetrize Feet on, use the right foot as the sample instead of the left one.")]
+    private bool symmetrizeFeetFromRight = false;
 
     private Animator animator;
     private RuntimeAnimatorController previousController;
@@ -40,6 +50,30 @@ public class CharacterPoseDriver : MonoBehaviour
     private Transform[] fingerBones;
 
     public CharacterPoseId CurrentPose => pose;
+
+    public bool SymmetrizeFeet => symmetrizeFeet;
+    public bool SymmetrizeFeetFromRight => symmetrizeFeetFromRight;
+
+    /// <summary>Handles assigned to this driver (hands, elbows, hips, chest, knees), for pose-group lookups.</summary>
+    public Transform[] PoseHandles => new[]
+    {
+        leftHandTarget, rightHandTarget,
+        leftLowerArmTarget, rightLowerArmTarget,
+        hipsTarget, chestTarget,
+        leftLowerLegTarget, rightLowerLegTarget
+    };
+
+    /// <summary>
+    /// Turns foot mirroring on or off. The sample foot stays as the pose put it,
+    /// the other foot gets its mirrored ankle position and toe direction.
+    /// </summary>
+    public void SetSymmetrizeFeet(bool enabled, bool fromRight)
+    {
+        symmetrizeFeet = enabled;
+        symmetrizeFeetFromRight = fromRight;
+        if (pose != CharacterPoseId.None)
+            Evaluate();
+    }
 
     public void SetSitController(RuntimeAnimatorController controller)
     {
@@ -62,6 +96,13 @@ public class CharacterPoseDriver : MonoBehaviour
     {
         hipsTarget = hips;
         chestTarget = chest;
+        Evaluate();
+    }
+
+    public void SetLowerLegTargets(Transform leftLowerLeg, Transform rightLowerLeg)
+    {
+        leftLowerLegTarget = leftLowerLeg;
+        rightLowerLegTarget = rightLowerLeg;
         Evaluate();
     }
 
@@ -90,12 +131,32 @@ public class CharacterPoseDriver : MonoBehaviour
         Transform hips,
         Transform chest)
     {
+        ApplyBakedSit(nextPose, leftHand, rightHand, leftLowerArm, rightLowerArm, hips, chest, null, null);
+    }
+
+    /// <summary>
+    /// Applies a baked sit pose that also carries optional knee handles.
+    /// Null knee handles keep the planted legs unchanged.
+    /// </summary>
+    public void ApplyBakedSit(
+        CharacterPoseId nextPose,
+        Transform leftHand,
+        Transform rightHand,
+        Transform leftLowerArm,
+        Transform rightLowerArm,
+        Transform hips,
+        Transform chest,
+        Transform leftLowerLeg,
+        Transform rightLowerLeg)
+    {
         leftHandTarget = leftHand;
         rightHandTarget = rightHand;
         leftLowerArmTarget = leftLowerArm;
         rightLowerArmTarget = rightLowerArm;
         hipsTarget = hips;
         chestTarget = chest;
+        leftLowerLegTarget = leftLowerLeg;
+        rightLowerLegTarget = rightLowerLeg;
         pose = nextPose;
         Evaluate();
     }
@@ -109,6 +170,8 @@ public class CharacterPoseDriver : MonoBehaviour
         rightLowerArmTarget = null;
         hipsTarget = null;
         chestTarget = null;
+        leftLowerLegTarget = null;
+        rightLowerLegTarget = null;
         RestoreAnimator();
     }
 
@@ -181,6 +244,8 @@ public class CharacterPoseDriver : MonoBehaviour
         if (plantFeet)
             PlantFeet(pose == CharacterPoseId.SitAtDesk);
 
+        ApplyLowerLegHandles();
+
         if (pose == CharacterPoseId.SitRelaxed)
         {
             ApplyBoneHandle(chestTarget, ResolveChestBone());
@@ -199,7 +264,10 @@ public class CharacterPoseDriver : MonoBehaviour
             LeanTowardDesk();
             ApplyBoneHandle(chestTarget, ResolveChestBone());
             if (plantFeet)
+            {
                 PlantFeet(true);
+                ApplyLowerLegHandles();
+            }
             for (int i = 0; i < 6; i++)
                 PlaceHandsOnDesk();
             StraightenWrist(true);
@@ -209,6 +277,9 @@ public class CharacterPoseDriver : MonoBehaviour
             ApplyHandRotation(true, leftHandTarget);
             ApplyHandRotation(false, rightHandTarget);
         }
+
+        if (symmetrizeFeet)
+            SymmetrizeFeetAcrossCenter();
 
         RestoreFingerLocals(clipFingers);
         if (pose == CharacterPoseId.SitAtDesk && flattenFingersOnDesk)
@@ -285,6 +356,83 @@ public class CharacterPoseDriver : MonoBehaviour
         LevelFoot(foot);
     }
 
+    // Knee handles run after foot planting. The thigh turns toward the handle,
+    // which carries the shin and the foot along, and the shin keeps its previous
+    // direction, so the foot moves together with the knee instead of staying put.
+    private void ApplyLowerLegHandles()
+    {
+        ApplyOneLowerLegHandle(true, leftLowerLegTarget);
+        ApplyOneLowerLegHandle(false, rightLowerLegTarget);
+    }
+
+    private void ApplyOneLowerLegHandle(bool left, Transform kneeHandle)
+    {
+        if (kneeHandle == null)
+            return;
+
+        Transform upper = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+        Transform lower = animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+        Transform foot = animator.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+        if (upper == null || lower == null || foot == null)
+            return;
+
+        float upperLen = Vector3.Distance(upper.position, lower.position);
+        if (upperLen < 0.001f)
+            return;
+
+        Vector3 toKnee = kneeHandle.position - upper.position;
+        if (toKnee.sqrMagnitude < 0.000001f)
+            toKnee = lower.position - upper.position;
+        if (toKnee.sqrMagnitude < 0.000001f)
+            return;
+
+        // Shin relative to the knee before the knee moves, and the planted foot orientation.
+        Vector3 shinBefore = foot.position - lower.position;
+        // The height the ankle was planted at (the ankle bone sits above footPlantY).
+        float plantedFootY = foot.position.y;
+        Quaternion footRotationBefore = foot.rotation;
+
+        Vector3 kneeTarget = upper.position + toKnee.normalized * upperLen;
+        RotateBoneToward(upper, lower.position, kneeTarget);
+
+        Vector3 footTarget = plantFeet
+            ? PlantedFootTargetForShin(lower.position, shinBefore, plantedFootY)
+            : lower.position + shinBefore;
+        RotateBoneToward(lower, foot.position, footTarget);
+
+        // Turning the thigh and shin can twist the foot; keep the orientation it had before.
+        foot.rotation = footRotationBefore;
+        if (plantFeet)
+            LevelFoot(foot);
+    }
+
+    // Foot back at its planted height under the new knee: keep the horizontal
+    // direction the shin had before, and tilt the shin so the ankle reaches that height.
+    // If the knee is too high for the shin to reach it, the shin hangs straight down.
+    private Vector3 PlantedFootTargetForShin(Vector3 knee, Vector3 shinBefore, float plantedFootY)
+    {
+        float shinLen = shinBefore.magnitude;
+        if (shinLen < 0.001f)
+            return knee + shinBefore;
+
+        float drop = knee.y - plantedFootY;
+        if (drop >= shinLen)
+            return knee + Vector3.down * shinLen;
+
+        if (drop <= -shinLen)
+            return knee + Vector3.up * shinLen;
+
+        Vector3 horizontal = new Vector3(shinBefore.x, 0f, shinBefore.z);
+        if (horizontal.sqrMagnitude < 0.000001f)
+            horizontal = new Vector3(transform.forward.x, 0f, transform.forward.z);
+        if (horizontal.sqrMagnitude < 0.000001f)
+            horizontal = Vector3.forward;
+        horizontal.Normalize();
+
+        float horizontalLen = Mathf.Sqrt(Mathf.Max(0f, shinLen * shinLen - drop * drop));
+        return new Vector3(knee.x, plantedFootY, knee.z) + horizontal * horizontalLen;
+    }
+
     // Lay the sole flat on the floor: the Quaternius foot bone's local +Y points to the toes.
     // Keep the foot's yaw, drop the clip's pitch, then tilt the toes up by footLevelPitch.
     private void LevelFoot(Transform foot)
@@ -296,6 +444,30 @@ public class CharacterPoseDriver : MonoBehaviour
         flat.Normalize();
         Vector3 desired = Quaternion.AngleAxis(-footLevelPitch, Vector3.Cross(Vector3.up, flat).normalized) * flat;
         foot.rotation = Quaternion.FromToRotation(toToes, desired) * foot.rotation;
+    }
+
+    // Mirrors the slave foot from the sample foot across the character's local x = 0 plane.
+    // The ankle is moved to the mirrored position by turning the shin (the knee stays),
+    // then the foot gets the mirrored orientation, so the toes point the mirrored way.
+    private void SymmetrizeFeetAcrossCenter()
+    {
+        bool masterLeft = !symmetrizeFeetFromRight;
+        Transform masterFoot = animator.GetBoneTransform(masterLeft ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+        Transform slaveFoot = animator.GetBoneTransform(masterLeft ? HumanBodyBones.RightFoot : HumanBodyBones.LeftFoot);
+        Transform slaveLower = animator.GetBoneTransform(masterLeft ? HumanBodyBones.RightLowerLeg : HumanBodyBones.LeftLowerLeg);
+        if (masterFoot == null || slaveFoot == null)
+            return;
+
+        Vector3 masterLocal = transform.InverseTransformPoint(masterFoot.position);
+        Vector3 mirroredAnkle = transform.TransformPoint(new Vector3(-masterLocal.x, masterLocal.y, masterLocal.z));
+        if (slaveLower != null && (slaveFoot.position - mirroredAnkle).sqrMagnitude > 0.00000001f)
+            RotateBoneToward(slaveLower, slaveFoot.position, mirroredAnkle);
+
+        // Reflect the orientation: R' = M * R * M with M = diag(-1, 1, 1) in character space.
+        Quaternion masterLocalRotation = Quaternion.Inverse(transform.rotation) * masterFoot.rotation;
+        Matrix4x4 mirror = Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
+        Matrix4x4 mirrored = mirror * Matrix4x4.Rotate(masterLocalRotation) * mirror;
+        slaveFoot.rotation = transform.rotation * mirrored.rotation;
     }
 
     private void LookStraightAhead()
@@ -650,6 +822,26 @@ public class CharacterPoseDriver : MonoBehaviour
         bone.SetPositionAndRotation(handle.position, handle.rotation);
     }
 
+    private static void SolveLegWithKnee(Transform upper, Transform lower, Transform foot, Vector3 footTarget, Vector3 knee)
+    {
+        if (upper == null || lower == null || foot == null)
+            return;
+
+        float upperLen = Vector3.Distance(upper.position, lower.position);
+        if (upperLen < 0.001f)
+            return;
+
+        Vector3 toKnee = knee - upper.position;
+        if (toKnee.sqrMagnitude < 0.000001f)
+            toKnee = lower.position - upper.position;
+        if (toKnee.sqrMagnitude < 0.000001f)
+            return;
+
+        Vector3 kneeTarget = upper.position + toKnee.normalized * upperLen;
+        RotateBoneToward(upper, lower.position, kneeTarget);
+        RotateBoneToward(lower, foot.position, footTarget);
+    }
+
     private static void SolveArmWithElbow(Transform upper, Transform lower, Transform hand, Vector3 handTarget, Vector3 elbow)
     {
         if (upper == null || lower == null || hand == null)
@@ -773,6 +965,8 @@ public class CharacterPoseDriver : MonoBehaviour
         DrawLowerArmGizmo(rightLowerArmTarget, new Color(0.55f, 0.9f, 0.4f, 0.9f));
         DrawLowerArmGizmo(hipsTarget, new Color(1f, 0.55f, 0.15f, 0.9f));
         DrawLowerArmGizmo(chestTarget, new Color(0.45f, 0.55f, 1f, 0.9f));
+        DrawLowerArmGizmo(leftLowerLegTarget, new Color(0.95f, 0.25f, 0.25f, 0.9f));
+        DrawLowerArmGizmo(rightLowerLegTarget, new Color(0.25f, 0.55f, 0.95f, 0.9f));
     }
 
     private static void DrawLowerArmGizmo(Transform target, Color color)
