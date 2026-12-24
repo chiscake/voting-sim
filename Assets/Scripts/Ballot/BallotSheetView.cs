@@ -22,6 +22,9 @@ public class BallotSheetView : MonoBehaviour
     private const float CanvasHeight = 1414f;
     private const string CanvasName = "BallotSheetCanvas";
 
+    /// <summary>Checkbox frame thickness in canvas units (≈0.42 mm on A4), drawn analytically by the AA shader.</summary>
+    private const float CheckboxFrameThickness = 2.0f;
+
     [Header("Fonts")]
     [SerializeField] private Font regularFont;
     [SerializeField] private Font boldFont;
@@ -479,6 +482,8 @@ public class BallotSheetView : MonoBehaviour
         canvas.renderMode = RenderMode.WorldSpace;
         // Keep standard depth sorting (ZTest LEqual against opaque paper) with no sorting override.
         canvas.overrideSorting = false;
+        // TexCoord1 carries the rect half size for the anti-aliased rule / checkbox shader.
+        canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
 
         var rt = go.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(CanvasWidth, CanvasHeight);
@@ -711,23 +716,26 @@ public class BallotSheetView : MonoBehaviour
         boxRt.sizeDelta = new Vector2(sizePx, sizePx);
         boxRt.anchoredPosition = Vector2.zero;
 
-        // Outer border (dark ink)
+        // Outer border (dark ink). Drawn as an analytic frame (ring) by the AA shader, so the thin sides
+        // stay visible and stable even when they are thinner than a screen pixel.
         Image borderImg = boxGo.GetComponent<Image>();
         borderImg.color = RuleColor;
         borderImg.raycastTarget = false;
+        WorldUiMaterials.ApplyLitAA(borderImg, frame: true);
 
-        // Inner white fill (inset by 2.4px for crisp uniform frame)
+        // Inner white fill (inset by the frame thickness)
         var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         fillGo.transform.SetParent(boxRt, false);
         RectTransform fillRt = fillGo.GetComponent<RectTransform>();
         fillRt.anchorMin = Vector2.zero;
         fillRt.anchorMax = Vector2.one;
-        fillRt.offsetMin = new Vector2(2.0f, 2.0f);
-        fillRt.offsetMax = new Vector2(-2.0f, -2.0f);
+        fillRt.offsetMin = new Vector2(CheckboxFrameThickness, CheckboxFrameThickness);
+        fillRt.offsetMax = new Vector2(-CheckboxFrameThickness, -CheckboxFrameThickness);
 
         Image fillImg = fillGo.GetComponent<Image>();
         fillImg.color = BoxFillNormal;
         fillImg.raycastTarget = false;
+        WorldUiMaterials.ApplyLitAA(fillImg);
 
         // Ballpoint-pen blue "V" checkmark made of two crisp rotated strokes (no font glyph issues)
         var markGo = new GameObject("PenMark", typeof(RectTransform));
@@ -766,6 +774,7 @@ public class BallotSheetView : MonoBehaviour
         Image img = go.GetComponent<Image>();
         img.color = PenBlue;
         img.raycastTarget = false;
+        WorldUiMaterials.ApplyLit(img);
     }
 
     private void ApplyAllCheckboxVisuals()
@@ -803,6 +812,7 @@ public class BallotSheetView : MonoBehaviour
         Image img = go.GetComponent<Image>();
         img.color = RuleColor;
         img.raycastTarget = false;
+        WorldUiMaterials.ApplyLitAA(img);
     }
 
     private static TextMeshProUGUI MakeText(

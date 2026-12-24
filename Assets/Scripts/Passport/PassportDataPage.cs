@@ -401,6 +401,7 @@ public class PassportDataPage : MonoBehaviour
         _photo.color = new Color(0.93f, 0.93f, 0.91f, 1f);
         _photo.preserveAspect = true;
         _photo.raycastTarget = false;
+        WorldUiMaterials.ApplyLit(_photo);
 
         const float fieldL = 0.345f;
         const float fieldR = 0.975f;
