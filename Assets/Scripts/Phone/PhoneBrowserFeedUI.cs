@@ -9,10 +9,10 @@ public class PhoneBrowserFeedUI : MonoBehaviour
     [SerializeField] private CandidateFeedCardView candidateCardPrefab;
     [SerializeField] private GameObject introCardPrefab;
     [TextArea(2, 8)]
-    [SerializeField] private string introTitle = "Как пройти регистрацию на участке";
+    [SerializeField] private string introTitle = "Выборы уже сегодня!";
     [TextArea(3, 12)]
     [SerializeField] private string introBody =
-        "Возьмите паспорт и подойдите к столу регистрации. Назовите ФИО и дождитесь отметки в списке избирателей.";
+        "Познакомьтесь с кандидатами, которые участвуют в голосовании. Прочитайте их программы и решите, кому вы доверяете — в бюллетене они будут указаны в том же порядке.";
 
     private readonly List<GameObject> _spawned = new List<GameObject>();
 
@@ -48,6 +48,11 @@ public class PhoneBrowserFeedUI : MonoBehaviour
         SpawnCandidates();
     }
 
+    private string BuildIntroText()
+    {
+        return string.IsNullOrEmpty(introTitle) ? introBody : "<b>" + introTitle + "</b>\n\n" + introBody;
+    }
+
     private void SpawnIntro()
     {
         if (contentRoot == null)
@@ -58,7 +63,7 @@ public class PhoneBrowserFeedUI : MonoBehaviour
             var go = Instantiate(introCardPrefab, contentRoot);
             var tmp = go.GetComponentInChildren<TMP_Text>();
             if (tmp != null)
-                tmp.text = introTitle + "\n\n" + introBody;
+                tmp.text = BuildIntroText();
             _spawned.Add(go);
             return;
         }
@@ -73,7 +78,7 @@ public class PhoneBrowserFeedUI : MonoBehaviour
         var textGo = new GameObject("Body", typeof(RectTransform));
         textGo.transform.SetParent(card.transform, false);
         var tmpText = textGo.AddComponent<TextMeshProUGUI>();
-        tmpText.text = introTitle + "\n\n" + introBody;
+        tmpText.text = BuildIntroText();
         var theme = VsUiTheme.Active;
         if (theme != null && theme.fontBody != null)
         {

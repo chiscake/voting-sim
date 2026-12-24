@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 public class ElectionSession : MonoBehaviour
 {
     public static ElectionSession Instance { get; private set; }
+
+    private static readonly StringComparer RussianNameComparer =
+        StringComparer.Create(CultureInfo.GetCultureInfo("ru-RU"), true);
 
     [SerializeField] private CandidateCatalog defaultCatalog;
 
@@ -13,6 +17,17 @@ public class ElectionSession : MonoBehaviour
     public IReadOnlyList<CandidateData> SelectedCandidates => _selected;
     public bool HasSelection => _selected.Count > 0;
     public event Action SelectionChanged;
+
+    /// <summary>Result of the submitted ballot, or null if the player has not voted yet.</summary>
+    public BallotResult BallotResult { get; private set; }
+    public bool HasBallotResult => BallotResult != null;
+    public event Action BallotResultChanged;
+
+    /// <summary>Number of squares on the ballot: every selected candidate plus "against all".</summary>
+    public int BallotSquareCount => _selected.Count + 1;
+
+    /// <summary>Index of the "against all" square on the ballot.</summary>
+    public int AgainstAllIndex => _selected.Count;
 
     private void Awake()
     {
@@ -43,8 +58,16 @@ public class ElectionSession : MonoBehaviour
         var rng = seed.HasValue ? new System.Random(seed.Value) : new System.Random();
         var picked = CandidateSelector.Select(catalog.Candidates, count, rng);
 
+        // Same alphabetical order (by surname) in the phone feed, on the stands and on the ballot.
+        picked.Sort(CompareByName);
+
+        ClearBallotResult();
+
         _selected.Clear();
         _selected.AddRange(picked);
+
+        // Runtime photos are captured synchronously by ProfilePhotoSession before the UI refreshes.
+        CandidatePortraitProvider.RequestCapture(_selected);
         SelectionChanged?.Invoke();
     }
 
@@ -63,6 +86,92 @@ public class ElectionSession : MonoBehaviour
         }
 
         BeginNewGame(defaultCatalog);
+    }
+
+    private static int CompareByName(CandidateData a, CandidateData b)
+    {
+        if (ReferenceEquals(a, b))
+            return 0;
+        if (a == null)
+            return 1;
+        if (b == null)
+            return -1;
+
+        string aLast = SortLastName(a);
+        string bLast = SortLastName(b);
+        int cmp = RussianNameComparer.Compare(aLast, bLast);
+        if (cmp != 0)
+            return cmp;
+
+        cmp = RussianNameComparer.Compare(a.FirstName, b.FirstName);
+        if (cmp != 0)
+            return cmp;
+
+        cmp = RussianNameComparer.Compare(a.Patronymic, b.Patronymic);
+        if (cmp != 0)
+            return cmp;
+
+        return string.CompareOrdinal(a.Id, b.Id);
+    }
+
+    private static string SortLastName(CandidateData c)
+    {
+        return !string.IsNullOrEmpty(c.LastName) ? c.LastName : c.DisplayName;
+    }
+
+    /// <summary>
+    /// Stores the ballot result. <paramref name="checkedIndices"/> holds the marked squares:
+    /// 0..SelectedCandidates.Count-1 are candidates, SelectedCandidates.Count is "against all".
+    /// Duplicate and out-of-range indices are ignored.
+    /// </summary>
+    public BallotResult SubmitBallot(IReadOnlyCollection<int> checkedIndices)
+    {
+        var marks = new List<int>();
+        if (checkedIndices != null)
+        {
+            foreach (int index in checkedIndices)
+            {
+                if (index < 0 || index > AgainstAllIndex)
+                    continue;
+                if (!marks.Contains(index))
+                    marks.Add(index);
+            }
+        }
+
+        BallotSubmissionStatus status;
+        int selectedIndex = -1;
+        CandidateData selectedCandidate = null;
+
+        if (marks.Count == 0)
+        {
+            status = BallotSubmissionStatus.InvalidEmpty;
+        }
+        else if (marks.Count > 1)
+        {
+            status = BallotSubmissionStatus.InvalidMultipleMarks;
+        }
+        else if (marks[0] == AgainstAllIndex)
+        {
+            status = BallotSubmissionStatus.ValidAgainstAll;
+        }
+        else
+        {
+            status = BallotSubmissionStatus.ValidCandidate;
+            selectedIndex = marks[0];
+            selectedCandidate = _selected[selectedIndex];
+        }
+
+        BallotResult = new BallotResult(status, marks, selectedIndex, selectedCandidate);
+        BallotResultChanged?.Invoke();
+        return BallotResult;
+    }
+
+    public void ClearBallotResult()
+    {
+        if (BallotResult == null)
+            return;
+        BallotResult = null;
+        BallotResultChanged?.Invoke();
     }
 
 #if UNITY_EDITOR

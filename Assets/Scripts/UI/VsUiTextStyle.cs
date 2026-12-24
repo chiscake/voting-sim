@@ -12,6 +12,8 @@ public class VsUiTextStyle : MonoBehaviour
     [SerializeField] private VsTextRole role = VsTextRole.Body;
     [SerializeField] private bool useOnDarkColor;
     [SerializeField] private bool useSecondaryColor;
+    [SerializeField, Min(0.1f), Tooltip("Extra multiplier on top of the role size / phoneFontScale (e.g. larger copy in the phone feed).")]
+    private float extraFontScale = 1f;
 
     private TextMeshProUGUI _tmp;
 
@@ -96,6 +98,8 @@ public class VsUiTextStyle : MonoBehaviour
 
         float phoneScale = ResolvePhoneFontScale(t);
         size *= phoneScale;
+        if (extraFontScale > 0.01f)
+            size *= extraFontScale;
         if (phoneScale > 1.01f)
             line = size * 1.12f;
         else

@@ -19,6 +19,7 @@ public class CandidateStandDisplay : MonoBehaviour
             ElectionSession.Instance.EnsureSelection();
             ElectionSession.Instance.SelectionChanged += Refresh;
         }
+        CandidatePortraitProvider.PortraitsChanged += Refresh;
         Refresh();
     }
 
@@ -26,6 +27,7 @@ public class CandidateStandDisplay : MonoBehaviour
     {
         if (ElectionSession.Instance != null)
             ElectionSession.Instance.SelectionChanged -= Refresh;
+        CandidatePortraitProvider.PortraitsChanged -= Refresh;
     }
 
     public void Refresh()
@@ -41,9 +43,9 @@ public class CandidateStandDisplay : MonoBehaviour
         if (nameText != null)
             nameText.text = data != null ? data.DisplayName : string.Empty;
         if (bioText != null)
-            bioText.text = data != null ? data.Biography : string.Empty;
+            bioText.text = data != null ? data.BallotBio : string.Empty;
 
-        Sprite sprite = data != null ? data.Portrait : null;
+        Sprite sprite = data != null ? CandidatePortraitProvider.GetSprite(data) : null;
         if (portraitUiImage != null)
         {
             portraitUiImage.sprite = sprite;

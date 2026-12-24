@@ -18,6 +18,7 @@ public class PhoneScreenInputBridge : MonoBehaviour
     [SerializeField] private Canvas phoneCanvas;
     [SerializeField] private PhoneScreenPresenter screenPresenter;
     [SerializeField] private float maxRayDistance = 5f;
+    [SerializeField] private float scrollMultiplier = 1f;
 
     private GraphicRaycaster _graphicRaycaster;
     private readonly List<RaycastResult> _raycastResults = new List<RaycastResult>(16);
@@ -28,6 +29,10 @@ public class PhoneScreenInputBridge : MonoBehaviour
     private Vector2 _uiPixelPos;
     private Vector2 _lastUiPixelPos;
     private bool _bridgeEnabled;
+    private bool _hasLastOverScreenPos;
+    // Drag left the phone screen while LMB is held: freeze it at the last on-screen
+    // position and rebase it when the cursor returns, so ScrollRect does not jump.
+    private bool _dragSuspendedOffScreen;
 
     public void Configure(
         Camera gameplayCam,
@@ -39,9 +44,28 @@ public class PhoneScreenInputBridge : MonoBehaviour
         uiCamera = uiCam;
         phoneCanvas = canvas;
         screenPresenter = presenter;
-        _graphicRaycaster = canvas != null ? canvas.GetComponent<GraphicRaycaster>() : null;
+        DisableCanvasEventSystemRaycaster();
+    }
+
+    private void Awake()
+    {
+        DisableCanvasEventSystemRaycaster();
+    }
+
+    private void DisableCanvasEventSystemRaycaster()
+    {
+        if (phoneCanvas == null)
+            return;
+        if (_graphicRaycaster == null)
+            _graphicRaycaster = phoneCanvas.GetComponent<GraphicRaycaster>();
         if (_graphicRaycaster != null)
+        {
             _graphicRaycaster.ignoreReversedGraphics = false;
+            // Keep disabled so Unity's EventSystem never double-dispatches window-space
+            // pointer/drag events onto the RT PhoneCanvas; we invoke Raycast() directly.
+            if (_graphicRaycaster.enabled)
+                _graphicRaycaster.enabled = false;
+        }
     }
 
     // Back-compat for older builder wiring.
@@ -86,7 +110,11 @@ public class PhoneScreenInputBridge : MonoBehaviour
 
         bool overScreen = TryGetUiPixelPosition(out _uiPixelPos);
         UpdatePointer(overScreen);
-        _lastUiPixelPos = overScreen ? _uiPixelPos : _lastUiPixelPos;
+        if (overScreen)
+        {
+            _lastUiPixelPos = _uiPixelPos;
+            _hasLastOverScreenPos = true;
+        }
     }
 
     private bool TryGetUiPixelPosition(out Vector2 uiPixelPos)
@@ -119,21 +147,22 @@ public class PhoneScreenInputBridge : MonoBehaviour
 
     private void UpdatePointer(bool overScreen)
     {
-        Vector2 pos = overScreen ? _uiPixelPos : new Vector2(-10000f, -10000f);
+        bool draggingOffScreen = !overScreen && _isPointerDown && _hasLastOverScreenPos;
+        Vector2 pos = overScreen ? _uiPixelPos
+            : draggingOffScreen ? _lastUiPixelPos
+            : new Vector2(-10000f, -10000f);
         Vector2 delta = overScreen ? _uiPixelPos - _lastUiPixelPos : Vector2.zero;
 
         _pointerData.Reset();
         _pointerData.position = pos;
         _pointerData.delta = delta;
         _pointerData.button = PointerEventData.InputButton.Left;
-        _pointerData.scrollDelta = Mouse.current.scroll.ReadValue() * 0.1f;
+        _pointerData.scrollDelta = Mouse.current.scroll.ReadValue() * scrollMultiplier;
 
         _raycastResults.Clear();
+        DisableCanvasEventSystemRaycaster();
         if (overScreen)
         {
-            if (_graphicRaycaster == null && phoneCanvas != null)
-                _graphicRaycaster = phoneCanvas.GetComponent<GraphicRaycaster>();
-
             if (_graphicRaycaster != null)
                 _graphicRaycaster.Raycast(_pointerData, _raycastResults);
             else
@@ -142,6 +171,7 @@ public class PhoneScreenInputBridge : MonoBehaviour
                 FilterToPhoneCanvas(_raycastResults);
             }
         }
+        _pointerData.pointerCurrentRaycast = _raycastResults.Count > 0 ? _raycastResults[0] : default;
 
         GameObject newHover = _raycastResults.Count > 0 ? _raycastResults[0].gameObject : null;
         HandleHover(newHover);
@@ -172,8 +202,25 @@ public class PhoneScreenInputBridge : MonoBehaviour
 
         if (_isPointerDown && pressed && _pointerData.pointerDrag != null)
         {
-            _pointerData.dragging = true;
-            ExecuteEvents.Execute(_pointerData.pointerDrag, _pointerData, ExecuteEvents.dragHandler);
+            if (!overScreen)
+            {
+                // Cursor is off the display: keep the current scroll position, send no drag.
+                _dragSuspendedOffScreen = true;
+            }
+            else
+            {
+                if (_dragSuspendedOffScreen)
+                {
+                    // Re-anchor the drag at the re-entry point and the current content position.
+                    _pointerData.pressPosition = pos;
+                    if (_raycastResults.Count > 0)
+                        _pointerData.pointerPressRaycast = _raycastResults[0];
+                    ExecuteEvents.Execute(_pointerData.pointerDrag, _pointerData, ExecuteEvents.beginDragHandler);
+                    _dragSuspendedOffScreen = false;
+                }
+                _pointerData.dragging = true;
+                ExecuteEvents.Execute(_pointerData.pointerDrag, _pointerData, ExecuteEvents.dragHandler);
+            }
         }
 
         if (releasedThisFrame && _isPointerDown)
@@ -202,9 +249,10 @@ public class PhoneScreenInputBridge : MonoBehaviour
             _pointerData.pointerPress = null;
             _pressTarget = null;
             _isPointerDown = false;
+            _dragSuspendedOffScreen = false;
         }
 
-        if (overScreen && newHover != null && _pointerData.scrollDelta.sqrMagnitude > 0.0001f)
+        if (overScreen && newHover != null && _pointerData.scrollDelta.sqrMagnitude > 0.000001f)
         {
             GameObject scrollHandler = ExecuteEvents.GetEventHandler<IScrollHandler>(newHover);
             if (scrollHandler != null)
@@ -261,6 +309,8 @@ public class PhoneScreenInputBridge : MonoBehaviour
         _currentHover = null;
         _pressTarget = null;
         _isPointerDown = false;
+        _dragSuspendedOffScreen = false;
+        _hasLastOverScreenPos = false;
         if (_pointerData != null)
         {
             _pointerData.pointerDrag = null;

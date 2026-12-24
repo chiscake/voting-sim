@@ -62,6 +62,16 @@ public class ProfilePhotoStudio : MonoBehaviour
 
     public ProfilePhoto Capture(GameObject prefab, bool passportStyle)
     {
+        return Capture(prefab, passportStyle, 0);
+    }
+
+    /// <summary>
+    /// Captures a photo. Passport shots (<paramref name="passportStyle"/>) always use the strict
+    /// frontal crop; candidate shots use one of the relaxed <see cref="CandidatePhotoVariant"/> presets
+    /// selected by <paramref name="variantIndex"/> (wrapped by the preset count).
+    /// </summary>
+    public ProfilePhoto Capture(GameObject prefab, bool passportStyle, int variantIndex)
+    {
         EnsureBuilt();
         if (!_built || prefab == null || _photoCamera == null)
             return null;
@@ -85,8 +95,19 @@ public class ProfilePhotoStudio : MonoBehaviour
             FreezeAnimator(subject);
         }
         SnapFeetToStudio(subject);
+
+        CandidatePhotoVariant variant = !passportStyle ? GetCandidateVariant(variantIndex) : null;
+
+        // Frame first: the framing aligns the camera with subject.forward, so the relaxed
+        // body turn must be applied after it, otherwise the camera would follow the turn.
         FrameHeadAndShoulders(subject, passportStyle);
+        if (variant != null)
+            ApplyCandidateBodyTurn(subject, variant);
+        if (variant != null)
+            ApplyCandidateCameraVariant(subject, variant);
         PlaceBackdrop(subject);
+        if (variant != null)
+            SetBackdropColor(variant.Backdrop);
         ConfigureCaptureLights();
 
         IsolateSceneLights(true);
@@ -95,6 +116,8 @@ public class ProfilePhotoStudio : MonoBehaviour
         Texture2D texture = RenderReadableTexture(applyPixels: true);
         IsolateSceneLights(false);
         RestoreCandidateLights();
+        if (variant != null)
+            SetBackdropColor(BackdropColor);
 
         DestroyImmediate(subject);
 
@@ -437,6 +460,138 @@ public class ProfilePhotoStudio : MonoBehaviour
         }
 
         return bounds.max.y - bounds.size.y * 0.14f;
+    }
+
+    /// <summary>Relaxed framing preset for candidate photos (not used for passport shots).</summary>
+    private sealed class CandidatePhotoVariant
+    {
+        /// <summary>Body turn around the vertical axis, degrees (positive = turns to the subject's left).</summary>
+        public readonly float BodyYaw;
+        /// <summary>Camera orbit around the subject, degrees.</summary>
+        public readonly float CameraYaw;
+        /// <summary>Camera shift to its right, metres.</summary>
+        public readonly float CameraSide;
+        /// <summary>Camera shift up, metres.</summary>
+        public readonly float CameraHeight;
+        /// <summary>Multiplier for the camera distance (below 1 = closer crop).</summary>
+        public readonly float DistanceScale;
+        public readonly Color Backdrop;
+
+        public CandidatePhotoVariant(float bodyYaw, float cameraYaw, float cameraSide, float cameraHeight, float distanceScale, Color backdrop)
+        {
+            BodyYaw = bodyYaw;
+            CameraYaw = cameraYaw;
+            CameraSide = cameraSide;
+            CameraHeight = cameraHeight;
+            DistanceScale = distanceScale;
+            Backdrop = backdrop;
+        }
+    }
+
+    private static readonly Color BackdropWarm = new Color(0.90f, 0.88f, 0.84f, 1f);
+    private static readonly Color BackdropCool = new Color(0.83f, 0.87f, 0.92f, 1f);
+    private static readonly Color BackdropSage = new Color(0.85f, 0.89f, 0.86f, 1f);
+    private static readonly Color BackdropRose = new Color(0.90f, 0.86f, 0.87f, 1f);
+
+    private static readonly CandidatePhotoVariant[] CandidateVariants =
+    {
+        new CandidatePhotoVariant( 18f,  -6f,  0.02f,  0.00f, 1.00f, BackdropColor),
+        new CandidatePhotoVariant(-16f,   8f, -0.02f,  0.02f, 1.04f, BackdropWarm),
+        new CandidatePhotoVariant( 24f,   4f,  0.03f, -0.02f, 0.96f, BackdropCool),
+        new CandidatePhotoVariant(-22f,  -5f, -0.03f,  0.00f, 1.00f, BackdropSage),
+        new CandidatePhotoVariant( 14f,  10f,  0.00f,  0.03f, 1.06f, BackdropRose),
+    };
+
+    public static int CandidateVariantCount => CandidateVariants.Length;
+
+    private static CandidatePhotoVariant GetCandidateVariant(int variantIndex)
+    {
+        int count = CandidateVariants.Length;
+        int index = ((variantIndex % count) + count) % count;
+        return CandidateVariants[index];
+    }
+
+    private static void ApplyCandidateBodyTurn(GameObject subject, CandidatePhotoVariant variant)
+    {
+        if (Mathf.Approximately(variant.BodyYaw, 0f))
+            return;
+
+        // Turn around the vertical axis through the head so the face stays near the frame centre.
+        Vector3 pivot = subject.transform.position;
+        Bounds bounds = ComputeBounds(subject);
+        pivot.x = bounds.center.x;
+        pivot.z = bounds.center.z;
+
+        Animator animator = subject.GetComponentInChildren<Animator>();
+        if (animator != null && animator.isHuman)
+        {
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (head != null)
+            {
+                pivot.x = head.position.x;
+                pivot.z = head.position.z;
+            }
+        }
+
+        subject.transform.RotateAround(pivot, Vector3.up, variant.BodyYaw);
+    }
+
+    private void ApplyCandidateCameraVariant(GameObject subject, CandidatePhotoVariant variant)
+    {
+        Transform cam = _photoCamera.transform;
+        Vector3 forward = cam.forward;
+        Vector3 aim = GetCandidateAimPoint(subject, cam);
+
+        Vector3 offset = cam.position - aim;
+        offset = Quaternion.AngleAxis(variant.CameraYaw, Vector3.up) * offset;
+        offset *= Mathf.Max(0.5f, variant.DistanceScale);
+
+        cam.position = aim + offset;
+        cam.rotation = Quaternion.LookRotation(aim - cam.position, Vector3.up);
+        cam.position += cam.right * variant.CameraSide + Vector3.up * variant.CameraHeight;
+        cam.rotation = Quaternion.LookRotation(aim - cam.position, Vector3.up);
+    }
+
+    private static Vector3 GetCandidateAimPoint(GameObject subject, Transform cam)
+    {
+        // Intersect the camera forward ray with the vertical plane through the head.
+        Bounds bounds = ComputeBounds(subject);
+        Vector3 headPoint = bounds.center;
+        Animator animator = subject.GetComponentInChildren<Animator>();
+        if (animator != null && animator.isHuman)
+        {
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (head != null)
+                headPoint = head.position;
+        }
+
+        Vector3 origin = cam.position;
+        Vector3 dir = cam.forward;
+        Vector3 flat = new Vector3(dir.x, 0f, dir.z);
+        Vector3 toHead = headPoint - origin;
+        float denom = flat.sqrMagnitude;
+        if (denom < 0.0001f)
+            return origin + dir;
+
+        float t = (toHead.x * flat.x + toHead.z * flat.z) / denom;
+        if (t <= 0.01f)
+            return origin + dir;
+        return origin + dir * t;
+    }
+
+    private void SetBackdropColor(Color color)
+    {
+        if (_photoCamera != null)
+            _photoCamera.backgroundColor = color;
+        if (_backdrop == null)
+            return;
+
+        Material mat = _backdrop.GetComponent<MeshRenderer>().sharedMaterial;
+        if (mat == null)
+            return;
+        if (mat.HasProperty("_BaseColor"))
+            mat.SetColor("_BaseColor", color);
+        mat.color = color;
     }
 
     private void PlaceBackdrop(GameObject subject)

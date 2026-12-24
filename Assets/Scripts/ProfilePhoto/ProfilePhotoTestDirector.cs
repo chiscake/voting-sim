@@ -51,8 +51,8 @@ public class ProfilePhotoTestDirector : MonoBehaviour
         // photo untouched so this test scene does not replace gameplay data.
         PlayerMalePhoto = session.Capture(playerMalePrefab, passportStyle: true);
         PlayerFemalePhoto = session.Capture(playerFemalePrefab, passportStyle: true);
-        CandidateAPhoto = session.Capture(candidateAPrefab);
-        CandidateBPhoto = session.Capture(candidateBPrefab);
+        CandidateAPhoto = session.Capture(candidateAPrefab, passportStyle: false, variantIndex: 0);
+        CandidateBPhoto = session.Capture(candidateBPrefab, passportStyle: false, variantIndex: 1);
 
         ShowPortrait(PlayerMalePhoto, playerMalePortraitAnchor, "PlayerMalePortrait");
         ShowPortrait(PlayerFemalePhoto, playerFemalePortraitAnchor, "PlayerFemalePortrait");
