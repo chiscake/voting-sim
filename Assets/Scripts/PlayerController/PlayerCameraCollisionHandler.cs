@@ -20,10 +20,26 @@ public class PlayerCameraCollisionHandler
     private readonly PlayerController owner;
     private readonly RaycastHit[] hitBuffer = new RaycastHit[16];
     private readonly Collider[] overlapBuffer = new Collider[16];
+    /// <summary>
+    /// Authored camera local position (prefab). Nothing else writes local Z, so a push
+    /// away from geometry would otherwise stay in localPosition forever.
+    /// </summary>
+    private Vector3 restCameraLocal;
+    private bool restCaptured;
 
     public PlayerCameraCollisionHandler(PlayerController owner)
     {
         this.owner = owner;
+        CaptureRestCameraLocal();
+    }
+
+    private void CaptureRestCameraLocal()
+    {
+        if (restCaptured || owner == null || owner.mainCamera == null)
+            return;
+
+        restCameraLocal = owner.mainCamera.transform.localPosition;
+        restCaptured = true;
     }
 
     public void ApplyNearClip()
@@ -37,7 +53,14 @@ public class PlayerCameraCollisionHandler
         if (owner.mainCamera == null) return;
 
         Transform camTransform = owner.mainCamera.transform;
+        CaptureRestCameraLocal();
         Vector3 desiredLocal = camTransform.localPosition;
+        // Local Z is not driven by look, head-bob or sitting. Start every frame from the
+        // authored Z so a push (for example when a jump lifts the camera into the ceiling
+        // lamp, where the push cannot go up because Y is kept) lasts only while the
+        // obstruction is there instead of sticking until the scene is reloaded.
+        if (restCaptured)
+            desiredLocal.z = restCameraLocal.z;
 
         float radius = Mathf.Max(
             owner.cameraCollisionRadius,

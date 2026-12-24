@@ -117,6 +117,42 @@ public class PlayerSofaSitPose : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Blends rotation by yaw around the vertical axis from <paramref name="from"/> to
+    /// <paramref name="to"/>. Unlike <see cref="Quaternion.Slerp"/>, a turn of ~180 degrees
+    /// keeps one direction for the whole blend instead of flipping or degenerating, and any
+    /// tilt of the endpoints is blended separately. The player root and the detached visual
+    /// model both use this while sitting down so they turn the same way.
+    /// </summary>
+    public static Quaternion LerpYaw(Quaternion from, Quaternion to, float t)
+    {
+        t = Mathf.Clamp01(t);
+        if (!TryGetFlatYaw(from, out float fromYaw) || !TryGetFlatYaw(to, out float toYaw))
+            return Quaternion.Slerp(from, to, t);
+
+        float delta = Mathf.DeltaAngle(fromYaw, toYaw);
+        // DeltaAngle returns [-180, 180]; pin the exact opposite case to one direction.
+        if (delta <= -179.99f)
+            delta = 180f;
+
+        Quaternion fromTilt = Quaternion.Inverse(Quaternion.Euler(0f, fromYaw, 0f)) * from;
+        Quaternion toTilt = Quaternion.Inverse(Quaternion.Euler(0f, toYaw, 0f)) * to;
+        return Quaternion.Euler(0f, fromYaw + delta * t, 0f) * Quaternion.Slerp(fromTilt, toTilt, t);
+    }
+
+    private static bool TryGetFlatYaw(Quaternion rotation, out float yaw)
+    {
+        Vector3 flat = Vector3.ProjectOnPlane(rotation * Vector3.forward, Vector3.up);
+        if (flat.sqrMagnitude < 0.0001f)
+        {
+            yaw = 0f;
+            return false;
+        }
+
+        yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
+        return true;
+    }
+
     public void UpdateAnimatedSit(float progress)
     {
         if (!animatedSitPrepared || model == null || activeFurniture == null || activeBake == null)
@@ -127,7 +163,7 @@ public class PlayerSofaSitPose : MonoBehaviour
         Quaternion targetRotation = activeFurniture.rotation * activeBake.characterLocalRotation;
         model.transform.SetPositionAndRotation(
             Vector3.Lerp(animatedSitStartPosition, targetPosition, t),
-            Quaternion.Slerp(animatedSitStartRotation, targetRotation, t));
+            LerpYaw(animatedSitStartRotation, targetRotation, t));
         model.transform.localScale = DivideScale(animatedSitWorldScale, activeFurniture.lossyScale);
 
         if (bakedBlendBones == null || bakedBlendPositions == null || bakedBlendRotations == null)
@@ -275,6 +311,17 @@ public class PlayerSofaSitPose : MonoBehaviour
 
     public bool TryPlayAnimation(string stateName, out float durationSeconds)
     {
+        return TryPlayAnimation(stateName, 1f, out durationSeconds);
+    }
+
+    /// <summary>
+    /// Plays <paramref name="stateName"/> from its start with <see cref="Animator.speed"/> set to
+    /// <paramref name="playbackSpeed"/>. <paramref name="durationSeconds"/> is the unscaled clip
+    /// length (at speed 1): AnimatorStateInfo.length already divides by Animator.speed, so the
+    /// reported length is multiplied back by the speed that is currently applied.
+    /// </summary>
+    public bool TryPlayAnimation(string stateName, float playbackSpeed, out float durationSeconds)
+    {
         durationSeconds = 0f;
         Animator targetAnimator = ResolveAnimator();
         if (targetAnimator == null || !targetAnimator.isActiveAndEnabled ||
@@ -294,12 +341,29 @@ public class PlayerSofaSitPose : MonoBehaviour
         // The player root and the model are positioned by PlayerSitHandler. Letting
         // the clip apply root motion would add a second, uncontrolled displacement.
         targetAnimator.applyRootMotion = false;
+        float speed = Mathf.Max(0.1f, playbackSpeed);
+        targetAnimator.speed = speed;
         targetAnimator.Play(stateHash, 0, 0f);
         targetAnimator.Update(0f);
 
         AnimatorStateInfo state = targetAnimator.GetCurrentAnimatorStateInfo(0);
-        durationSeconds = state.length;
+        durationSeconds = state.length * Mathf.Abs(targetAnimator.speed);
         return state.fullPathHash == stateHash;
+    }
+
+    /// <summary>
+    /// Sets the Animator playback speed of the character model. Sit enter/exit use it to apply
+    /// the inspector speed multipliers; callers restore 1 when the transition ends.
+    /// </summary>
+    public void SetAnimationPlaybackSpeed(float speed)
+    {
+        Animator targetAnimator = ResolveAnimator();
+        if (targetAnimator == null)
+            return;
+
+        speed = Mathf.Max(0.1f, speed);
+        if (!Mathf.Approximately(targetAnimator.speed, speed))
+            targetAnimator.speed = speed;
     }
 
     public bool TryGetAnimationProgress(string stateName, out float normalizedProgress)
@@ -326,6 +390,9 @@ public class PlayerSofaSitPose : MonoBehaviour
         Animator targetAnimator = ResolveAnimator();
         if (targetAnimator == null || targetAnimator.runtimeAnimatorController == null)
             return;
+
+        // Locomotion always plays at the authored speed, even if a sit transition changed it.
+        targetAnimator.speed = 1f;
 
         int locomotionHash = Animator.StringToHash("Base Layer.Locomotion");
         if (targetAnimator.HasState(0, locomotionHash))
@@ -438,6 +505,9 @@ public class PlayerSofaSitPose : MonoBehaviour
         {
             CharacterPose.Clear(model);
             RestoreHead();
+            Animator endAnimator = model.GetComponentInChildren<Animator>(true);
+            if (endAnimator != null)
+                endAnimator.speed = 1f;
         }
 
         if (poseRoot != null)

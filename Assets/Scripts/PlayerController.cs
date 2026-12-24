@@ -35,6 +35,19 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Max downward head tilt while sitting, in degrees.")]
     public float seatedLookDownLimit = 45f;
 
+    [Header("Sit Animation")]
+    [Tooltip("Walking speed, in metres per second, while approaching the point in front of the seat before sitting down.")]
+    [Min(0.1f)]
+    public float seatApproachSpeed = 1.85f;
+    [Tooltip("Playback speed multiplier of the Sitting Enter clip. 1 = authored speed, 2 = twice as fast, 0.5 = twice as slow. The body movement and camera follow the clip.")]
+    [Min(0.1f)]
+    public float sitEnterSpeed = 1f;
+    [Tooltip("Playback speed multiplier of the Sitting Exit clip. 1 = authored speed, 2 = twice as fast, 0.5 = twice as slow. The body movement and camera follow the clip.")]
+    [Min(0.1f)]
+    public float sitExitSpeed = 1f;
+    [Tooltip("Vertical offset, in metres, of the camera while sitting, added to the seated eye line (Head bone + 0.08 m). 0 = current height, positive raises the camera toward the eyes, negative lowers it. Works live in Play Mode.")]
+    public float seatedCameraHeightOffset = 0f;
+
     [Header("Camera Collision")]
     [Tooltip("Near clip plane for the gameplay camera. Must stay below capsule clearance at eye height.")]
     public float cameraNearClipPlane = 0.05f;
