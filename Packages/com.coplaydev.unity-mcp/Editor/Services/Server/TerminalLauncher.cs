@@ -48,7 +48,7 @@ namespace MCPForUnity.Editor.Services.Server
             // stdin is redirected from NUL because the Editor is a console-less GUI process: with
             // CreateNoWindow and no console handle, uvx.exe would inherit an invalid stdin and die
             // with "The handle is invalid. (os error 6)" before launching the server.
-            string winRedirect = $"{command} < NUL >> \"{logFilePath}\" 2>&1";
+            string winRedirect = $"{command} < NUL > NUL 2>&1";
             return new System.Diagnostics.ProcessStartInfo
             {
                 FileName = "cmd.exe",
@@ -61,8 +61,7 @@ namespace MCPForUnity.Editor.Services.Server
             // macOS/Linux: /bin/bash -c "<command> >> '<log>' 2>&1"
             // Single-quote the log path so spaces are preserved; the bash payload is wrapped in
             // double quotes for the .NET argument tokenizer (escape backslashes and double quotes).
-            string singleQuotedLog = "'" + logFilePath.Replace("'", "'\\''") + "'";
-            string bashPayload = $"{command} >> {singleQuotedLog} 2>&1";
+            string bashPayload = $"{command} > /dev/null 2>&1";
             string escapedPayload = bashPayload
                 .Replace("\\", "\\\\")
                 .Replace("\"", "\\\"");
