@@ -16,7 +16,7 @@ public class PassportDataPage : MonoBehaviour
     [SerializeField] private Font sansFont;
     [SerializeField] private Font sansBoldFont;
     [SerializeField] private Font mrzFont;
-    [SerializeField] [Range(0.5f, 1f)] private float showAtProgress = 0.01f;
+    [SerializeField] [Range(0.01f, 1f)] private float showAtProgress = 0.01f;
 
     private PassportOpenable _openable;
     private Canvas _dataCanvas;

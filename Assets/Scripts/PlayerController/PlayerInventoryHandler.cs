@@ -219,15 +219,63 @@ public class PlayerInventoryHandler
         InventorySlot slot = inventory[selectedSlotIndex];
         if (slot.IsEmpty) return;
 
-        // 3. Если в слоте есть предмет и у него задан префаб для руки, спавним его в Hand Socket
-        if (slot.itemData.prefabInHand != null && owner.handSocket != null)
-        {
-            currentHandItemModel = Object.Instantiate(slot.itemData.prefabInHand, owner.handSocket);
-            currentHandItemModel.transform.localPosition = Vector3.zero;
-            currentHandItemModel.transform.localRotation = Quaternion.identity;
+        // 3. Предмет в руке: отдельный prefabInHand, если он задан (например BallotInHand),
+        //    иначе сам мировой itemPrefab, переведённый в режим «в руке».
+        if (owner.handSocket == null) return;
 
-            // Ищем компонент HandItemAction на заспавненной модели
-            currentHandItemAction = currentHandItemModel.GetComponentInChildren<HandItemAction>();
+        bool fromWorldPrefab = slot.itemData.prefabInHand == null;
+        GameObject handPrefab = fromWorldPrefab ? slot.itemData.itemPrefab : slot.itemData.prefabInHand;
+        if (handPrefab == null) return;
+
+        currentHandItemModel = Object.Instantiate(handPrefab, owner.handSocket);
+        currentHandItemModel.transform.localPosition = Vector3.zero;
+        currentHandItemModel.transform.localRotation = Quaternion.identity;
+
+        if (fromWorldPrefab)
+            PrepareWorldPrefabForHand(currentHandItemModel);
+
+        // Ищем компонент HandItemAction на заспавненной модели (включая выключенные компоненты)
+        currentHandItemAction = currentHandItemModel.GetComponentInChildren<HandItemAction>(true);
+        if (fromWorldPrefab && currentHandItemAction != null && !currentHandItemAction.enabled)
+        {
+            // На мировом префабе HandItemAction выключен; в руке включаем и сразу ставим позу руки.
+            currentHandItemAction.enabled = true;
+            if (currentHandItemAction is InspectableHandItem inspectable)
+                inspectable.ApplyHandPoseForHand();
+        }
+    }
+
+    /// <summary>
+    /// Turns an instance of a world item prefab (itemPrefab) into a hand model: disables its colliders, world
+    /// interaction (WorldItem), hover outline (Outline / TurnOffOutline) and physics (Rigidbody), so the held
+    /// item neither catches the interaction ray (E / F) nor falls or pushes anything.
+    /// The HandItemAction is enabled by the caller afterwards.
+    /// </summary>
+    private static void PrepareWorldPrefabForHand(GameObject instance)
+    {
+        foreach (Collider c in instance.GetComponentsInChildren<Collider>(true))
+            c.enabled = false;
+
+        foreach (WorldItem worldItem in instance.GetComponentsInChildren<WorldItem>(true))
+            worldItem.enabled = false;
+
+        foreach (Outline outline in instance.GetComponentsInChildren<Outline>(true))
+        {
+            outline.enabled = false;
+        }
+
+        foreach (TurnOffOutline turnOff in instance.GetComponentsInChildren<TurnOffOutline>(true))
+            turnOff.enabled = false;
+
+        foreach (Rigidbody rb in instance.GetComponentsInChildren<Rigidbody>(true))
+        {
+            if (!rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            rb.isKinematic = true;
+            rb.detectCollisions = false;
         }
     }
 

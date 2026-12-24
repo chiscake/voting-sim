@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// FOV zoom toward the in-hand phone screen while the phone modal is open.
+/// FOV zoom toward the in-hand phone screen while the phone modal is open,
+/// and toward an inspected hand item (passport etc.) via Begin(targetFov, lerpSpeed).
 /// Uses unscaled time so the lerp still runs when <c>timeScale</c> is 0.
 /// Coordinates with sofa→TV zoom: phone owns FOV while open; on close FOV returns
 /// to default so <see cref="PlayerSitHandler"/> can re-apply TV zoom if still valid.
@@ -13,6 +14,9 @@ public class PlayerPhoneFovHandler
     private bool returning;
     private float defaultFov = 60f;
     private bool fovCaptured;
+    private float activeTargetFov;
+    private float activeLerpSpeed;
+    private bool hasCustomZoom;
 
     public PlayerPhoneFovHandler(PlayerController owner)
     {
@@ -30,12 +34,33 @@ public class PlayerPhoneFovHandler
     /// </summary>
     public void Begin()
     {
+        hasCustomZoom = false;
+        BeginInternal(ZoomedFov, FovLerpSpeed);
+    }
+
+    /// <summary>
+    /// Take FOV ownership with an explicit target FOV and lerp speed (e.g. hand item inspect zoom).
+    /// Same ownership rules as <see cref="Begin()"/>; End() returns to default with the same lerp speed.
+    /// </summary>
+    public void Begin(float targetFov, float lerpSpeed)
+    {
+        hasCustomZoom = true;
+        activeTargetFov = targetFov;
+        activeLerpSpeed = lerpSpeed;
+        BeginInternal(targetFov, lerpSpeed);
+    }
+
+    private void BeginInternal(float targetFov, float lerpSpeed)
+    {
         CaptureDefaultFov();
         active = true;
         returning = false;
-        if (FovLerpSpeed <= 0.0001f && owner.mainCamera != null)
-            owner.mainCamera.fieldOfView = ZoomedFov;
+        if (lerpSpeed <= 0.0001f && owner.mainCamera != null)
+            owner.mainCamera.fieldOfView = targetFov;
     }
+
+    private float CurrentTargetFov => hasCustomZoom ? activeTargetFov : ZoomedFov;
+    private float CurrentLerpSpeed => hasCustomZoom ? activeLerpSpeed : FovLerpSpeed;
 
     /// <summary>
     /// Release phone FOV back toward default using the same lerp speed as the zoom-in.
@@ -43,10 +68,11 @@ public class PlayerPhoneFovHandler
     /// </summary>
     public void End()
     {
-        if (!fovCaptured || owner.mainCamera == null || FovLerpSpeed <= 0.0001f || !active)
+        if (!fovCaptured || owner.mainCamera == null || CurrentLerpSpeed <= 0.0001f || !active)
         {
             active = false;
             returning = false;
+            hasCustomZoom = false;
             if (owner.mainCamera != null && fovCaptured)
                 owner.mainCamera.fieldOfView = defaultFov;
             return;
@@ -58,6 +84,7 @@ public class PlayerPhoneFovHandler
             owner.mainCamera.fieldOfView = defaultFov;
             active = false;
             returning = false;
+            hasCustomZoom = false;
         }
     }
 
@@ -68,8 +95,8 @@ public class PlayerPhoneFovHandler
 
         CaptureDefaultFov();
 
-        float targetFov = returning ? defaultFov : ZoomedFov;
-        float lerpSpeed = FovLerpSpeed;
+        float targetFov = returning ? defaultFov : CurrentTargetFov;
+        float lerpSpeed = CurrentLerpSpeed;
         // lerp speed 0 → snap immediately (no ease-in).
         if (lerpSpeed <= 0.0001f)
         {
@@ -78,6 +105,7 @@ public class PlayerPhoneFovHandler
             {
                 active = false;
                 returning = false;
+                hasCustomZoom = false;
             }
             return;
         }
@@ -95,6 +123,7 @@ public class PlayerPhoneFovHandler
             {
                 active = false;
                 returning = false;
+                hasCustomZoom = false;
             }
         }
     }

@@ -3,18 +3,22 @@ using UnityEngine;
 /// <summary>
 /// Positions the handheld phone prop relative to the gameplay camera without parenting under
 /// <see cref="Camera"/> — Unity's Scene view skips renderers under active camera transforms.
+/// The shown pose comes from the shared <see cref="CameraInspectSettings"/> (centerPosition / euler / scale).
 /// </summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(-100)]
-public class PhoneViewCameraAnchor : MonoBehaviour
+public class PhoneViewCameraAnchor : MonoBehaviour, ISerializationCallbackReceiver
 {
     [SerializeField] private Transform cameraTransform;
-    [SerializeField] private Vector3 offsetLocalPosition = new Vector3(0f, 0f, 0.45f);
-    // Screen faces +Y on the mesh. (90,180,0) points it at the camera with volume keys on the right.
-    [SerializeField] private Vector3 offsetLocalEuler = new Vector3(90f, 180f, 0f);
-    [SerializeField] private float uniformScale = 1f;
+    [SerializeField] private CameraInspectSettings viewSettings = CameraInspectSettings.CreatePhoneViewDefaults();
     [Tooltip("How far the phone starts below its final pose, in camera-local metres, while hidden.")]
     [SerializeField] private float hiddenSlideDistance = 0.32f;
+
+    // Legacy pose fields (before CameraInspectSettings). Kept hidden only to migrate already serialized prefabs/scenes.
+    [SerializeField, HideInInspector] private Vector3 offsetLocalPosition = new Vector3(0f, 0f, 0.45f);
+    [SerializeField, HideInInspector] private Vector3 offsetLocalEuler = new Vector3(90f, 180f, 0f);
+    [SerializeField, HideInInspector] private float uniformScale = 1f;
+    [SerializeField, HideInInspector] private bool viewSettingsMigrated;
 
     private float _slideProgress = 1f;
     private float _slideTarget = 1f;
@@ -23,14 +27,43 @@ public class PhoneViewCameraAnchor : MonoBehaviour
 
     public bool IsAnimating => _slideAnimating;
     public float SlideProgress => _slideProgress;
+    public CameraInspectSettings ViewSettings => viewSettings;
 
     public void Configure(Transform gameplayCamera, Vector3 localPosition, Vector3 localEuler, float scale)
     {
         cameraTransform = gameplayCamera;
-        offsetLocalPosition = localPosition;
-        offsetLocalEuler = localEuler;
-        uniformScale = scale;
+        viewSettings.centerPosition = localPosition;
+        viewSettings.euler = localEuler;
+        viewSettings.scale = scale;
+        viewSettingsMigrated = true;
         ApplyPose();
+    }
+
+    public void OnBeforeSerialize()
+    {
+    }
+
+    public void OnAfterDeserialize()
+    {
+        if (viewSettingsMigrated)
+            return;
+
+        // Data saved before CameraInspectSettings: carry the old pose over unchanged.
+        // Plain data only (deserialization may run off the main thread): pose from the legacy fields,
+        // the rest are defaults the phone anchor does not use (zoom/slide live on PlayerController).
+        CameraInspectSettings migrated = default;
+        migrated.transitionSpeed = 6f;
+        migrated.curve = new AnimationCurve(
+            new Keyframe(0f, 0f, 0f, 0f),
+            new Keyframe(1f, 1f, 0f, 0f));
+        migrated.enableZoom = true;
+        migrated.zoomedFov = 21f;
+        migrated.fovLerpSpeed = 12f;
+        migrated.centerPosition = offsetLocalPosition;
+        migrated.euler = offsetLocalEuler;
+        migrated.scale = uniformScale;
+        viewSettings = migrated;
+        viewSettingsMigrated = true;
     }
 
     /// <summary>
@@ -100,13 +133,17 @@ public class PhoneViewCameraAnchor : MonoBehaviour
         if (cameraTransform == null)
             return;
 
-        Quaternion offsetRot = Quaternion.Euler(offsetLocalEuler);
-        Vector3 localPosition = offsetLocalPosition;
-        localPosition += Vector3.down * (hiddenSlideDistance * (1f - _slideProgress));
+        Vector3 slideOffset = Vector3.down * (hiddenSlideDistance * (1f - _slideProgress));
+        viewSettings.ComputeCameraWorldPose(
+            cameraTransform,
+            Vector3.zero,
+            Quaternion.identity,
+            Vector3.one,
+            slideOffset,
+            out Vector3 worldPosition,
+            out Quaternion worldRotation);
 
-        transform.SetPositionAndRotation(
-            cameraTransform.position + cameraTransform.rotation * localPosition,
-            cameraTransform.rotation * offsetRot);
-        transform.localScale = Vector3.one * uniformScale;
+        transform.SetPositionAndRotation(worldPosition, worldRotation);
+        transform.localScale = Vector3.one * viewSettings.scale;
     }
 }

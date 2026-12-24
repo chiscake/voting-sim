@@ -89,6 +89,24 @@ public class PlayerController : MonoBehaviour
     public bool PhoneSlideAnimationEnabled => phoneFovLerpSpeed > 0.0001f;
     public bool IsPhoneFovActive => phoneFovHandler != null && phoneFovHandler.IsActive;
 
+    /// <summary>
+    /// FOV zoom for inspecting a hand item (passport etc.) with its own target FOV and lerp speed.
+    /// Shares the phone zoom handler, so sofa→TV zoom stays suppressed (PlayerSitHandler checks IsPhoneFovActive)
+    /// until the zoom has returned to default.
+    /// </summary>
+    public void BeginInspectZoom(float targetFov, float lerpSpeed)
+    {
+        EnsureHandlersInitialized();
+        sitHandler?.SuppressTvZoomForUi();
+        phoneFovHandler?.Begin(targetFov, lerpSpeed);
+    }
+
+    /// <summary>Returns the FOV to default after a hand item inspect zoom.</summary>
+    public void EndInspectZoom()
+    {
+        phoneFovHandler?.End();
+    }
+
 #if UNITY_EDITOR
     public void EditorSetInteractionKeyHint(VsKeyHint hint) => interactionKeyHint = hint;
 #endif
