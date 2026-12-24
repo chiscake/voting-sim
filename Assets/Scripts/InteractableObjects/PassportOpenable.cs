@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 #endif
 
 /// <summary>
-/// Open/close for the Shared passport (E toggles via <see cref="IInteractable"/>).
+/// Open/close for the Shared passport (F toggles via <see cref="ISecondaryInteractable"/>; E picks it up).
 /// CoverFront rides the spine arc: its edge moves along a curve of constant length (pi * d, d = half the
 /// closed cover spacing) while it rotates, so the covers separate by the spine width when open instead of
 /// pivoting on a single point. The Spine mesh is rebuilt from the same arc every frame, so it stays a
@@ -17,7 +17,7 @@ using UnityEngine.SceneManagement;
 /// Start Open also previews the open pose in Edit Mode so Scene View matches Play.
 /// </summary>
 [ExecuteAlways]
-public class PassportOpenable : MonoBehaviour, IInteractable
+public class PassportOpenable : MonoBehaviour, ISecondaryInteractable
 {
     [SerializeField] private Transform hinge;
     [SerializeField] private Transform coverBack;
@@ -25,8 +25,8 @@ public class PassportOpenable : MonoBehaviour, IInteractable
     [SerializeField] private BoxCollider spineCollider;
     [SerializeField] [Range(0f, 180f)] private float openAngleDegrees = 180f;
     [SerializeField] private bool startOpen;
-    [SerializeField] private string openPromptText = "[E] Open passport";
-    [SerializeField] private string closePromptText = "[E] Close passport";
+    [SerializeField] private string openPromptText = "[F] Открыть паспорт";
+    [SerializeField] private string closePromptText = "[F] Закрыть паспорт";
     [SerializeField] [Min(0.05f)] private float openCloseDuration = 0.45f;
     [SerializeField] private AnimationCurve openCloseCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [SerializeField] [Range(8, 64)] private int spineSegments = 28;
@@ -203,16 +203,19 @@ public class PassportOpenable : MonoBehaviour, IInteractable
         ApplyPose(_progress);
     }
 
-    public string GetInteractPrompt()
+    public string GetSecondaryPrompt()
     {
         return _isOpen ? closePromptText : openPromptText;
     }
 
-    public void Interact(PlayerController player)
+    public bool CanSecondaryInteract(PlayerController player)
+    {
+        return isActiveAndEnabled;
+    }
+
+    public void SecondaryInteract(PlayerController player)
     {
         Toggle();
-        if (player != null && player.interactionPromptText != null)
-            player.interactionPromptText.text = GetInteractPrompt();
     }
 
     public void Toggle()

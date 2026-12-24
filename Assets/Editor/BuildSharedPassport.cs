@@ -247,8 +247,8 @@ public static class BuildSharedPassport
         so.FindProperty("spineCollider").objectReferenceValue = bodySpine;
         so.FindProperty("openAngleDegrees").floatValue = 180f;
         so.FindProperty("startOpen").boolValue = false;
-        so.FindProperty("openPromptText").stringValue = "[E] Open passport";
-        so.FindProperty("closePromptText").stringValue = "[E] Close passport";
+        so.FindProperty("openPromptText").stringValue = "[F] Открыть паспорт";
+        so.FindProperty("closePromptText").stringValue = "[F] Закрыть паспорт";
         so.FindProperty("openCloseDuration").floatValue = 0.45f;
         so.ApplyModifiedPropertiesWithoutUndo();
 

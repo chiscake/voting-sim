@@ -99,7 +99,7 @@ public class PlayerController : MonoBehaviour
     public InputActionReference jumpAction;
     public InputActionReference lookAction;
     public InputActionReference dropAction;        // G - выбросить из инвентаря
-    public InputActionReference pickAction;        // F - подобрать в инвентарь
+    public InputActionReference pickAction;        // F - второстепенное действие (например, открыть/закрыть паспорт)
     public InputActionReference interactAction;    // E - взаимодействие (двери, столы)
     public InputActionReference useAction;         // ЛКМ - использовать предмет в руке
     public InputActionReference freeHandsAction;   // Действие освободить руки

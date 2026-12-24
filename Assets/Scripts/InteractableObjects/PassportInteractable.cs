@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// Legacy world-passport interaction. The old 2D inspection overlay (PassportInspectUI) was removed;
+/// the Shared passport opens with F (PassportOpenable) and is picked up with E.
+/// </summary>
 public class PassportInteractable : MonoBehaviour, IInteractable
 {
     [SerializeField] private string promptText = "[E] Осмотреть паспорт";
@@ -11,15 +15,10 @@ public class PassportInteractable : MonoBehaviour, IInteractable
 
     public void Interact(PlayerController player)
     {
-        // Ищем менеджер UI осмотра паспорта на сцене и открываем его
-        PassportInspectUI inspectUI = FindAnyObjectByType<PassportInspectUI>();
-        if (inspectUI != null)
-        {
-            inspectUI.OpenInspection();
-        }
-        else
-        {
-            Debug.LogWarning("На сцене не найден компонент PassportInspectUI!");
-        }
+        var openable = GetComponent<PassportOpenable>();
+        if (openable == null)
+            openable = GetComponentInParent<PassportOpenable>();
+        if (openable != null)
+            openable.Toggle();
     }
 }

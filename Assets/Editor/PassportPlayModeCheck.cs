@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
 /// <summary>
-/// Play Mode verification on Home: real Player camera ray + Input System "E" toggles the passport,
+/// Play Mode verification on Home: real Player camera ray + Input System "F" (secondary action) toggles the passport,
 /// hinge/spine continuity at several open angles, collider coverage, and review screenshots.
 /// Batch (xvfb, software GL): -executeMethod PassportPlayModeCheck.Run
 /// </summary>
@@ -180,17 +180,17 @@ public static class PassportPlayModeCheck
             ExpectRayHitsPassport("closed view " + i);
         }
 
-        // 2. E opens through the real Input System action + PlayerInteractionHandler.
+        // 2. F opens through the real Input System action + PlayerInteractionHandler.
         // Frames are slow under software GL, so the animation is stretched to 2 s to sample it mid-way.
         SetDuration(2f);
         Aim(eyes[1], center);
         yield return 0.3f;
         Check(!_passport.IsOpen, "starts closed", "passport did not start closed");
-        PressE();
+        PressF();
         yield return 0.7f;
-        ReleaseE();
+        ReleaseF();
         yield return 0.4f;
-        Check(_passport.IsOpen, "E -> IsOpen", "E did not open the passport");
+        Check(_passport.IsOpen, "F -> IsOpen", "F did not open the passport");
         Out("prompt after open='" + _player.interactionPromptText?.text + "'");
         Check(_passport.Progress > 0.05f && _passport.Progress < 0.95f, "open is animated, not a snap (progress=" + _passport.Progress.ToString("F2") + ")",
             "open snapped (progress=" + _passport.Progress.ToString("F2") + ")");
@@ -222,15 +222,15 @@ public static class PassportPlayModeCheck
         SetDuration(0.45f);
         yield return Shots("open");
 
-        // 4. E while aiming at the open front half closes it again.
+        // 4. F while aiming at the open front half closes it again.
         SetDuration(2f);
         Aim(new Vector3(frontCenter.x, 1.5f, frontCenter.z - 0.6f), frontCenter);
         yield return 0.3f;
-        PressE();
+        PressF();
         yield return 0.7f;
-        ReleaseE();
+        ReleaseF();
         yield return 0.4f;
-        Check(!_passport.IsOpen, "E on open front half -> closing", "E did not close the passport");
+        Check(!_passport.IsOpen, "F on open front half -> closing", "F did not close the passport");
         Check(_passport.Progress > 0.05f && _passport.Progress < 0.95f, "close is animated (progress=" + _passport.Progress.ToString("F2") + ")",
             "close snapped (progress=" + _passport.Progress.ToString("F2") + ")");
         yield return 2.0f;
@@ -242,9 +242,9 @@ public static class PassportPlayModeCheck
         _passport.SetOpen(true, instant: false);
         yield return 0.9f;
         float mid = _passport.Progress;
-        PressE();
+        PressF();
         yield return 0.5f;
-        ReleaseE();
+        ReleaseF();
         float after = _passport.Progress;
         Check(!_passport.IsOpen && mid > 0.1f && mid < 0.95f && after < mid + 0.3f && after > 0.01f,
             "reverse mid-animation continues smoothly (" + mid.ToString("F2") + " -> " + after.ToString("F2") + ")",
@@ -427,13 +427,13 @@ public static class PassportPlayModeCheck
             return;
         }
 
-        var interactable = hit.collider.GetComponentInParent<IInteractable>();
+        var interactable = hit.collider.GetComponentInParent<ISecondaryInteractable>();
         Check(interactable is PassportOpenable,
-            label + ": ray -> " + Path(hit.collider.transform) + " d=" + hit.distance.ToString("F2") + " prompt='" + interactable?.GetInteractPrompt() + "'",
+            label + ": ray -> " + Path(hit.collider.transform) + " d=" + hit.distance.ToString("F2") + " prompt='" + interactable?.GetSecondaryPrompt() + "'",
             label + ": ray hits " + Path(hit.collider.transform) + " (interactable=" + (interactable != null ? interactable.GetType().Name : "NULL") + ")");
     }
 
-    private static int _pendingKey; // 0 none, 1 press E, 2 release all
+    private static int _pendingKey; // 0 none, 1 press F, 2 release all
 
     // Written inside the Input System's own update (onAfterUpdate) so pressedInUpdate matches the update step
     // that is current when PlayerInteractionHandler calls WasPressedThisFrame later in the same frame.
@@ -442,16 +442,16 @@ public static class PassportPlayModeCheck
     {
         if (_pendingKey == 0 || _keyboard == null)
             return;
-        InputState.Change(_keyboard, _pendingKey == 1 ? new KeyboardState(Key.E) : new KeyboardState());
+        InputState.Change(_keyboard, _pendingKey == 1 ? new KeyboardState(Key.F) : new KeyboardState());
         _pendingKey = 0;
     }
 
-    private static void PressE()
+    private static void PressF()
     {
         _pendingKey = 1;
     }
 
-    private static void ReleaseE()
+    private static void ReleaseF()
     {
         _pendingKey = 2;
     }

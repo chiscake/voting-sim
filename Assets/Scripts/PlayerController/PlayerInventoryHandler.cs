@@ -75,11 +75,8 @@ public class PlayerInventoryHandler
             FreeHands();
         }
 
-        // 3. Подбор предмета по F (pickAction)
-        if (owner.pickAction != null && owner.pickAction.action.WasPressedThisFrame())
-        {
-            TryPickUpToInventory();
-        }
+        // 3. Клавиша F (pickAction) теперь второстепенное действие: её обрабатывает PlayerInteractionHandler.
+        //    Подбор предметов выполняется по E (interactAction) там же.
 
         // 4. Выброс предмета из выбранного слота по G (dropAction)
         if (owner.dropAction != null && owner.dropAction.action.WasPressedThisFrame())
@@ -234,23 +231,21 @@ public class PlayerInventoryHandler
         }
     }
 
-    private void TryPickUpToInventory()
+    /// <summary>
+    /// Puts the given world item into the inventory and removes it from the world.
+    /// The target comes from PlayerInteractionHandler's shared raycast (E), so the collider that was hit
+    /// may be a child of the WorldItem root.
+    /// </summary>
+    public bool TryPickUp(WorldItem worldItem)
     {
-        if (owner.mainCamera == null) return;
+        if (worldItem == null || worldItem.itemData == null)
+            return false;
 
-        Ray ray = new Ray(owner.mainCamera.transform.position, owner.mainCamera.transform.forward);
-        if (Physics.Raycast(ray, out RaycastHit hit, owner.pickUpRange))
-        {
-            WorldItem worldItem = hit.collider.GetComponent<WorldItem>();
-            if (worldItem != null && worldItem.itemData != null)
-            {
-                bool success = TryAddItem(worldItem.itemData);
-                if (success)
-                {
-                    Object.Destroy(hit.collider.gameObject);
-                }
-            }
-        }
+        if (!TryAddItem(worldItem.itemData))
+            return false;
+
+        Object.Destroy(worldItem.gameObject);
+        return true;
     }
 
     private void DropFromInventory()
@@ -267,6 +262,11 @@ public class PlayerInventoryHandler
             {
                 GameObject droppedObj = Object.Instantiate(slot.itemData.itemPrefab, spawnPos, spawnRot);
                 Rigidbody rb = droppedObj.GetComponent<Rigidbody>();
+                if (rb == null && droppedObj.GetComponentInChildren<Collider>() != null)
+                {
+                    // Prefabs without a Rigidbody (e.g. the Shared passport) still need physics so the dropped item falls to the floor.
+                    rb = droppedObj.AddComponent<Rigidbody>();
+                }
                 if (rb != null)
                 {
                     rb.AddForce(spawnRot * Vector3.forward * 2f, ForceMode.Impulse);

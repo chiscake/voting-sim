@@ -65,12 +65,9 @@ public class SitInteractable : MonoBehaviour, IInteractable
         if (sitHandler == null)
             return;
 
+        // While seated the seat does not react to E (stand up with Space).
         if (sitHandler.IsSitting)
-        {
-            if (sitHandler.CurrentSeat == this)
-                sitHandler.StandUp();
             return;
-        }
 
         sitHandler.SitDown(this);
     }
