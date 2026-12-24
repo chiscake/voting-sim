@@ -14,7 +14,7 @@ Agent-facing runbook for assembling modular characters from the Quaternius maste
 | `Assets/Art/Quaternius/Characters/Prefabs/` | Prefabs generated from `Models/` |
 | `Assets/Prefabs/Characters/` | Player-facing `PlayerVariant_{M\|F}_{Formal\|SemiFormal\|Casual}_01..10` prefabs (60) |
 | `Assets/Sprites/PassportPhoto/` | Passport portraits matching each PlayerVariant |
-| `Assets/Scenes/CharacterPreview.unity` | Grid preview of all 60 roster variants (Formal/SemiFormal/Casual × M/F) |
+| `Assets/Scenes/Preview/CharacterPreview.unity` | Grid preview of all 60 roster variants (Formal/SemiFormal/Casual × M/F) |
 | `Assets/Scenes/Preview/CharactersPreview.unity` | Legacy preview of art pack prefabs in a row |
 | `Assets/Editor/QuaterniusShowcaseBuilder.cs` | Menu **Tools → Quaternius → Setup Materials & Build Preview Scenes** |
 | `Assets/Editor/CharacterRosterBuilder.cs` | Menu **Tools → Voting Sim → Build Character Roster** (humanoid, prefabs, CharacterPreview; CharacterCreation wired to Casual_01 M/F) |

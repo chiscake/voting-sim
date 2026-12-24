@@ -13,7 +13,7 @@ public static class UiKitCaptureScreens
 {
     const string OutDir = "Assets/UI/_Capture";
     const string CharacterScene = "Assets/Scenes/CharacterCreationScene.unity";
-    const string SampleScene = "Assets/Scenes/SampleScene.unity";
+    const string SampleScene = "Assets/Scenes/Tests/SampleScene.unity";
 
     static bool _waiting;
     static string _pendingPath;

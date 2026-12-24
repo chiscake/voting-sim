@@ -6,7 +6,7 @@ Agent runbook for sit poses on Quaternius humanoids. Tune the look on `PoseTest`
 
 | Path | Role |
 | ---- | ---- |
-| `Assets/Scenes/PoseTest.unity` | Authoring scene. Keep it out of Build Settings. |
+| `Assets/Scenes/Tests/PoseTest.unity` | Authoring scene. Keep it out of Build Settings. |
 | `Assets/Editor/PoseTestSceneBuilder.cs` | Menu **Voting Sim → Build Pose Test Scene**. Rebuilds the scene from prefabs and **replaces** hand-tuned handles. |
 | `Assets/Editor/PoseTestCapture.cs` | Menu **Voting Sim → Capture Pose Test Screenshots**. Writes review PNGs; delete them after review. |
 | `Assets/Editor/SitPoseBaker.cs` | Menu **Voting Sim → Bake Sit Poses From Pose Test**. |
@@ -42,7 +42,7 @@ PoseTest characters face +Z and the pose root stays identity. Wrist rotation is 
 
 ## Tune and bake
 
-1. Open `Assets/Scenes/PoseTest.unity`. Rebuild only when the scene is missing or the furniture prefab itself changed. A rebuild discards handle edits.
+1. Open `Assets/Scenes/Tests/PoseTest.unity`. Rebuild only when the scene is missing or the furniture prefab itself changed. A rebuild discards handle edits.
 2. Adjust the pose-root handles for the sex and seat you are changing. Keep the character on x = 0 facing +Z.
 3. Check the result from the side and from the front: hips on the cushion, feet on the floor, hands on the lap, elbows clear of the torso.
 4. Run **Voting Sim → Bake Sit Poses From Pose Test**. The Console line must start with `OK`.

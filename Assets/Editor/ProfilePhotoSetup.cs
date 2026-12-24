@@ -14,7 +14,7 @@ public static class ProfilePhotoSetup
 {
     public const string LayerName = ProfilePhotoStudio.LayerName;
     public const int LayerIndex = 9;
-    public const string TestScenePath = "Assets/Scenes/ProfilePhotoTest.unity";
+    public const string TestScenePath = "Assets/Scenes/Tests/ProfilePhotoTest.unity";
     public const string IdleControllerPath = "Assets/Art/Quaternius/Characters/Prefabs/ProfilePhotoIdle.controller";
     private const string CreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
     private const string AnimPath = "Assets/Art/Quaternius/Characters/Animations/Animations.fbx";

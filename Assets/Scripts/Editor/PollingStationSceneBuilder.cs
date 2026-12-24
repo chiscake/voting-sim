@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 /// </summary>
 public static class PollingStationSceneBuilder
 {
-    const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
+    const string SampleScenePath = "Assets/Scenes/Tests/SampleScene.unity";
     const string NewScenePath = "Assets/Scenes/PollingStation.unity";
     const string PlayerPrefabPath = "Assets/Prefabs/Player.prefab";
     const string PlayerHudPrefabPath = "Assets/Prefabs/PlayerHUD.prefab";

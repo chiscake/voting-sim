@@ -29,7 +29,10 @@
 | `Assets/Scripts/`                                         | Gameplay C# (player, interact, ballot, inventory, pause)              |
 | `Assets/Scripts/PlayerController/`                        | Movement / look / interaction / inventory handlers                    |
 | `Assets/Scripts/InteractableObjects/`                     | World interactables (e.g. ballot)                                     |
-| `Assets/Scenes/SampleScene.unity`                         | Dev/test sandbox — keep; do not replace with the polling station      |
+| `Assets/Scenes/`                                          | Scene root: only the main game scenes (`MainMenu`, `CharacterCreationScene`, `Home`, `PollingStation`) |
+| `Assets/Scenes/Tests/SampleScene.unity`                   | Dev/test sandbox — keep; do not replace with the polling station      |
+| `Assets/Scenes/Tests/`                                    | Test/sandbox scenes: `SampleScene`, `PoseTest`, `InteractionRaycastTest`, `ProfilePhotoTest` |
+| `Assets/Scenes/Preview/`                                  | Preview scenes: `CharacterPreview`, `CharactersPreview`, `NaturePreview` |
 | `Assets/Scenes/PollingStation.unity`                      | Sports-hall greybox 12×24×6 (specs); windows W, doors E               |
 | `Assets/Prefabs/Player.prefab`                            | FPS player extracted from SampleScene                                 |
 | `Assets/Prefabs/PlayerHUD.prefab`                         | Canvas (inventory / KeyHint / crosshair)                              |
@@ -123,7 +126,8 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 ## Development workflow
 
 - Prefer English in code, comments, commit messages, and agent docs.
-- `SampleScene` = tests/sandbox. New playable space (polling station greybox) = **new scene** under `Assets/Scenes/`; add to Build Settings when ready; do not overwrite SampleScene.
+- **Scene organization:** the root `Assets/Scenes/` holds only the main game scenes: `MainMenu.unity`, `CharacterCreationScene.unity`, `Home.unity`, `PollingStation.unity`. Put every test/sandbox scene (e.g. `SampleScene`, `PoseTest`, `InteractionRaycastTest`, `ProfilePhotoTest`) in `Assets/Scenes/Tests/`, and every preview scene (e.g. `CharacterPreview`) in `Assets/Scenes/Preview/`. Do not add test or preview scenes to the `Assets/Scenes/` root.
+- `SampleScene` (`Assets/Scenes/Tests/SampleScene.unity`) = tests/sandbox. New playable space (polling station greybox) = **new scene** in the `Assets/Scenes/` root; add to Build Settings when ready; do not overwrite SampleScene.
 - Keep `.meta` files with their assets; never hand-delete `.meta` without the asset (or vice versa).
 - Prefer editing scenes/prefabs via Unity Editor or `unity-cli` / pipeline when available — avoid huge blind YAML edits unless necessary.
 - UPM: use Package Manager / `unity-package-management` skill — avoid casual hand-edits to `Packages/manifest.json`.

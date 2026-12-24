@@ -6,14 +6,14 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Builds Assets/Scenes/PoseTest.unity: sofa, desk, and chair sit setups
+/// Builds Assets/Scenes/Tests/PoseTest.unity: sofa, desk, and chair sit setups
 /// driven by <see cref="CharacterPose"/>.
 /// Menu: Voting Sim → Build Pose Test Scene
 /// Batch: -executeMethod PoseTestSceneBuilder.BuildAndCapture
 /// </summary>
 public static class PoseTestSceneBuilder
 {
-    public const string ScenePath = "Assets/Scenes/PoseTest.unity";
+    public const string ScenePath = "Assets/Scenes/Tests/PoseTest.unity";
     private const string UalPath = "Assets/Art/Quaternius/Characters/Animations/UAL1_Standard.fbx";
     private const string SitControllerPath = "Assets/Art/Quaternius/Characters/Prefabs/CharacterSit.controller";
 

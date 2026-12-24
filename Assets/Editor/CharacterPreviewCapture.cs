@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public static class CharacterPreviewCapture
 {
-    private const string ScenePath = "Assets/Scenes/CharacterPreview.unity";
+    private const string ScenePath = "Assets/Scenes/Preview/CharacterPreview.unity";
     public static string OutputDir = "/opt/cursor/artifacts/character-roster";
     public static string MediaDir = "/cursor/stores/self/media/character-roster";
 

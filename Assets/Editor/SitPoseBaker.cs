@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class SitPoseBaker
 {
-    public const string ScenePath = "Assets/Scenes/PoseTest.unity";
+    public const string ScenePath = "Assets/Scenes/Tests/PoseTest.unity";
     public const string LibraryPath = "Assets/Resources/Poses/SitPoseLibrary.asset";
     private const string SitControllerPath = "Assets/Art/Quaternius/Characters/Prefabs/CharacterSit.controller";
     private const string IgnoredRoot = "DeskPair_X0";

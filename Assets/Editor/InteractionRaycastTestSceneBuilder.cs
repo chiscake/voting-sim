@@ -4,14 +4,14 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Builds Assets/Scenes/InteractionRaycastTest.unity: Player prefab plus interactive
+/// Builds Assets/Scenes/Tests/InteractionRaycastTest.unity: Player prefab plus interactive
 /// objects for interaction raycast QA — one sofa, one chair, a lying and a standing
 /// passport, and a lying and a standing ballot.
 /// Menu: Voting Sim / Build Interaction Raycast Test Scene
 /// </summary>
 public static class InteractionRaycastTestSceneBuilder
 {
-    public const string ScenePath = "Assets/Scenes/InteractionRaycastTest.unity";
+    public const string ScenePath = "Assets/Scenes/Tests/InteractionRaycastTest.unity";
 
     private const string PlayerPrefabPath = "Assets/Prefabs/Player.prefab";
     private const string EventSystemPrefabPath = "Assets/Prefabs/EventSystem.prefab";

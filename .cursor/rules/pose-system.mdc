@@ -1,6 +1,6 @@
 ---
 description: Sit pose authoring, PoseTest bake, and seated playback
-globs: Assets/Scripts/Poses/**, Assets/Editor/SitPoseBaker.cs, Assets/Editor/PoseTest*.cs, Assets/Scenes/PoseTest.unity, Assets/Resources/Poses/**, docs/agents/pose-system.md
+globs: Assets/Scripts/Poses/**, Assets/Editor/SitPoseBaker.cs, Assets/Editor/PoseTest*.cs, Assets/Scenes/Tests/PoseTest.unity, Assets/Resources/Poses/**, docs/agents/pose-system.md
 alwaysApply: false
 ---
 

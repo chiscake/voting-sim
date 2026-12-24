@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Imports the 60 Quaternius PlayerVariant_* models as humanoid prefabs,
-/// builds Assets/Scenes/CharacterPreview.unity, wires CharacterCreationScene
+/// builds Assets/Scenes/Preview/CharacterPreview.unity, wires CharacterCreationScene
 /// to the two Casual_01 choice models, and configures passport portrait sprites.
 /// Menu: Tools → Voting Sim → Build Character Roster
 /// </summary>
@@ -20,7 +20,7 @@ public static class CharacterRosterBuilder
     private const string ArtPrefabsDir = "Assets/Art/Quaternius/Characters/Prefabs";
     private const string PlayerPrefabsDir = "Assets/Prefabs/Characters";
     private const string PortraitDir = "Assets/Sprites/PassportPhoto";
-    private const string PreviewScenePath = "Assets/Scenes/CharacterPreview.unity";
+    private const string PreviewScenePath = "Assets/Scenes/Preview/CharacterPreview.unity";
     private const string CreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
     private const string LegacyPreviewScenePath = "Assets/Scenes/Preview/CharactersPreview.unity";
 

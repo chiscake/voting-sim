@@ -15,7 +15,7 @@ Read `AGENTS.md` at the repo root for layout, roadmap stage, and cleanup policy.
 
 ## Scenes
 
-- `Assets/Scenes/SampleScene.unity` is the **test/sandbox** scene — keep it.
+- `Assets/Scenes/Tests/SampleScene.unity` is the **test/sandbox** scene — keep it.
 - Polling-station greybox and future playable levels go in **new** scene assets under `Assets/Scenes/`.
 
 ## Skills — read `SKILL.md` before implementing

@@ -812,7 +812,7 @@ public static class UiKitBootstrap
             PrefabUtility.UnloadPrefabContents(root);
         }
 
-        WireKeyHintInScene("Assets/Scenes/SampleScene.unity", theme);
+        WireKeyHintInScene("Assets/Scenes/Tests/SampleScene.unity", theme);
         WireKeyHintInScene("Assets/Scenes/PollingStation.unity", theme);
     }
 

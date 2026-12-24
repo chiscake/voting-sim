@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 [InitializeOnLoad]
 public static class ProfilePhotoPlayModeCheck
 {
-    private const string TestScenePath = "Assets/Scenes/ProfilePhotoTest.unity";
+    private const string TestScenePath = "Assets/Scenes/Tests/ProfilePhotoTest.unity";
     private const string CreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
     private const string ShotDir = "/cursor/stores/self/media/profile-photo";
     private const string ArtifactDir = "/opt/cursor/artifacts/profile-photo";
