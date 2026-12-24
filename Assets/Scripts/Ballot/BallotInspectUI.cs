@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Screen-space overlay inspection panel for the ballot held in hand.
 /// Works the same way as <see cref="PassportInspectUI"/>: the overlay canvas lives inside
-/// BallotInHand.prefab, the panel is disabled by default and is shown when the item is used.
+/// the former separate hand prefab of the ballot, the panel is disabled by default and is shown when the item is used.
 /// </summary>
 public class BallotInspectUI : MonoBehaviour
 {

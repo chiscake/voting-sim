@@ -64,6 +64,12 @@ public class PlayerMovementHandler
         owner.characterController.Move(moveDirection * Time.deltaTime);
     }
 
+    /// <summary>Clears the stored planar/vertical velocity so the player does not resume a jump or fall later.</summary>
+    public void StopMotion()
+    {
+        moveDirection = Vector3.zero;
+    }
+
     public void LateUpdate()
     {
         if (!owner.enableHeadBob || owner.mainCamera == null) return;

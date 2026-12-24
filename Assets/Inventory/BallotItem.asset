@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Ballot
   icon: {fileID: 0}
-  itemPrefab: {fileID: 589919783034967299, guid: da3720e285387ce47a97e30c4ff2cd46, type: 3}
-  prefabInHand: {fileID: 74875768100634402, guid: d21f732e2f9142d4488d2a6147f63276, type: 3}
+  itemPrefab: {fileID: 5255146878416713988, guid: 4849da4806e21834cb211c71956dd775, type: 3}
+  prefabInHand: {fileID: 0}

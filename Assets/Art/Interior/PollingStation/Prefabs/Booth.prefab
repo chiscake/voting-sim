@@ -191,6 +191,7 @@ GameObject:
   - component: {fileID: 3989209991705650265}
   - component: {fileID: 68502663767190524}
   - component: {fileID: 2816906487720451894}
+  - component: {fileID: 821474800544801376}
   m_Layer: 0
   m_Name: Booth
   m_TagString: Untagged
@@ -275,6 +276,31 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &821474800544801376
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4330024084218691299}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6634ba26f5d4d0990014aab353c6c03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallotBoothInteractable
+  ballotItem: {fileID: 11400000, guid: 5dd1580a257bdb341886d6091deff159, type: 2}
+  placedBallotPrefab: {fileID: 5255146878416713988, guid: 4849da4806e21834cb211c71956dd775, type: 3}
+  ballotLocalPosition: {x: 0, y: 1.012, z: -0.25}
+  ballotLocalEulerAngles: {x: 0, y: 180, z: 0}
+  placedBallotScale: 1
+  cameraHeightAboveBallot: 0.34
+  cameraBackOffset: 0.09
+  cameraLookOffsetZ: 0
+  cameraTransitionDuration: 0.35
+  finishButtonLabel: "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C"
+  uiFont: {fileID: 12800000, guid: 04fca8dde5ba465db7c5ba9be3a53e86, type: 3}
+  placePromptText: "[E] \u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044C \u043D\u0430 \u0441\u0442\u043E\u043B"
+  takeInHandPromptText: "\u0412\u043E\u0437\u044C\u043C\u0438\u0442\u0435 \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044C \u0432 \u0440\u0443\u043A\u0443"
 --- !u!1 &5752651826768959642
 GameObject:
   m_ObjectHideFlags: 0
@@ -286,6 +312,7 @@ GameObject:
   - component: {fileID: 5454917223041792508}
   - component: {fileID: 4849015883974907918}
   - component: {fileID: 619187024516401402}
+  - component: {fileID: 2292282611324623749}
   m_Layer: 0
   m_Name: Table
   m_TagString: Untagged
@@ -367,6 +394,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &2292282611324623749
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5752651826768959642}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.9, y: 1.01, z: 0.4}
+  m_Center: {x: 0, y: 0.505, z: -0.25}
 --- !u!1 &6391362123437547534
 GameObject:
   m_ObjectHideFlags: 0

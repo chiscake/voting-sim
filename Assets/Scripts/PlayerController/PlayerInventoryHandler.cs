@@ -8,6 +8,7 @@ public class PlayerInventoryHandler
     private PlayerController owner;
     private InventorySlot[] inventory;
     private int selectedSlotIndex = -1; // -1 означает, что руки пусты
+    public int SelectedSlotIndex => selectedSlotIndex;
 
     private Transform inventorySlotsParent;
     private List<GameObject> spawnedSlots = new List<GameObject>();
@@ -157,6 +158,22 @@ public class PlayerInventoryHandler
         return false;
     }
 
+    public bool TryAddItemAtSlot(ItemData item, int preferredSlot)
+    {
+        if (item == null)
+            return false;
+
+        if (preferredSlot >= 0 && preferredSlot < inventory.Length && inventory[preferredSlot].IsEmpty)
+        {
+            inventory[preferredSlot].itemData = item;
+            UpdateUI();
+            ChangeSelectedSlot(preferredSlot);
+            return true;
+        }
+
+        return TryAddItem(item);
+    }
+
     public bool TryAddItem(ItemData item)
     {
         int emptySlot = -1;
@@ -219,7 +236,7 @@ public class PlayerInventoryHandler
         InventorySlot slot = inventory[selectedSlotIndex];
         if (slot.IsEmpty) return;
 
-        // 3. Предмет в руке: отдельный prefabInHand, если он задан (например BallotInHand),
+        // 3. Предмет в руке: отдельный prefabInHand, если он задан (например SphereInHand),
         //    иначе сам мировой itemPrefab, переведённый в режим «в руке».
         if (owner.handSocket == null) return;
 

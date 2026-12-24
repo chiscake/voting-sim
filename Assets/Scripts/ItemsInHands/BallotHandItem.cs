@@ -1,32 +1,34 @@
 using UnityEngine;
 
-public class BallotHandItem : HandItemAction
+/// <summary>
+/// Ballot held in hand. Uses <see cref="InspectableHandItem"/> (same 3D camera-space inspection
+/// mechanic as <see cref="PassportHandItem"/>) to smoothly bring the 3D A4 sheet in front of the
+/// camera with its printed face (+Y) turned toward the player and its header (+Z) upright.
+/// </summary>
+public class BallotHandItem : InspectableHandItem
 {
-    [Header("UI Reference")]
-    [SerializeField] private BallotInspectUI inspectUI; // overlay-панель осмотра бюллетеня (аналог PassportInspectUI)
+    private static readonly Quaternion PrintedFaceToCamera = Quaternion.Euler(-90f, 0f, 0f);
 
-    private void Awake()
+    private BallotSheetView _sheetView;
+
+    protected override void Awake()
     {
-        if (string.IsNullOrWhiteSpace(GetUsePrompt()))
-        {
+        if (string.IsNullOrWhiteSpace(usePrompt))
             usePrompt = "[ЛКМ] Осмотреть";
-        }
+
+        base.Awake();
+        _sheetView = GetComponent<BallotSheetView>();
     }
 
-    public override void Use(PlayerController player)
-    {
-        if (inspectUI == null)
-        {
-            inspectUI = GetComponentInChildren<BallotInspectUI>(true);
-        }
+    protected override Vector3 GetInspectPivotLocal() => Vector3.zero;
 
-        if (inspectUI != null)
-        {
-            inspectUI.OpenInspection();
-        }
-        else
-        {
-            Debug.LogWarning("Внутри префаба бюллетеня не найден компонент BallotInspectUI!", this);
-        }
+    protected override Quaternion GetInspectBaseRotation() => PrintedFaceToCamera;
+
+    protected override void OnInspectStart()
+    {
+        if (_sheetView == null)
+            _sheetView = GetComponent<BallotSheetView>();
+        if (_sheetView != null)
+            _sheetView.BindAndRefresh();
     }
 }

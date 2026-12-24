@@ -140,6 +140,37 @@ public class PlayerController : MonoBehaviour
 
     public PlayerInventoryHandler InventoryHandler => inventoryHandler;
     public PlayerSitHandler SitHandler => sitHandler;
+    public PlayerInteractionHandler InteractionHandler => interactionHandler;
+
+    /// <summary>
+    /// Stops current player motion and blocks movement/look/interaction (same lock as drawing mode).
+    /// Used by scripted interactions that reposition the player, e.g. the voting booth.
+    /// </summary>
+    public void BeginBodyControlLock()
+    {
+        EnsureHandlersInitialized();
+        movementHandler?.StopMotion();
+        isDrawingMode = true;
+    }
+
+    /// <summary>Returns movement/look/interaction to the player after <see cref="BeginBodyControlLock"/>.</summary>
+    public void EndBodyControlLock()
+    {
+        movementHandler?.StopMotion();
+        isDrawingMode = false;
+    }
+
+    /// <summary>
+    /// Keeps the visible character model fixed on the player root (true) instead of following the
+    /// camera's local X/Z offset. Used while a scripted camera leaves the head, so the body does not
+    /// slide with the camera.
+    /// </summary>
+    public void SetBodyModelPinnedToRoot(bool pinned)
+    {
+        PlayerCharacterVisual visual = GetComponent<PlayerCharacterVisual>();
+        if (visual != null)
+            visual.PinModelToRoot = pinned;
+    }
 
     private void Start()
     {

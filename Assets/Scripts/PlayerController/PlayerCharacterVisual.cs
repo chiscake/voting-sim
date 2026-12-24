@@ -32,6 +32,12 @@ public class PlayerCharacterVisual : MonoBehaviour
     private bool restCaptured;
     private PlayerLocomotionAnimationHandler locomotionAnimationHandler;
 
+    /// <summary>
+    /// When true, the model stays at <see cref="bodyLocalOffset"/> on the player root and ignores the
+    /// camera's local offset (scripted cameras that move away from the head).
+    /// </summary>
+    public bool PinModelToRoot { get; set; }
+
     public bool ShowCharacterModel
     {
         get { return showCharacterModel; }
@@ -165,6 +171,13 @@ public class PlayerCharacterVisual : MonoBehaviour
         CacheCamera();
         if (gameplayCamera == null || !restCaptured)
             return;
+
+        if (PinModelToRoot)
+        {
+            spawnedModel.transform.localPosition = bodyLocalOffset;
+            spawnedModel.transform.localRotation = Quaternion.identity;
+            return;
+        }
 
         Vector3 camLocal = gameplayCamera.transform.localPosition;
         float runWeight = locomotionAnimationHandler != null ? locomotionAnimationHandler.RunBlendWeight : 0f;

@@ -20,8 +20,6 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
     [SerializeField] private Transform passportSpawnPoint;
     [Tooltip("Point on the desk where the issued ballot is placed.")]
     [SerializeField] private Transform ballotSpawnPoint;
-    [Tooltip("Scale applied to the spawned world ballot prefab (the paper is 1x1 m at scale 1).")]
-    [SerializeField] private float ballotScale = 0.32f;
     [Tooltip("Delay in seconds between taking the passport and placing the items on the desk.")]
     [SerializeField] private float handoverDelay = 1.5f;
 
@@ -94,7 +92,7 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
         PlayerInventoryHandler inventory = player != null ? player.InventoryHandler : null;
         bool playerAlreadyHasBallot = inventory != null && inventory.HasItem(ballotItem);
         if (!playerAlreadyHasBallot)
-            PlaceWorldItem(ballotItem, ballotSpawnPoint, ballotScale, "Ballot_OnDesk");
+            PlaceWorldItem(ballotItem, ballotSpawnPoint, 1f, "Ballot_OnDesk");
 
         _handoverFinished = true;
     }

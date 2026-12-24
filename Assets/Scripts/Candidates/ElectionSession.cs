@@ -23,6 +23,9 @@ public class ElectionSession : MonoBehaviour
     public bool HasBallotResult => BallotResult != null;
     public event Action BallotResultChanged;
 
+    /// <summary>True after the player has dropped the ballot into the ballot box (urn).</summary>
+    public bool IsBallotCastInUrn { get; private set; }
+
     /// <summary>Number of squares on the ballot: every selected candidate plus "against all".</summary>
     public int BallotSquareCount => _selected.Count + 1;
 
@@ -62,6 +65,7 @@ public class ElectionSession : MonoBehaviour
         picked.Sort(CompareByName);
 
         ClearBallotResult();
+        IsBallotCastInUrn = false;
 
         _selected.Clear();
         _selected.AddRange(picked);
@@ -126,6 +130,9 @@ public class ElectionSession : MonoBehaviour
     /// </summary>
     public BallotResult SubmitBallot(IReadOnlyCollection<int> checkedIndices)
     {
+        if (!HasSelection)
+            EnsureSelection();
+
         var marks = new List<int>();
         if (checkedIndices != null)
         {
@@ -166,11 +173,27 @@ public class ElectionSession : MonoBehaviour
         return BallotResult;
     }
 
+    /// <summary>
+    /// Records that the ballot was dropped into the ballot box. A ballot dropped without being
+    /// filled in the booth (no submitted result yet) is recorded as an empty ballot (InvalidEmpty).
+    /// </summary>
+    public void MarkBallotCastInUrn()
+    {
+        if (!HasBallotResult)
+            SubmitBallot(Array.Empty<int>());
+
+        IsBallotCastInUrn = true;
+        BallotResultChanged?.Invoke();
+
+        Debug.Log($"ElectionSession: ballot cast into the ballot box. Result status: {BallotResult.Status}.");
+    }
+
     public void ClearBallotResult()
     {
-        if (BallotResult == null)
+        if (BallotResult == null && !IsBallotCastInUrn)
             return;
         BallotResult = null;
+        IsBallotCastInUrn = false;
         BallotResultChanged?.Invoke();
     }
 
