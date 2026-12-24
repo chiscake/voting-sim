@@ -3,10 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.UI;
-using UnityEngine.UI;
 
 /// <summary>
 /// Voting booth table interaction.
@@ -15,6 +12,8 @@ using UnityEngine.UI;
 /// checkboxes directly on the 3D sheet (0, 1, or multiple), and on clicking the Finish button
 /// submits the result to <see cref="ElectionSession"/>, logs an info summary, returns the marked
 /// ballot to the player's inventory, and smoothly restores the camera to the player's head.
+/// Voting is finished by clicking the booth's pen stand, clicking the world-space "Finish" plaque
+/// that appears on the table on the voter's side of the stand, or pressing Esc (optional).
 /// </summary>
 [DisallowMultipleComponent]
 public class BallotBoothInteractable : MonoBehaviour, IInteractable
@@ -58,6 +57,32 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
     [Tooltip("Fallback player capsule radius (metres), used when the player has no CharacterController.")]
     [SerializeField] private float fallbackPlayerRadius = 0.32f;
 
+    [Header("Pen Cursor")]
+    [Tooltip("Pen of this booth (with BoothPenCursor) used as the 3D cursor while filling in the ballot. Empty = the normal system cursor is used.")]
+    [SerializeField] private BoothPenCursor boothPen;
+
+    [Header("Finish Controls")]
+    [Tooltip("Pen stand of this booth. Clicking it finishes voting; the finish plaque is placed next to it and follows it when it is moved.")]
+    [SerializeField] private Transform boothPenStand;
+    [Tooltip("Esc finishes voting while the ballot is being filled in this booth.")]
+    [SerializeField] private bool allowEscapeToFinish = true;
+    [Tooltip("Append the Esc hint to the plaque label when Esc finishing is enabled.")]
+    [SerializeField] private bool showEscapeHintOnButton = true;
+    [SerializeField] private string escapeHintSuffix = " (Esc)";
+    [Tooltip("Material of the plaque; use a URP Lit material so it is shaded in the booth shadow. Empty = a plain URP Lit paper-like material is created.")]
+    [SerializeField] private Material finishButtonMaterial;
+    [Tooltip("Plaque size in metres: width (booth X), thickness (up), depth (toward the voter).")]
+    [SerializeField] private Vector3 finishButtonSize = new Vector3(0.064f, 0.002f, 0.02f);
+    [Tooltip("Gap (metres) between the stand footprint edge and the plaque edge.")]
+    [SerializeField] private float finishButtonGap = 0.011f;
+    [Tooltip("Stand footprint half-size (metres) along booth Z, used when the stand has no collider.")]
+    [SerializeField] private float fallbackStandHalfDepth = 0.025f;
+    [Tooltip("Stand height (metres) used to lift the pen cursor over the stand when the stand has no collider.")]
+    [SerializeField] private float fallbackStandHeight = 0.0384f;
+    [SerializeField] private Color finishButtonTextColor = new Color(0.08f, 0.10f, 0.18f, 1f);
+    [SerializeField] private Color finishOutlineColor = Color.white;
+    [SerializeField, Range(0f, 10f)] private float finishOutlineWidth = 10f;
+
     [Header("UI")]
     [SerializeField] private string finishButtonLabel = "Завершить";
     [SerializeField] private Font uiFont;
@@ -75,10 +100,14 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
 
     private GameObject _placedBallot;
     private BallotSheetView _sheetView;
-    private GameObject _finishCanvasGo;
-    private RectTransform _finishButtonRect;
-    private GameObject _temporaryEventSystemGo;
+    private GameObject _finishButtonGo;
+    private Collider _finishButtonCollider;
+    private Outline _finishButtonOutline;
+    private Outline _standOutline;
+    private Collider[] _standColliders;
+    private bool _finishHovered;
     private Coroutine _transitionRoutine;
+    private bool _penCursorActive;
 
     private PlayerCharacterControllerState _controllerState;
     private Vector3 _standWorldPos;
@@ -171,7 +200,8 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
         _player.InteractionKeyHint?.Clear();
         _player.InteractionHandler?.ClearOutline();
 
-        ShowFinishUi();
+        ShowFinishControls();
+        BeginPenCursor();
 
         if (_transitionRoutine != null)
             StopCoroutine(_transitionRoutine);
@@ -187,41 +217,146 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
         if (mouse == null)
             return;
 
-        Vector2 mousePos = mouse.position.ReadValue();
-        bool pointerOverFinishButton = _finishButtonRect != null
-            && RectTransformUtility.RectangleContainsScreenPoint(_finishButtonRect, mousePos, null);
-        if (pointerOverFinishButton)
+        if (allowEscapeToFinish && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            _sheetView.SetHoveredRow(-1);
+            FinishVoting();
             return;
         }
-        BallotCheckboxTarget hitTarget = RaycastCheckbox(mousePos);
-        _sheetView.SetHoveredRow(hitTarget != null ? hitTarget.RowIndex : -1);
 
-        if (mouse.leftButton.wasPressedThisFrame && hitTarget != null)
+        Vector2 mousePos = mouse.position.ReadValue();
+        // One ray decides what is under the cursor: the nearest of a checkbox, the pen stand and the finish plaque.
+        RaycastPointer(mousePos, out BallotCheckboxTarget hitTarget, out bool overFinish, out bool overStand);
+        SetFinishHovered(overFinish);
+        UpdatePenElevation(overStand, overFinish);
+        _sheetView.SetHoveredRow(!overFinish && hitTarget != null ? hitTarget.RowIndex : -1);
+
+        if (mouse.leftButton.wasPressedThisFrame)
         {
-            _sheetView.MarkRow(hitTarget.RowIndex);
+            if (overFinish)
+                FinishVoting();
+            else if (hitTarget != null)
+                _sheetView.MarkRow(hitTarget.RowIndex);
         }
     }
 
-    private BallotCheckboxTarget RaycastCheckbox(Vector2 screenPosition)
+    private void RaycastPointer(Vector2 screenPosition, out BallotCheckboxTarget checkbox, out bool overFinish, out bool overStand)
     {
+        checkbox = null;
+        overFinish = false;
+        overStand = false;
+
         Ray ray = _camera.ScreenPointToRay(screenPosition);
         RaycastHit[] hits = Physics.RaycastAll(ray, 3f, ~0, QueryTriggerInteraction.Collide);
 
-        BallotCheckboxTarget best = null;
-        float bestDist = float.PositiveInfinity;
+        float checkboxDist = float.PositiveInfinity;
+        float finishDist = float.PositiveInfinity;
+        float standDist = float.PositiveInfinity;
         for (int i = 0; i < hits.Length; i++)
         {
-            var target = hits[i].collider.GetComponent<BallotCheckboxTarget>();
-            if (target != null && target.Sheet == _sheetView && hits[i].distance < bestDist)
+            Collider col = hits[i].collider;
+            var target = col.GetComponent<BallotCheckboxTarget>();
+            if (target != null && target.Sheet == _sheetView && hits[i].distance < checkboxDist)
             {
-                bestDist = hits[i].distance;
-                best = target;
+                checkboxDist = hits[i].distance;
+                checkbox = target;
+            }
+            else if (IsFinishCollider(col) && hits[i].distance < finishDist)
+            {
+                finishDist = hits[i].distance;
+                if (IsStandCollider(col))
+                    standDist = hits[i].distance;
             }
         }
 
-        return best;
+        overFinish = finishDist < checkboxDist;
+        if (overFinish)
+            checkbox = null;
+        overStand = overFinish && standDist <= finishDist;
+    }
+
+    private bool IsStandCollider(Collider col)
+    {
+        if (col == null || _standColliders == null)
+            return false;
+        for (int i = 0; i < _standColliders.Length; i++)
+        {
+            if (_standColliders[i] == col)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Lifts the pen cursor while it hovers the stand, so the pen does not pass through it:
+    /// over the stand by the stand height, over the thin finish plaque by the plaque thickness.
+    /// </summary>
+    private void UpdatePenElevation(bool overStand, bool overFinish)
+    {
+        if (!_penCursorActive || boothPen == null)
+            return;
+
+        float extra = 0f;
+        if (overStand)
+            extra = GetStandHeight();
+        else if (overFinish)
+            extra = GetFinishPlaqueThickness();
+        boothPen.SetExtraElevation(extra);
+    }
+
+    /// <summary>Height of the pen stand above the table, from its collider bounds.</summary>
+    private float GetStandHeight()
+    {
+        if (_standColliders != null)
+        {
+            bool hasBounds = false;
+            Bounds bounds = new Bounds();
+            for (int i = 0; i < _standColliders.Length; i++)
+            {
+                Collider c = _standColliders[i];
+                if (c == null || !c.enabled)
+                    continue;
+                if (!hasBounds) { bounds = c.bounds; hasBounds = true; }
+                else bounds.Encapsulate(c.bounds);
+            }
+            if (hasBounds && bounds.size.y > 1e-4f)
+                return bounds.size.y;
+        }
+        return fallbackStandHeight;
+    }
+
+    private float GetFinishPlaqueThickness()
+    {
+        if (_finishButtonCollider != null)
+            return _finishButtonCollider.bounds.size.y;
+        return Mathf.Max(0f, finishButtonSize.y);
+    }
+
+    private bool IsFinishCollider(Collider col)
+    {
+        if (col == null)
+            return false;
+        if (_finishButtonCollider != null && col == _finishButtonCollider)
+            return true;
+        if (_standColliders != null)
+        {
+            for (int i = 0; i < _standColliders.Length; i++)
+            {
+                if (_standColliders[i] == col)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private void SetFinishHovered(bool hovered)
+    {
+        if (_finishHovered == hovered)
+            return;
+        _finishHovered = hovered;
+        if (_standOutline != null)
+            _standOutline.enabled = hovered;
+        if (_finishButtonOutline != null)
+            _finishButtonOutline.enabled = hovered;
     }
 
     private GameObject SpawnPlacedBallot(out BallotSheetView sheetView)
@@ -442,7 +577,8 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
 
         LogBallotResult(result, checkedIndices);
 
-        HideFinishUi();
+        HideFinishControls();
+        EndPenCursor();
 
         if (_placedBallot != null)
         {
@@ -528,66 +664,148 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
         Debug.Log(sb.ToString(), this);
     }
 
-    private void ShowFinishUi()
+    /// <summary>
+    /// Prepares the finish controls for this voting session: enables stand picking, adds a disabled
+    /// outline to the stand, and creates the world-space finish plaque on the voter's side of the stand.
+    /// </summary>
+    private void ShowFinishControls()
     {
-        HideFinishUi();
+        HideFinishControls();
 
-        if (EventSystem.current == null)
+        if (boothPenStand == null)
+            return;
+
+        _standColliders = boothPenStand.GetComponentsInChildren<Collider>(true);
+        _standOutline = EnsureOutline(boothPenStand.gameObject);
+        CreateFinishButton();
+    }
+
+    private Outline EnsureOutline(GameObject go)
+    {
+        Outline outline = go.GetComponent<Outline>();
+        if (outline == null)
+            outline = go.AddComponent<Outline>();
+        outline.OutlineMode = Outline.Mode.OutlineVisible;
+        outline.OutlineColor = finishOutlineColor;
+        outline.OutlineWidth = finishOutlineWidth;
+        outline.enabled = false;
+        return outline;
+    }
+
+    /// <summary>
+    /// Builds the plaque as a child of the pen stand, so it always follows the stand.
+    /// "Below the stand" means toward the voter: the booth camera is placed on the voter side
+    /// (booth-local +Z) with its up toward the back wall, so the bottom of the screen is booth-local +Z.
+    /// </summary>
+    private void CreateFinishButton()
+    {
+        Vector3 towardVoter = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+        if (towardVoter.sqrMagnitude < 1e-6f)
+            towardVoter = transform.forward;
+        towardVoter.Normalize();
+        Quaternion rotation = Quaternion.LookRotation(towardVoter, Vector3.up);
+
+        float standHalfDepth = fallbackStandHalfDepth;
+        Bounds standBounds = default;
+        bool hasBounds = false;
+        if (_standColliders != null)
         {
-            _temporaryEventSystemGo = new GameObject("BallotBoothEventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            foreach (Collider c in _standColliders)
+            {
+                if (c == null)
+                    continue;
+                if (!hasBounds) { standBounds = c.bounds; hasBounds = true; }
+                else standBounds.Encapsulate(c.bounds);
+            }
+        }
+        if (hasBounds)
+        {
+            Vector3 e = standBounds.extents;
+            standHalfDepth = Mathf.Abs(towardVoter.x) * e.x + Mathf.Abs(towardVoter.y) * e.y + Mathf.Abs(towardVoter.z) * e.z;
         }
 
-        _finishCanvasGo = new GameObject("BallotBoothFinishCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        Canvas canvas = _finishCanvasGo.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100;
+        Vector3 size = new Vector3(
+            Mathf.Max(0.005f, finishButtonSize.x),
+            Mathf.Max(0.0005f, finishButtonSize.y),
+            Mathf.Max(0.005f, finishButtonSize.z));
 
-        CanvasScaler scaler = _finishCanvasGo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        Vector3 standCenter = hasBounds ? standBounds.center : boothPenStand.position;
+        Vector3 plaqueCenter = standCenter + towardVoter * (standHalfDepth + Mathf.Max(0f, finishButtonGap) + size.z * 0.5f);
+        // Rest the plaque on the table (the stand pivot is on the table top), slightly lifted to avoid z-fighting.
+        plaqueCenter.y = boothPenStand.position.y + size.y * 0.5f + 0.0004f;
 
-        var btnGo = new GameObject("FinishButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        btnGo.transform.SetParent(_finishCanvasGo.transform, false);
+        _finishButtonGo = new GameObject("BoothFinishButton");
+        Transform root = _finishButtonGo.transform;
+        root.SetPositionAndRotation(plaqueCenter, rotation);
+        root.SetParent(boothPenStand, true);
 
-        RectTransform btnRt = btnGo.GetComponent<RectTransform>();
-        _finishButtonRect = btnRt;
-        btnRt.anchorMin = new Vector2(1f, 0f);
-        btnRt.anchorMax = new Vector2(1f, 0f);
-        btnRt.pivot = new Vector2(1f, 0f);
-        btnRt.sizeDelta = new Vector2(240f, 60f);
-        btnRt.anchoredPosition = new Vector2(-40f, 36f);
+        GameObject plaque = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        plaque.name = "Plaque";
+        // CreatePrimitive adds a BoxCollider; keep it for the pointer raycast.
+        plaque.transform.SetParent(root, false);
+        plaque.transform.localScale = size;
+        _finishButtonCollider = plaque.GetComponent<Collider>();
 
-        Image btnImg = btnGo.GetComponent<Image>();
-        btnImg.color = new Color(0.12f, 0.25f, 0.56f, 0.96f);
+        MeshRenderer renderer = plaque.GetComponent<MeshRenderer>();
+        if (finishButtonMaterial != null)
+        {
+            renderer.sharedMaterial = finishButtonMaterial;
+        }
+        else
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit != null)
+            {
+                var mat = new Material(lit) { name = "M_BoothFinishPlaque (Runtime)" };
+                mat.SetColor("_BaseColor", new Color(0.96f, 0.95f, 0.92f, 1f));
+                mat.SetFloat("_Smoothness", 0.15f);
+                renderer.sharedMaterial = mat;
+            }
+        }
 
-        Button btn = btnGo.GetComponent<Button>();
-        ColorBlock colors = btn.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(0.88f, 0.93f, 1f, 1f);
-        colors.pressedColor = new Color(0.76f, 0.84f, 0.96f, 1f);
-        btn.colors = colors;
-        btn.onClick.AddListener(FinishVoting);
+        _finishButtonOutline = EnsureOutline(_finishButtonGo);
+
+        CreateFinishLabel(root, size);
+    }
+
+    private void CreateFinishLabel(Transform root, Vector3 size)
+    {
+        var canvasGo = new GameObject("LabelCanvas", typeof(RectTransform), typeof(Canvas));
+        canvasGo.transform.SetParent(root, false);
+        Canvas canvas = canvasGo.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+
+        RectTransform canvasRt = canvasGo.GetComponent<RectTransform>();
+        const float unitsPerMetre = 1000f;
+        canvasRt.sizeDelta = new Vector2(size.x * unitsPerMetre, size.z * unitsPerMetre);
+        canvasRt.localScale = Vector3.one / unitsPerMetre;
+        // Canvas local -Z is the printed face; LookRotation(-up, textUp) lays it flat facing up.
+        // Text up points away from the voter (booth-local -Z), so the label reads upright for the voter.
+        canvasRt.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
+        canvasRt.localPosition = new Vector3(0f, size.y * 0.5f + 0.0003f, 0f);
 
         var txtGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        txtGo.transform.SetParent(btnRt, false);
+        txtGo.transform.SetParent(canvasRt, false);
         RectTransform txtRt = txtGo.GetComponent<RectTransform>();
         txtRt.anchorMin = Vector2.zero;
         txtRt.anchorMax = Vector2.one;
-        txtRt.offsetMin = Vector2.zero;
-        txtRt.offsetMax = Vector2.zero;
+        txtRt.offsetMin = new Vector2(2f, 1f);
+        txtRt.offsetMax = new Vector2(-2f, -1f);
 
         TextMeshProUGUI label = txtGo.GetComponent<TextMeshProUGUI>();
-        label.text = finishButtonLabel;
-        label.fontSize = 24f;
+        label.text = allowEscapeToFinish && showEscapeHintOnButton ? finishButtonLabel + escapeHintSuffix : finishButtonLabel;
         label.fontStyle = FontStyles.Bold;
         label.alignment = TextAlignmentOptions.Center;
-        label.color = Color.white;
+        label.color = finishButtonTextColor;
         label.raycastTarget = false;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 4f;
+        label.fontSizeMax = 14f;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
 
-        TMP_FontAsset themeFont = ResolveButtonFont();
-        if (themeFont != null)
-            label.font = themeFont;
+        TMP_FontAsset font = ResolveButtonFont();
+        if (font != null)
+            label.font = font;
     }
 
     private TMP_FontAsset ResolveButtonFont()
@@ -605,25 +823,53 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
         return TMP_Settings.defaultFontAsset;
     }
 
-    private void HideFinishUi()
+    /// <summary>Removes the finish plaque and turns off both finish outlines.</summary>
+    private void HideFinishControls()
     {
-        _finishButtonRect = null;
-        if (_finishCanvasGo != null)
-        {
-            Destroy(_finishCanvasGo);
-            _finishCanvasGo = null;
-        }
+        _finishHovered = false;
+        if (_standOutline != null)
+            _standOutline.enabled = false;
+        _standOutline = null;
 
-        if (_temporaryEventSystemGo != null)
+        if (_finishButtonGo != null)
         {
-            Destroy(_temporaryEventSystemGo);
-            _temporaryEventSystemGo = null;
+            Destroy(_finishButtonGo);
+            _finishButtonGo = null;
         }
+        _finishButtonCollider = null;
+        _finishButtonOutline = null;
+        _standColliders = null;
+    }
+
+    /// <summary>Hands the cursor over to this booth's pen, if one is assigned and usable.</summary>
+    private void BeginPenCursor()
+    {
+        if (boothPen == null || !boothPen.isActiveAndEnabled || _camera == null)
+            return;
+
+        boothPen.Begin(_camera, transform, _placedBallot != null ? _placedBallot.transform : null, ballotLocalPosition);
+        _penCursorActive = true;
+    }
+
+    /// <summary>Sends the pen back into its stand.</summary>
+    private void EndPenCursor()
+    {
+        if (!_penCursorActive)
+            return;
+        _penCursorActive = false;
+        if (boothPen != null)
+            boothPen.End();
+    }
+
+    private void OnDisable()
+    {
+        HideFinishControls();
     }
 
     private void OnDestroy()
     {
-        HideFinishUi();
+        HideFinishControls();
+        EndPenCursor();
 
         if (_placedBallot != null)
         {
