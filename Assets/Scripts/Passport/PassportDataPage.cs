@@ -58,13 +58,32 @@ public class PassportDataPage : MonoBehaviour
 
     private void Awake()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         BindAndRefresh();
+    }
+
+    /// <summary>
+    /// True when this component lives inside a Prefab Asset on disk (Project window selection, reimport,
+    /// domain reload) rather than in a scene. Edit Mode preview must never create, move or destroy objects
+    /// there: Unity refuses it ("Destroying assets is not permitted", "Setting the parent of a transform
+    /// which resides in a Prefab Asset is disabled"). Scene instances and Prefab Mode contents (staging
+    /// scene, not persistent) return false, so their preview keeps working.
+    /// </summary>
+    private bool IsPrefabAsset()
+    {
+#if UNITY_EDITOR
+        if (UnityEditor.EditorUtility.IsPersistent(this) || UnityEditor.EditorUtility.IsPersistent(gameObject))
+            return true;
+#endif
+        return !gameObject.scene.IsValid();
     }
 
     private void OnEnable()
     {
 #if UNITY_EDITOR
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
         {
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += OnSceneSaving;
@@ -72,13 +91,16 @@ public class PassportDataPage : MonoBehaviour
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += OnSceneSaved;
         }
 #endif
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         BindAndRefresh();
     }
 
     private void OnDisable()
     {
 #if UNITY_EDITOR
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
         {
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
@@ -90,19 +112,22 @@ public class PassportDataPage : MonoBehaviour
 #if UNITY_EDITOR
     private void OnSceneSaving(UnityEngine.SceneManagement.Scene scene, string path)
     {
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
             TearDownPreview();
     }
 
     private void OnSceneSaved(UnityEngine.SceneManagement.Scene scene)
     {
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
             BindAndRefresh();
     }
 #endif
 
     private void LateUpdate()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         ApplyVisibility();
         LockDrawnText();
         if (Application.isPlaying && _dataCanvas != null && _dataCanvas.gameObject.activeSelf)
@@ -111,11 +136,17 @@ public class PassportDataPage : MonoBehaviour
 
     public void RefreshEditorPreview()
     {
+        if (IsPrefabAsset())
+            return;
+
         BindAndRefresh();
     }
 
     private void BindAndRefresh()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         _openable = GetComponent<PassportOpenable>();
         EnsureBuilt();
         Refresh();
@@ -178,6 +209,9 @@ public class PassportDataPage : MonoBehaviour
 
     private void EnsureBuilt()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         if (_built && _dataCanvas != null)
             return;
 
@@ -578,6 +612,9 @@ public class PassportDataPage : MonoBehaviour
 
     private void TearDownPreview()
     {
+        if (IsPrefabAsset())
+            return;
+
         DestroyPreviewCanvas("PassportDataCanvas");
         DestroyPreviewCanvas("PassportLeftCanvas");
         _dataCanvas = null;
@@ -587,16 +624,37 @@ public class PassportDataPage : MonoBehaviour
 
     private void DestroyPreviewCanvas(string canvasName)
     {
+        if (IsPrefabAsset())
+            return;
+
         Transform found = FindDeep(transform, canvasName);
-        if (found != null)
+        if (found != null && found != transform && !IsAssetObject(found.gameObject))
             DestroyCanvasObject(found.gameObject);
 
-        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        // Only orphaned preview canvases (root objects that lost their passport) in this same scene.
+        // Canvases parented under another PassportDataPage belong to that passport and are left alone.
+        var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         for (int i = 0; i < canvases.Length; i++)
         {
-            if (canvases[i] != null && canvases[i].name == canvasName)
-                DestroyCanvasObject(canvases[i].gameObject);
+            Canvas canvas = canvases[i];
+            if (canvas == null || canvas.name != canvasName)
+                continue;
+            if (canvas.transform.parent != null || canvas.gameObject.scene != gameObject.scene)
+                continue;
+            if (IsAssetObject(canvas.gameObject))
+                continue;
+
+            DestroyCanvasObject(canvas.gameObject);
         }
+    }
+
+    private static bool IsAssetObject(GameObject go)
+    {
+#if UNITY_EDITOR
+        return UnityEditor.EditorUtility.IsPersistent(go);
+#else
+        return false;
+#endif
     }
 
     private static void DestroyCanvasObject(GameObject go)

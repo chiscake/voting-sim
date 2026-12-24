@@ -23,9 +23,9 @@ public static class CreateDoubleSidedLitShaderGraph
     /// <summary>Callable from MCP / batch. Returns a short status string.</summary>
     public static string Build(string path = GraphPath)
     {
-        var sgAsm = AppDomain.CurrentDomain.GetAssemblies()
+        var sgAsm = UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()
             .First(a => a.GetName().Name == "Unity.ShaderGraph.Editor");
-        var urpAsm = AppDomain.CurrentDomain.GetAssemblies()
+        var urpAsm = UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()
             .First(a => a.GetName().Name == "Unity.RenderPipelines.Universal.Editor");
 
         Type graphDataType = sgAsm.GetType("UnityEditor.ShaderGraph.GraphData", true);

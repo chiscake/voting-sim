@@ -49,7 +49,7 @@ public class BallotUI : MonoBehaviour
 
     private void Start()
     {
-        playerController = FindFirstObjectByType<PlayerController>();
+        playerController = FindAnyObjectByType<PlayerController>();
         if (ballotPanel != null)
         {
             ballotPanel.SetActive(false);

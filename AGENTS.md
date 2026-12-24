@@ -140,6 +140,8 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 - uGUI for runtime UI unless a decision is made to migrate.
 - New Input System only — do not reintroduce legacy `Input.GetAxis` / `Input.GetKey` for gameplay.
 - **Encoding:** all text sources UTF-8 (see root `.editorconfig` `charset = utf-8`). Never save `.cs` as Windows-1251 — Cyrillic comments break on GitHub and other machines.
+- **Edit Mode preview on prefabs:** scripts with `[ExecuteAlways]` / `[ExecuteInEditMode]`, `OnValidate`, or `EditorApplication.delayCall` previews must not run on **Prefab Assets** (Project window selection, reimport, domain reload). Guard every such entry point (and any create / reparent / `DestroyImmediate` / transform or mesh mutation it reaches) with a Prefab Asset check: in the Editor `EditorUtility.IsPersistent(this) || EditorUtility.IsPersistent(gameObject) || !gameObject.scene.IsValid()`; outside the Editor `!gameObject.scene.IsValid()`. Scene instances and Prefab Mode contents are not persistent and have a valid scene, so their preview still runs. See `IsPrefabAsset()` in `PassportOpenable`, `PassportDataPage`, `BallotSheetView`. Preview objects must also never be saved into a prefab asset (tear them down before saving).
+- **Unity 6000.6 API hygiene (0 CS0618 / UAC0005 warnings):** use `FindAnyObjectByType<T>()` instead of `FindFirstObjectByType<T>()`; use `FindObjectsByType<T>(FindObjectsInactive)` without the `FindObjectsSortMode` argument; do not call `AppDomain.CurrentDomain.GetAssemblies()` — use `UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()`, `TypeCache`, `CompilationPipeline`, or `Type.GetType(...)` instead.
 
 ## Testing
 

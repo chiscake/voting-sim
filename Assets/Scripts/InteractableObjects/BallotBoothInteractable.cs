@@ -94,7 +94,7 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
     private PlayerController ResolvePlayer()
     {
         if (_player == null)
-            _player = FindFirstObjectByType<PlayerController>();
+            _player = FindAnyObjectByType<PlayerController>();
         return _player;
     }
 

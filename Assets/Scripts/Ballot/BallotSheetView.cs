@@ -92,13 +92,32 @@ public class BallotSheetView : MonoBehaviour
 
     private void Awake()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         BindAndRefresh();
+    }
+
+    /// <summary>
+    /// True when this component lives inside a Prefab Asset on disk (Project window selection, reimport,
+    /// domain reload) rather than in a scene. Edit Mode preview must never create, move or destroy objects
+    /// there: Unity refuses it ("Destroying assets is not permitted", "Setting the parent of a transform
+    /// which resides in a Prefab Asset is disabled"). Scene instances and Prefab Mode contents (staging
+    /// scene, not persistent) return false, so their preview keeps working.
+    /// </summary>
+    private bool IsPrefabAsset()
+    {
+#if UNITY_EDITOR
+        if (UnityEditor.EditorUtility.IsPersistent(this) || UnityEditor.EditorUtility.IsPersistent(gameObject))
+            return true;
+#endif
+        return !gameObject.scene.IsValid();
     }
 
     private void OnEnable()
     {
 #if UNITY_EDITOR
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
         {
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += OnSceneSaving;
@@ -113,6 +132,9 @@ public class BallotSheetView : MonoBehaviour
             _subscribedSession.BallotResultChanged += HandleBallotResultChanged;
         }
 
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         BindAndRefresh();
     }
 
@@ -126,7 +148,7 @@ public class BallotSheetView : MonoBehaviour
         }
 
 #if UNITY_EDITOR
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
         {
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
@@ -137,6 +159,9 @@ public class BallotSheetView : MonoBehaviour
 
     private void OnValidate()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         if (surfaceOffset < 0f)
             surfaceOffset = 0f;
         if (_built && _canvas != null)
@@ -145,6 +170,9 @@ public class BallotSheetView : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         if (_built && _canvas != null)
             LockCanvasTransform();
     }
@@ -152,13 +180,13 @@ public class BallotSheetView : MonoBehaviour
 #if UNITY_EDITOR
     private void OnSceneSaving(UnityEngine.SceneManagement.Scene scene, string path)
     {
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
             TearDownCanvas();
     }
 
     private void OnSceneSaved(UnityEngine.SceneManagement.Scene scene)
     {
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
             BindAndRefresh();
     }
 #endif
@@ -176,6 +204,9 @@ public class BallotSheetView : MonoBehaviour
 
     public void BindAndRefresh()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         EnsureBuilt();
         RefreshCandidates();
         SyncFromSession();
@@ -336,6 +367,9 @@ public class BallotSheetView : MonoBehaviour
 
     private void EnsureBuilt()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         if (_built && _canvas != null)
             return;
 
@@ -810,6 +844,9 @@ public class BallotSheetView : MonoBehaviour
 
     private void TearDownCanvas()
     {
+        if (IsPrefabAsset())
+            return;
+
         DestroyChildCanvas();
         _canvas = null;
         _rows.Clear();

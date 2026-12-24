@@ -69,15 +69,34 @@ public class PassportOpenable : MonoBehaviour, ISecondaryInteractable
 
     private void Awake()
     {
+        if (IsPrefabAsset())
+            return;
+
         ApplyStartPose();
         if (GetComponent<PassportDataPage>() == null)
             gameObject.AddComponent<PassportDataPage>();
     }
 
+    /// <summary>
+    /// True when this component lives inside a Prefab Asset on disk (Project window selection, reimport,
+    /// domain reload) rather than in a scene. Edit Mode preview must never create, move or destroy objects
+    /// there: Unity refuses it ("Destroying assets is not permitted", "Setting the parent of a transform
+    /// which resides in a Prefab Asset is disabled"). Scene instances and Prefab Mode contents (staging
+    /// scene, not persistent) return false, so their preview keeps working.
+    /// </summary>
+    private bool IsPrefabAsset()
+    {
+#if UNITY_EDITOR
+        if (UnityEditor.EditorUtility.IsPersistent(this) || UnityEditor.EditorUtility.IsPersistent(gameObject))
+            return true;
+#endif
+        return !gameObject.scene.IsValid();
+    }
+
     private void OnEnable()
     {
 #if UNITY_EDITOR
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
         {
             EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
@@ -93,7 +112,7 @@ public class PassportOpenable : MonoBehaviour, ISecondaryInteractable
     private void OnDisable()
     {
 #if UNITY_EDITOR
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
         {
             EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
             EditorSceneManager.sceneSaving -= OnSceneSaving;
@@ -112,7 +131,7 @@ public class PassportOpenable : MonoBehaviour, ISecondaryInteractable
 #if UNITY_EDITOR
     private void OnValidate()
     {
-        if (Application.isPlaying)
+        if (Application.isPlaying || IsPrefabAsset())
             return;
 
         EditorApplication.delayCall -= ApplyEditorPreviewDelayed;
@@ -121,7 +140,7 @@ public class PassportOpenable : MonoBehaviour, ISecondaryInteractable
 
     private void ApplyEditorPreviewDelayed()
     {
-        if (this == null || Application.isPlaying)
+        if (this == null || Application.isPlaying || IsPrefabAsset())
             return;
 
         ApplyStartPose();
@@ -132,25 +151,31 @@ public class PassportOpenable : MonoBehaviour, ISecondaryInteractable
 
     private void OnPlayModeStateChanged(PlayModeStateChange state)
     {
+        if (IsPrefabAsset())
+            return;
+
         if (state == PlayModeStateChange.ExitingEditMode)
             RestoreClosedPreview();
     }
 
     private void OnSceneSaving(Scene scene, string path)
     {
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
             RestoreClosedPreview();
     }
 
     private void OnSceneSaved(Scene scene)
     {
-        if (!Application.isPlaying)
+        if (!Application.isPlaying && !IsPrefabAsset())
             ApplyStartPose();
     }
 #endif
 
     private void ApplyStartPose()
     {
+        if (!Application.isPlaying && IsPrefabAsset())
+            return;
+
         EnsureInitialized();
         EnsureRuntimeSpineMesh();
         _isOpen = startOpen;
@@ -166,7 +191,7 @@ public class PassportOpenable : MonoBehaviour, ISecondaryInteractable
 
     private void RestoreClosedPreview()
     {
-        if (!_initialized)
+        if (!_initialized || IsPrefabAsset())
             return;
 
         _isOpen = false;

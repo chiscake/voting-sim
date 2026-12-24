@@ -319,7 +319,7 @@ public static class BuildSharedPassport
         if (!scene.IsValid())
             return "FAIL open Home";
 
-        foreach (var existing in Object.FindObjectsByType<PassportOpenable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (var existing in Object.FindObjectsByType<PassportOpenable>(FindObjectsInactive.Include))
         {
             if (existing != null)
                 Object.DestroyImmediate(existing.gameObject);

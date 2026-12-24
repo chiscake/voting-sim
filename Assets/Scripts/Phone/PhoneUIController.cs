@@ -405,7 +405,7 @@ public class PhoneUIController : MonoBehaviour
         if (EventSystem.current != null)
             return;
 
-        var existing = FindFirstObjectByType<EventSystem>();
+        var existing = FindAnyObjectByType<EventSystem>();
         if (existing != null)
             return;
 

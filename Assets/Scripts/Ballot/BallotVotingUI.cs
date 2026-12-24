@@ -57,7 +57,7 @@ public class BallotVotingUI : MonoBehaviour
 
     private void Start()
     {
-        _player = FindFirstObjectByType<PlayerController>();
+        _player = FindAnyObjectByType<PlayerController>();
     }
 
     private void OnDestroy()
@@ -72,7 +72,7 @@ public class BallotVotingUI : MonoBehaviour
             return;
 
         if (_player == null)
-            _player = FindFirstObjectByType<PlayerController>();
+            _player = FindAnyObjectByType<PlayerController>();
 
         if (_player != null && _player.closeAction != null && _player.closeAction.action.WasPressedThisFrame())
             Close();
@@ -95,7 +95,7 @@ public class BallotVotingUI : MonoBehaviour
         }
 
         if (_player == null)
-            _player = FindFirstObjectByType<PlayerController>();
+            _player = FindAnyObjectByType<PlayerController>();
 
         _placedBallot = placedBallot;
         CancelInvoke(nameof(Close));

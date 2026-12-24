@@ -33,7 +33,7 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
     private PlayerController ResolvePlayer()
     {
         if (_player == null)
-            _player = Object.FindFirstObjectByType<PlayerController>();
+            _player = Object.FindAnyObjectByType<PlayerController>();
         return _player;
     }
 

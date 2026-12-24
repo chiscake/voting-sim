@@ -39,7 +39,7 @@ public class BallotInspectUI : MonoBehaviour
 
     private void Start()
     {
-        playerController = Object.FindFirstObjectByType<PlayerController>();
+        playerController = Object.FindAnyObjectByType<PlayerController>();
         if (inspectPanel != null)
         {
             inspectPanel.SetActive(false);
@@ -80,7 +80,7 @@ public class BallotInspectUI : MonoBehaviour
         if (inspectPanel == null || isOpen) return;
 
         if (playerController == null)
-            playerController = Object.FindFirstObjectByType<PlayerController>();
+            playerController = Object.FindAnyObjectByType<PlayerController>();
 
         // Временно выносим Canvas в корень сцены и выравниваем масштаб,
         // чтобы рука не искажала форму интерфейса

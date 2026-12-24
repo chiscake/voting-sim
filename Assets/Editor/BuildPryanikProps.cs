@@ -46,7 +46,7 @@ public static class BuildPryanikProps
     [MenuItem("Voting Sim/Rebuild Pryanik Desk Layout")]
     public static void RebuildDeskLayoutMenu()
     {
-        var layout = Object.FindFirstObjectByType<PryanikDeskLayout>();
+        var layout = Object.FindAnyObjectByType<PryanikDeskLayout>();
         if (layout == null)
         {
             EditorUtility.DisplayDialog(

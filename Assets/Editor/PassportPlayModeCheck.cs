@@ -134,8 +134,8 @@ public static class PassportPlayModeCheck
         for (int i = 0; i < 5; i++)
             yield return 0.05f;
 
-        _passport = Object.FindFirstObjectByType<PassportOpenable>();
-        _player = Object.FindFirstObjectByType<PlayerController>();
+        _passport = Object.FindAnyObjectByType<PassportOpenable>();
+        _player = Object.FindAnyObjectByType<PlayerController>();
         Check(_passport != null && _player != null, "found passport + player", "missing passport/player");
         if (_passport == null || _player == null)
             yield break;

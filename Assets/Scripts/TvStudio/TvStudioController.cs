@@ -156,7 +156,7 @@ public class TvStudioController : MonoBehaviour
     private void BindTextureToPresenter()
     {
         if (screenPresenter == null)
-            screenPresenter = FindFirstObjectByType<TvScreenPresenter>();
+            screenPresenter = FindAnyObjectByType<TvScreenPresenter>();
 
         screenPresenter?.SetRenderTexture(_renderTexture);
     }
