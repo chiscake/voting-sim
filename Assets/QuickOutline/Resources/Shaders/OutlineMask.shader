@@ -27,6 +27,8 @@ Shader "Custom/Outline Mask" {
       Stencil {
         Ref 1
         Pass Replace
+        // Keep stencil bit 1 (held items, see VotingSim/HeldItemStencil)
+        WriteMask 1
       }
     }
   }

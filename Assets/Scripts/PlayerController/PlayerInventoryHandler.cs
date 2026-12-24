@@ -248,6 +248,10 @@ public class PlayerInventoryHandler
         currentHandItemModel.transform.localPosition = Vector3.zero;
         currentHandItemModel.transform.localRotation = Quaternion.identity;
 
+        // Held items go to the HeldItem layer so QuickOutline of world interactables never draws over them.
+        if (currentHandItemModel.GetComponent<HeldItemLayer>() == null)
+            currentHandItemModel.AddComponent<HeldItemLayer>();
+
         if (fromWorldPrefab)
             PrepareWorldPrefabForHand(currentHandItemModel);
 

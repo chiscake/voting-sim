@@ -23,9 +23,13 @@
       ColorMask RGB
 
       Stencil {
-        Ref 1
-        Comp NotEqual
-        Pass Replace
+        // Draw only where the stencil is 0: not inside the object mask (bit 0) and not on a held item
+        // (bit 1, written by VotingSim/HeldItemStencil). Replaces the former Ref 1 / Comp NotEqual.
+        Ref 0
+        ReadMask 3
+        Comp Equal
+        Pass IncrSat
+        WriteMask 1
       }
 
       CGPROGRAM
