@@ -18640,6 +18640,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1457453906614472179, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -36.000015
+      objectReference: {fileID: 0}
     - target: {fileID: 3092074593524875671, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_fontSize
       value: 40.5
