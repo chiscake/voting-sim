@@ -3,7 +3,12 @@ guid: a0f94e162b0b26d44b7d9cee3fe6fdde
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_InfoStand_Glass
+    second: {fileID: 2100000, guid: 8d3a3ea799f5f5f4b8c27a9c888d5a22, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

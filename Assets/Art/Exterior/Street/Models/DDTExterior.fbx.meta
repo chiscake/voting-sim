@@ -3,7 +3,47 @@ guid: 932f86f4eb4c9824e8c1caf59e253a13
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DDT_AccentPink
+    second: {fileID: 2100000, guid: f0b7ea0a495a9de4a8851fca89a2552e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DDT_ConcreteDark
+    second: {fileID: 2100000, guid: 528f85c5ef62ae3439c6bb55a6253caa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DDT_FrameWhite
+    second: {fileID: 2100000, guid: 86a30574fc858704790ae5fec4434651, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DDT_Glass
+    second: {fileID: 2100000, guid: 50d44c3357dc5834db0657f186fe244e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DDT_Roof
+    second: {fileID: 2100000, guid: 7d339fd977b888d40a8fe533226b7913, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DDT_SignPlate
+    second: {fileID: 2100000, guid: 0926064db314b4146b78a032c9975b4a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DDT_SignText
+    second: {fileID: 2100000, guid: 1f04a48b21eae9748bf778fe6b0f335c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_DDT_WallCream
+    second: {fileID: 2100000, guid: 6543093e47181374c917e2c95a7c6bc6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

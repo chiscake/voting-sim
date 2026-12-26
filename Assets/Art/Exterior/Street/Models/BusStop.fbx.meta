@@ -3,7 +3,12 @@ guid: b49d8a66f53e1994793b228ffb491502
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_BusStop_Glass
+    second: {fileID: 2100000, guid: 6ed19bfe796e25848a1a385ad5a55dd6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

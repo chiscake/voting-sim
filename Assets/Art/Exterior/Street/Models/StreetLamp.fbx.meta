@@ -3,7 +3,12 @@ guid: 0648875aad29baa46895bc37e06b7e0b
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lamp_lens
+    second: {fileID: 2100000, guid: 217cfea66fab3534996b1b5e9425126e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
