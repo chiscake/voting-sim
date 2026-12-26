@@ -26,6 +26,9 @@ public class ElectionSession : MonoBehaviour
     /// <summary>True after the player has dropped the ballot into the ballot box (urn).</summary>
     public bool IsBallotCastInUrn { get; private set; }
 
+    /// <summary>True after the guard at the prize table has handed out the player's pryanik.</summary>
+    public bool IsPryanikRewardClaimed { get; private set; }
+
     /// <summary>Number of squares on the ballot: every selected candidate plus "against all".</summary>
     public int BallotSquareCount => _selected.Count + 1;
 
@@ -66,6 +69,7 @@ public class ElectionSession : MonoBehaviour
 
         ClearBallotResult();
         IsBallotCastInUrn = false;
+        IsPryanikRewardClaimed = false;
 
         _selected.Clear();
         _selected.AddRange(picked);
@@ -188,12 +192,25 @@ public class ElectionSession : MonoBehaviour
         Debug.Log($"ElectionSession: ballot cast into the ballot box. Result status: {BallotResult.Status}.");
     }
 
+    /// <summary>Records that the guard has handed out the player's pryanik for voting.</summary>
+    public void MarkPryanikRewardClaimed()
+    {
+        if (IsPryanikRewardClaimed)
+            return;
+
+        IsPryanikRewardClaimed = true;
+        BallotResultChanged?.Invoke();
+
+        Debug.Log("ElectionSession: guard handed out the pryanik reward.");
+    }
+
     public void ClearBallotResult()
     {
-        if (BallotResult == null && !IsBallotCastInUrn)
+        if (BallotResult == null && !IsBallotCastInUrn && !IsPryanikRewardClaimed)
             return;
         BallotResult = null;
         IsBallotCastInUrn = false;
+        IsPryanikRewardClaimed = false;
         BallotResultChanged?.Invoke();
     }
 
