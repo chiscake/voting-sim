@@ -10,7 +10,7 @@ public class PlayerController : MonoBehaviour
     // Walk_Loop ≈ 1.0–1.1 m/s, Sprint_Loop ≈ 5.8–6.2 m/s (cycle length 1.333 s / 0.667 s at 30 fps).
     public float walkSpeed = 1.05f;
     public float runningSpeed = 6.0f;
-    public float jumpForce = 8.0f;
+    public float jumpForce = 5.0f;
     public float gravity = 20.0f;
 
     [Header("Headbobbing Stats")]
