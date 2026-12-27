@@ -1,6 +1,6 @@
 {
   "name": "com.coplaydev.unity-mcp",
-  "version": "10.3.0",
+  "version": "10.4.0",
   "displayName": "MCP for Unity",
   "description": "A bridge that connects AI assistants to Unity via the MCP (Model Context Protocol). Allows AI clients like Claude Code, Cursor, and VSCode to directly control your Unity Editor for enhanced development workflows.\n\nFeatures automated setup wizard, cross-platform support, and seamless integration with popular AI development tools.\n\nJoin Our Discord: https://discord.gg/y4p8KfzrN4",
   "unity": "2021.3",
@@ -30,6 +30,5 @@
     "name": "Coplay",
     "email": "support@coplay.dev",
     "url": "https://coplay.dev"
-  },
-  "_fingerprint": "4384f8b518e800f4b81e57aa26e0ed2b464e7638"
+  }
 }
