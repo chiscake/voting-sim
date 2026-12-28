@@ -155,7 +155,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   walkSpeed: 1.05
   runningSpeed: 6
-  jumpForce: 8
+  jumpForce: 5
   gravity: 20
   enableHeadBob: 1
   walkBobSpeed: 9.42
