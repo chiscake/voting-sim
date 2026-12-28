@@ -50,10 +50,17 @@ public static class PassportFonts
         return asset;
     }
 
+    // One runtime SDF asset per source font, shared by every passport instance (world and hand).
+    private static readonly System.Collections.Generic.Dictionary<Font, TMP_FontAsset> _created =
+        new System.Collections.Generic.Dictionary<Font, TMP_FontAsset>();
+
     public static TMP_FontAsset CreateFrom(Font source)
     {
         if (source == null)
             return Sans;
+
+        if (_created.TryGetValue(source, out TMP_FontAsset cached) && cached != null)
+            return cached;
 
         var asset = TMP_FontAsset.CreateFontAsset(
             source,
@@ -69,6 +76,9 @@ public static class PassportFonts
             asset.name = source.name + " Passport SDF";
             TryAddPassportGlyphs(asset);
         }
+
+        if (asset != null)
+            _created[source] = asset;
 
         return asset;
     }

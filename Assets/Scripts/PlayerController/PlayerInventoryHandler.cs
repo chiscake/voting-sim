@@ -16,6 +16,17 @@ public class PlayerInventoryHandler
     private GameObject currentHandItemModel;       // Текущая 3D модель в руке
     private HandItemAction currentHandItemAction;  // Компонент действия предмета в руке
 
+    // Hand models are built once per slot and then only shown/hidden, so switching slots never
+    // re-instantiates a prefab (the passport rebuilds its page canvases and TMP fonts on every Instantiate).
+    private GameObject[] handModels;
+    private ItemData[] handModelItems;
+
+    // Mouse wheel slot cycling.
+    private const float ScrollStepThreshold = 0.5f;
+    private const float ScrollStepCooldown = 0.08f;
+    private float scrollAccumulator;
+    private float lastScrollStepTime = -1f;
+
     public class InventorySlot
     {
         public ItemData itemData;
@@ -26,10 +37,10 @@ public class PlayerInventoryHandler
     {
         this.owner = owner;
 
-        GameObject panelObj = GameObject.Find("InventoryPanel");
-        if (panelObj != null)
+        Transform panel = FindOwnInventoryPanel();
+        if (panel != null)
         {
-            inventorySlotsParent = panelObj.transform;
+            inventorySlotsParent = panel;
         }
 
         // Only hotbar slot children count (the panel may also hold decorative HUD children).
@@ -55,9 +66,53 @@ public class PlayerInventoryHandler
         spawnedSlots.Clear();
         spawnedSlots.AddRange(slotChildren);
 
+        handModels = new GameObject[slotCount];
+        handModelItems = new ItemData[slotCount];
+
         RestoreCarriedInventory();
         UpdateUI();
         UpdateHandItemVisual();
+    }
+
+    /// <summary>
+    /// Finds the InventoryPanel that belongs to this player's own HUD (PlayerHUD is nested in Player.prefab).
+    /// A global GameObject.Find("InventoryPanel") can return a stray duplicate HUD placed in the scene
+    /// (PollingStation has a second PlayerHUD instance named "Canvas"), which left the visible slots stale.
+    /// Stray duplicate HUD canvases are disabled so they cannot draw outdated slots over the real HUD.
+    /// </summary>
+    private Transform FindOwnInventoryPanel()
+    {
+        Transform own = null;
+        foreach (Transform t in owner.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == "InventoryPanel")
+            {
+                own = t;
+                break;
+            }
+        }
+
+        foreach (RectTransform rt in Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Include))
+        {
+            if (rt == null || rt.name != "InventoryPanel" || rt == own)
+                continue;
+            if (rt.GetComponentInParent<PlayerController>(true) != null)
+                continue;
+
+            Canvas canvas = rt.GetComponentInParent<Canvas>(true);
+            GameObject stray = canvas != null ? canvas.gameObject : rt.gameObject;
+            if (stray.activeSelf)
+            {
+                stray.SetActive(false);
+                Debug.Log($"PlayerInventoryHandler: disabled duplicate HUD '{stray.name}' that is not part of the player.", stray);
+            }
+        }
+
+        if (own != null)
+            return own;
+
+        GameObject fallback = GameObject.Find("InventoryPanel");
+        return fallback != null ? fallback.transform : null;
     }
 
     private void RestoreCarriedInventory()
@@ -111,6 +166,9 @@ public class PlayerInventoryHandler
             }
         }
 
+        // 1b. Колёсико мыши для переключения слотов
+        HandleScrollSelection();
+
         // 2. Действие "Освободить руки" (FreeHands)
         if (owner.freeHandsAction != null && owner.freeHandsAction.action.WasPressedThisFrame())
         {
@@ -134,6 +192,52 @@ public class PlayerInventoryHandler
                 currentHandItemAction.Use(owner);
             }
         }
+    }
+
+    /// <summary>
+    /// Cycles the selected slot with the mouse wheel: wheel down selects the next slot, wheel up the previous,
+    /// wrapping around. With empty hands (-1) wheel down selects the first slot and wheel up the last one.
+    /// PlayerController.Update does not call this while paused or in a modal/drawing mode; additionally the
+    /// wheel is ignored while the cursor is unlocked.
+    /// </summary>
+    private void HandleScrollSelection()
+    {
+        if (Mouse.current == null || inventory.Length == 0)
+            return;
+        if (Cursor.lockState != CursorLockMode.Locked)
+            return;
+
+        float delta = Mouse.current.scroll.ReadValue().y;
+        if (Mathf.Approximately(delta, 0f))
+            return;
+
+        // Reverse direction starts a fresh accumulation (touchpads emit many small deltas).
+        if (scrollAccumulator != 0f && Mathf.Sign(delta) != Mathf.Sign(scrollAccumulator))
+            scrollAccumulator = 0f;
+        scrollAccumulator += delta;
+
+        if (Mathf.Abs(scrollAccumulator) < ScrollStepThreshold)
+            return;
+
+        float now = Time.unscaledTime;
+        if (lastScrollStepTime >= 0f && now - lastScrollStepTime < ScrollStepCooldown)
+        {
+            scrollAccumulator = 0f;
+            return;
+        }
+
+        int direction = scrollAccumulator < 0f ? 1 : -1; // wheel down -> next slot
+        scrollAccumulator = 0f;
+        lastScrollStepTime = now;
+
+        int count = inventory.Length;
+        int next;
+        if (selectedSlotIndex < 0 || selectedSlotIndex >= count)
+            next = direction > 0 ? 0 : count - 1;
+        else
+            next = (selectedSlotIndex + direction + count) % count;
+
+        ChangeSelectedSlot(next);
     }
 
     public string GetHandItemPrompt()
@@ -266,48 +370,93 @@ public class PlayerInventoryHandler
 
     private void UpdateHandItemVisual()
     {
-        // 1. Удаляем текущую модель из руки
-        if (currentHandItemModel != null)
-        {
-            Object.Destroy(currentHandItemModel);
-            currentHandItemModel = null;
-        }
+        currentHandItemModel = null;
         currentHandItemAction = null;
 
-        // 2. Если слот не выбран (-1) или он пустой — рука остается пустой
+        SyncHandModelCache();
+
+        // Show only the model of the selected slot; the others stay cached but inactive.
+        for (int i = 0; i < handModels.Length; i++)
+        {
+            GameObject model = handModels[i];
+            if (model == null)
+                continue;
+
+            bool show = i == selectedSlotIndex && !inventory[i].IsEmpty;
+            if (model.activeSelf != show)
+                model.SetActive(show);
+        }
+
         if (selectedSlotIndex < 0 || selectedSlotIndex >= inventory.Length) return;
+        if (inventory[selectedSlotIndex].IsEmpty) return;
 
-        InventorySlot slot = inventory[selectedSlotIndex];
-        if (slot.IsEmpty) return;
+        currentHandItemModel = handModels[selectedSlotIndex];
+        if (currentHandItemModel != null)
+            currentHandItemAction = currentHandItemModel.GetComponentInChildren<HandItemAction>(true);
+    }
 
-        // 3. Предмет в руке: отдельный prefabInHand, если он задан (например SphereInHand),
-        //    иначе сам мировой itemPrefab, переведённый в режим «в руке».
-        if (owner.handSocket == null) return;
+    /// <summary>
+    /// Keeps one prepared hand model per occupied slot. Models are created when an item enters the slot
+    /// (pick-up / scene restore) and destroyed only when the slot's item changes or is removed, so selecting
+    /// a slot only toggles visibility. Heavy per-instance setup (passport page canvases, TMP font atlases,
+    /// ballot sheet) therefore runs once per item instead of on every slot activation.
+    /// </summary>
+    private void SyncHandModelCache()
+    {
+        if (handModels == null || handModels.Length != inventory.Length)
+        {
+            handModels = new GameObject[inventory.Length];
+            handModelItems = new ItemData[inventory.Length];
+        }
 
-        bool fromWorldPrefab = slot.itemData.prefabInHand == null;
-        GameObject handPrefab = fromWorldPrefab ? slot.itemData.itemPrefab : slot.itemData.prefabInHand;
-        if (handPrefab == null) return;
+        for (int i = 0; i < inventory.Length; i++)
+        {
+            ItemData item = inventory[i].IsEmpty ? null : inventory[i].itemData;
+            if (handModels[i] != null && handModelItems[i] == item)
+                continue;
 
-        currentHandItemModel = Object.Instantiate(handPrefab, owner.handSocket);
-        currentHandItemModel.transform.localPosition = Vector3.zero;
-        currentHandItemModel.transform.localRotation = Quaternion.identity;
+            if (handModels[i] != null)
+                Object.Destroy(handModels[i]);
+            handModels[i] = null;
+            handModelItems[i] = item;
+
+            if (item != null)
+                handModels[i] = CreateHandModel(item);
+        }
+    }
+
+    private GameObject CreateHandModel(ItemData item)
+    {
+        if (owner.handSocket == null) return null;
+
+        bool fromWorldPrefab = item.prefabInHand == null;
+        GameObject handPrefab = fromWorldPrefab ? item.itemPrefab : item.prefabInHand;
+        if (handPrefab == null) return null;
+
+        // Instantiated active in the hand socket so Awake/OnEnable of the item scripts (passport page
+        // canvases, TMP fonts, ballot sheet) run now, when the item enters the slot, not on slot selection.
+        // UpdateHandItemVisual hides it right afterwards unless this slot is the selected one.
+        GameObject model = Object.Instantiate(handPrefab, owner.handSocket);
+        model.transform.localPosition = Vector3.zero;
+        model.transform.localRotation = Quaternion.identity;
 
         // Held items go to the HeldItem layer so QuickOutline of world interactables never draws over them.
-        if (currentHandItemModel.GetComponent<HeldItemLayer>() == null)
-            currentHandItemModel.AddComponent<HeldItemLayer>();
+        if (model.GetComponent<HeldItemLayer>() == null)
+            model.AddComponent<HeldItemLayer>();
 
         if (fromWorldPrefab)
-            PrepareWorldPrefabForHand(currentHandItemModel);
+            PrepareWorldPrefabForHand(model);
 
-        // Ищем компонент HandItemAction на заспавненной модели (включая выключенные компоненты)
-        currentHandItemAction = currentHandItemModel.GetComponentInChildren<HandItemAction>(true);
-        if (fromWorldPrefab && currentHandItemAction != null && !currentHandItemAction.enabled)
+        HandItemAction action = model.GetComponentInChildren<HandItemAction>(true);
+        if (fromWorldPrefab && action != null && !action.enabled)
         {
             // На мировом префабе HandItemAction выключен; в руке включаем и сразу ставим позу руки.
-            currentHandItemAction.enabled = true;
-            if (currentHandItemAction is InspectableHandItem inspectable)
+            action.enabled = true;
+            if (action is InspectableHandItem inspectable)
                 inspectable.ApplyHandPoseForHand();
         }
+
+        return model;
     }
 
     /// <summary>
