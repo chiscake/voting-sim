@@ -28842,6 +28842,7 @@ Transform:
   m_Children:
   - {fileID: 1093308684}
   - {fileID: 398411336}
+  - {fileID: 910000008}
   m_Father: {fileID: 373204565}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1562514651
@@ -29090,6 +29091,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -6858811066597633784, guid: 932f86f4eb4c9824e8c1caf59e253a13, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1571934763}
+    - targetCorrespondingSourceObject: {fileID: -6858811066597633784, guid: 932f86f4eb4c9824e8c1caf59e253a13, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 910000009}
+    - targetCorrespondingSourceObject: {fileID: -6858811066597633784, guid: 932f86f4eb4c9824e8c1caf59e253a13, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 804409429}
   m_SourcePrefab: {fileID: 100100000, guid: 932f86f4eb4c9824e8c1caf59e253a13, type: 3}
 --- !u!4 &1571934755 stripped
 Transform:
@@ -39713,93 +39720,13 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4082556589565584050, guid: b75f2920e106d364ab67b468df501f7c, type: 3}
   m_PrefabInstance: {fileID: 2143952554}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &804409426
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0.14324492
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 22.898874
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 90
-      objectReference: {fileID: 0}
-    - target: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1329107704339245737, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: m_Name
-      value: Door
-      objectReference: {fileID: 0}
-    - target: {fileID: 2201465649652921608, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      propertyPath: targetSceneName
-      value: PollingStation
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects:
-    - targetCorrespondingSourceObject: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1645875768}
-    - targetCorrespondingSourceObject: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 642349433}
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 1329107704339245737, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 804409429}
-  m_SourcePrefab: {fileID: 100100000, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
---- !u!1 &804409427 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 1329107704339245737, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-  m_PrefabInstance: {fileID: 804409426}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &804409428 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 702683314040704381, guid: 0eeb1a75cf8bfa942a15053c46aff8cc, type: 3}
-  m_PrefabInstance: {fileID: 804409426}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &804409429
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 804409427}
+  m_GameObject: {fileID: 1571934756}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c7abfdd8f1cb4c841a49437184c20f84, type: 3}
@@ -39833,16 +39760,16 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 642349432}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0.14324492, y: 1.3, z: 22.898874}
+  m_LocalScale: {x: 0.06, y: 2, z: 0.87}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2099733708}
   - {fileID: 1787324192}
   - {fileID: 1691617407}
-  m_Father: {fileID: 804409428}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1 &1645875767
 GameObject:
   m_ObjectHideFlags: 0
@@ -39867,12 +39794,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1645875767}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 1.6479177, y: 0, z: -0.0037297776}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.13999997, y: 1.3, z: 22.8}
+  m_LocalScale: {x: 0.87, y: 2, z: 0.06}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 804409428}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1691617406
 GameObject:
@@ -39967,6 +39894,198 @@ Transform:
   m_Children: []
   m_Father: {fileID: 642349433}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &910000009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1571934756}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb545915c064fd54e9c714ebcef90325, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DoorInteractable
+  changeScene: 1
+  targetSceneName: PollingStation
+  targetSpawnPointId: 
+  allowedPhase: 1
+  scenePromptText: "[E] Войти в дверь"
+  openPromptText: "[E] Открыть дверь"
+  closePromptText: "[E] Закрыть дверь"
+  doorAnimator: {fileID: 0}
+  openTriggerName: Open
+  closeTriggerName: Close
+--- !u!1 &910000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 910000002}
+  - component: {fileID: 910000003}
+  m_Layer: 0
+  m_Name: Spawn_BusStopArrival
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &910000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071068}
+  m_LocalPosition: {x: 12.5, y: 0.13, z: -7.800003}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &910000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0a2182b2ce244bbf4005d839e3a4457, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SceneSpawnPoint
+  spawnId: BusStopArrival
+  isDefault: 1
+  defaultAfterVoting: 0
+--- !u!1 &910000004
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 910000005}
+  - component: {fileID: 910000006}
+  m_Layer: 0
+  m_Name: Spawn_FromPollingStation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &910000005
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000004}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0, y: 0.73, z: 24.82}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &910000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0a2182b2ce244bbf4005d839e3a4457, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SceneSpawnPoint
+  spawnId: FromPollingStation
+  isDefault: 0
+  defaultAfterVoting: 1
+--- !u!1 &910000007
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 910000008}
+  - component: {fileID: 910000011}
+  - component: {fileID: 910000012}
+  m_Layer: 0
+  m_Name: Bench_BusStop_Departure
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &910000008
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000007}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.45, y: 0.45, z: 0.48}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1561603992}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &910000011
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000007}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.9, y: 0.8, z: 0.6}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &910000012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910000007}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb545915c064fd54e9c714ebcef90325, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DoorInteractable
+  changeScene: 1
+  targetSceneName: Home
+  targetSpawnPointId: AfterVoting
+  allowedPhase: 2
+  scenePromptText: "[E] Уехать домой"
+  openPromptText: "[E] Открыть дверь"
+  closePromptText: "[E] Закрыть дверь"
+  doorAnimator: {fileID: 0}
+  openTriggerName: Open
+  closeTriggerName: Close
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -39982,4 +40101,7 @@ SceneRoots:
   - {fileID: 1949168101}
   - {fileID: 1090254825}
   - {fileID: 1824140402}
-  - {fileID: 804409426}
+  - {fileID: 642349433}
+  - {fileID: 1645875768}
+  - {fileID: 910000002}
+  - {fileID: 910000005}

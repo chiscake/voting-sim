@@ -199,6 +199,28 @@ public class PlayerController : MonoBehaviour
         phoneUiController?.Hide();
         if (interactionPromptText != null) interactionPromptText.text = "";
         if (interactionKeyHint != null) interactionKeyHint.Clear();
+
+        ApplySceneSpawnPointIfAny();
+    }
+
+    /// <summary>Places the player at the SceneSpawnPoint chosen for this scene load, if any.</summary>
+    private void ApplySceneSpawnPointIfAny()
+    {
+        SceneSpawnPoint spawn = SceneSpawnPoint.ResolveForCurrentScene();
+        if (spawn == null)
+            return;
+
+        bool controllerWasEnabled = characterController != null && characterController.enabled;
+        if (characterController != null)
+            characterController.enabled = false;
+
+        transform.SetPositionAndRotation(
+            spawn.transform.position,
+            Quaternion.Euler(0f, spawn.transform.eulerAngles.y, 0f));
+        lookHandler?.ResetPitch();
+
+        if (characterController != null)
+            characterController.enabled = controllerWasEnabled;
     }
 
     private void OnEnable()

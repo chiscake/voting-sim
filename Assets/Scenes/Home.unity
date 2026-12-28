@@ -527,6 +527,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5783041553508038954, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 198012783}
+    - targetCorrespondingSourceObject: {fileID: 5783041553508038954, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 910000010}
   m_SourcePrefab: {fileID: 100100000, guid: 40cd1eefb5dbc94a990db425aba5f8b4, type: 3}
 --- !u!1 &198012781 stripped
 GameObject:
@@ -2754,6 +2757,10 @@ PrefabInstance:
       propertyPath: targetSceneName
       value: Street
       objectReference: {fileID: 0}
+    - target: {fileID: 4356684607054573975, guid: cbf4214fdfb7667559062eb262cc50f5, type: 3}
+      propertyPath: targetSpawnPointId
+      value: BusStopArrival
+      objectReference: {fileID: 0}
     - target: {fileID: 6058102608437140994, guid: cbf4214fdfb7667559062eb262cc50f5, type: 3}
       propertyPath: m_Name
       value: Room
@@ -4088,6 +4095,19 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2104509110}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &910000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 198012781}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09814f2a25823ee0e8c2929068af029f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ScenePhaseVisibility
+  visibleInPhase: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

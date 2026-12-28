@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class DoorInteractable : MonoBehaviour, IInteractable
 {
@@ -9,6 +8,10 @@ public class DoorInteractable : MonoBehaviour, IInteractable
 
     [Header("Scene Transition Settings")]
     [SerializeField] private string targetSceneName = "GameScene";
+    [Tooltip("ID точки появления игрока (SceneSpawnPoint) в целевой сцене. Пусто — точка по умолчанию.")]
+    [SerializeField] private string targetSpawnPointId;
+    [Tooltip("В какой фазе прохождения дверью/переходом можно воспользоваться.")]
+    [SerializeField] private ElectionPhase allowedPhase = ElectionPhase.Any;
 
     [Header("Prompts")]
     [SerializeField] private string scenePromptText = "[E] Войти в дверь";
@@ -23,9 +26,11 @@ public class DoorInteractable : MonoBehaviour, IInteractable
     private bool isOpen = false;
     private bool isTransitioning = false; // Защита от спама при переходе сцены
 
+    private bool IsPhaseAllowed => ElectionPhaseUtility.IsSatisfied(allowedPhase);
+
     public string GetInteractPrompt()
     {
-        if (isTransitioning) return "";
+        if (isTransitioning || !IsPhaseAllowed) return "";
 
         if (changeScene)
         {
@@ -39,7 +44,7 @@ public class DoorInteractable : MonoBehaviour, IInteractable
 
     public void Interact(PlayerController player)
     {
-        if (isTransitioning) return;
+        if (isTransitioning || !IsPhaseAllowed) return;
 
         if (changeScene)
         {
@@ -57,7 +62,7 @@ public class DoorInteractable : MonoBehaviour, IInteractable
             }
 
             Debug.Log($"Загрузка сцены: {targetSceneName}");
-            SceneManager.LoadScene(targetSceneName);
+            SceneTransitionManager.LoadScene(targetSceneName, targetSpawnPointId);
         }
         else
         {

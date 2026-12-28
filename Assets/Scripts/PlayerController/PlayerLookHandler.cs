@@ -10,6 +10,14 @@ public class PlayerLookHandler
         this.owner = owner;
     }
 
+    /// <summary>Resets the camera pitch to the horizon (used when placing the player at a spawn point).</summary>
+    public void ResetPitch()
+    {
+        verticalRotation = 0f;
+        if (owner.mainCamera != null)
+            owner.mainCamera.transform.localRotation = Quaternion.identity;
+    }
+
     public void LateUpdate()
     {
         if (owner.lookAction == null || owner.mainCamera == null) return;
