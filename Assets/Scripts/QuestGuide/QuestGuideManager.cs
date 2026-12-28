@@ -213,7 +213,6 @@ public sealed class QuestGuideManager : MonoBehaviour
         if (!HasCurrentStep() || steps[_currentStepIndex].QuestId != questId)
             return false;
 
-        Debug.Log($"[QuestGuide] Completed step {_currentStepIndex + 1}: {steps[_currentStepIndex].TaskText}", this);
         _currentStepIndex++;
         RefreshCurrentStep();
         return true;

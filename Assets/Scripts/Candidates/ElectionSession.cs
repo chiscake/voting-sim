@@ -201,7 +201,6 @@ public class ElectionSession : MonoBehaviour
         IsPryanikRewardClaimed = true;
         BallotResultChanged?.Invoke();
 
-        Debug.Log("ElectionSession: guard handed out the pryanik reward.");
     }
 
     public void ClearBallotResult()
