@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// HUD hotbar slot (Figma HUD): rounded square with a slot number in the top-left corner
-/// and the item name at the bottom centre.
+/// the item icon centred between them, and the item name at the bottom centre.
 /// Idle: dark hud fill, thin slate border, muted number, white name.
 /// Selected: warm paper fill, amber border, amber number, dark name.
 /// The root Image draws the border; an inset "SlotFill" child draws the fill.
@@ -20,20 +20,36 @@ public class VsHotbarSlot : MonoBehaviour
     private const string FillName = "SlotFill";
     private const string NumberName = "SlotNumber";
     private const string LabelName = "SlotName";
+    private const string IconName = "ItemIcon";
+    private const string GlowName = "ItemIconGlow";
     private const string EmptyLabel = "Пусто";
+    // Icon area sits between the slot number (top-left) and the name label (bottom band, up to ~33 px).
+    private static readonly Vector2 IconSize = new Vector2(74f, 64f);
+    private const float IconOffsetY = 9f;
+    private static readonly Vector2 GlowSize = new Vector2(84f, 74f);
+    private const int GlowTexSize = 64;
 
     private static readonly Color IdleFill = VsUiTheme.Hex("1B2536");
     private static readonly Color IdleBorder = VsUiTheme.Hex("64748B");
+    // Soft halo behind the icon: light on the dark idle slot, dark on the light selected slot.
+    private static readonly Color GlowIdle = new Color(0.85f, 0.92f, 1f, 0.22f);
+    // Much higher alpha than idle: in Linear color space a dark tint over light paper reads far weaker.
+    private static readonly Color GlowSelected = new Color(0.12f, 0.16f, 0.23f, 0.6f);
+
+    private static Sprite radialGlowSprite;
 
     [SerializeField] private VsUiTheme theme;
     [SerializeField] private Image background;
     [SerializeField] private Image fill;
     [SerializeField] private TMP_Text numberText;
     [SerializeField] private TMP_Text nameText;
+    [SerializeField] private Image iconImage;
+    [SerializeField] private Image glowImage;
     [SerializeField] private bool selected;
 
     private int slotNumber = -1;
     private string itemName;
+    private Sprite itemIcon;
 
     private void Awake()
     {
@@ -67,6 +83,7 @@ public class VsHotbarSlot : MonoBehaviour
     {
         slotNumber = number;
         itemName = item != null ? LocalizeItemName(item.itemName) : null;
+        itemIcon = item != null ? item.icon : null;
         selected = isSelected;
         Apply();
     }
@@ -164,10 +181,148 @@ public class VsHotbarSlot : MonoBehaviour
             nameText.color = c;
         }
 
-        // The design shows names, not icons; keep the icon object for compatibility but hide it.
-        Transform icon = transform.Find("ItemIcon");
-        if (icon != null && icon.gameObject.activeSelf)
-            icon.gameObject.SetActive(false);
+        ApplyIcon();
+    }
+
+    /// <summary>Shows the item icon (ItemData.icon) centred in the slot; hidden for empty slots or items without an icon.</summary>
+    private void ApplyIcon()
+    {
+        if (iconImage == null)
+        {
+            Transform existing = transform.Find(IconName);
+            if (existing != null)
+                iconImage = existing.GetComponent<Image>();
+        }
+        if (iconImage == null)
+        {
+            var go = new GameObject(IconName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(transform, false);
+            iconImage = go.GetComponent<Image>();
+        }
+
+        bool show = itemIcon != null && !string.IsNullOrEmpty(itemName);
+        if (iconImage.gameObject.activeSelf != show)
+            iconImage.gameObject.SetActive(show);
+        ApplyGlow(show);
+        if (!show)
+        {
+            iconImage.sprite = null;
+            return;
+        }
+
+        var irt = iconImage.rectTransform;
+        irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.5f);
+        irt.pivot = new Vector2(0.5f, 0.5f);
+        irt.anchoredPosition = new Vector2(0f, IconOffsetY);
+        irt.sizeDelta = IconSize;
+        irt.localScale = Vector3.one;
+        irt.localRotation = Quaternion.identity;
+
+        iconImage.sprite = itemIcon;
+        iconImage.color = Color.white;
+        iconImage.type = Image.Type.Simple;
+        iconImage.preserveAspect = true;
+        iconImage.raycastTarget = false;
+        iconImage.enabled = true;
+
+        // Draw above the fill and the glow, below the number and the name.
+        if (glowImage != null)
+            iconImage.transform.SetSiblingIndex(glowImage.transform.GetSiblingIndex() + 1);
+        else if (fill != null)
+            iconImage.transform.SetSiblingIndex(fill.transform.GetSiblingIndex() + 1);
+        if (numberText != null)
+            numberText.transform.SetAsLastSibling();
+        if (nameText != null)
+            nameText.transform.SetAsLastSibling();
+    }
+
+
+    /// <summary>Soft radial halo behind the item icon. Created only at runtime, never from OnValidate.</summary>
+    private void ApplyGlow(bool show)
+    {
+        if (glowImage == null)
+        {
+            Transform existing = transform.Find(GlowName);
+            if (existing != null)
+                glowImage = existing.GetComponent<Image>();
+        }
+        if (glowImage == null)
+        {
+            var go = new GameObject(GlowName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(transform, false);
+            glowImage = go.GetComponent<Image>();
+        }
+
+        if (glowImage.gameObject.activeSelf != show)
+            glowImage.gameObject.SetActive(show);
+        if (!show)
+            return;
+
+        var grt = glowImage.rectTransform;
+        grt.anchorMin = grt.anchorMax = new Vector2(0.5f, 0.5f);
+        grt.pivot = new Vector2(0.5f, 0.5f);
+        grt.anchoredPosition = new Vector2(0f, IconOffsetY);
+        grt.sizeDelta = GlowSize;
+        grt.localScale = Vector3.one;
+        grt.localRotation = Quaternion.identity;
+
+        glowImage.sprite = GetRadialGlowSprite();
+        var activeTheme = theme != null ? theme : VsUiTheme.Active;
+        Color glow = selected ? GlowSelected : GlowIdle;
+        float intensity = activeTheme == null ? 1f
+            : selected ? activeTheme.hotbarGlowIntensitySelected : activeTheme.hotbarGlowIntensity;
+        glow.a = Mathf.Clamp01(glow.a * intensity);
+        glowImage.color = glow;
+        glowImage.type = Image.Type.Simple;
+        glowImage.preserveAspect = false;
+        glowImage.raycastTarget = false;
+        glowImage.enabled = true;
+
+        // Above SlotFill, below ItemIcon.
+        if (fill != null)
+            glowImage.transform.SetSiblingIndex(fill.transform.GetSiblingIndex() + 1);
+        else
+            glowImage.transform.SetAsFirstSibling();
+    }
+
+    private static Sprite GetRadialGlowSprite()
+    {
+        if (radialGlowSprite != null)
+            return radialGlowSprite;
+
+        var tex = new Texture2D(GlowTexSize, GlowTexSize, TextureFormat.RGBA32, false)
+        {
+            name = "VsHotbarSlotGlow",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        var pixels = new Color32[GlowTexSize * GlowTexSize];
+        float center = (GlowTexSize - 1) * 0.5f;
+        float radius = center;
+        for (int y = 0; y < GlowTexSize; y++)
+        {
+            for (int x = 0; x < GlowTexSize; x++)
+            {
+                float dx = (x - center) / radius;
+                float dy = (y - center) / radius;
+                float t = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = 0f;
+                if (t < 1f)
+                {
+                    float k = 1f - t;
+                    a = k * k;
+                }
+                pixels[y * GlowTexSize + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+            }
+        }
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+
+        radialGlowSprite = Sprite.Create(tex, new Rect(0f, 0f, GlowTexSize, GlowTexSize), new Vector2(0.5f, 0.5f), 100f);
+        radialGlowSprite.name = "VsHotbarSlotGlow";
+        radialGlowSprite.hideFlags = HideFlags.HideAndDontSave;
+        return radialGlowSprite;
     }
 
     private void EnsureVisuals(VsUiTheme t)

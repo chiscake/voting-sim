@@ -65,6 +65,10 @@ public class VsUiTheme : ScriptableObject
     public float radiusPill = 999f;
 
     [Header("Effects")]
+    [Tooltip("Light halo behind icons in idle (dark) hotbar slots. 0 = off, 1 = default.")]
+    [Range(0f, 4f)] public float hotbarGlowIntensity = 1f;
+    [Tooltip("Dark halo behind the icon in the selected (light) hotbar slot. 0 = off, 1 = default.")]
+    [Range(0f, 4f)] public float hotbarGlowIntensitySelected = 1f;
     public float lipOffsetNormal = 4f;
     public float lipOffsetPressed = 1f;
     public float buttonPressSink = 3f;
