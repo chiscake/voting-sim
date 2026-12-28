@@ -50,8 +50,44 @@ public class PlayerInventoryHandler
             }
         }
 
+        RestoreCarriedInventory();
         UpdateUI();
         UpdateHandItemVisual();
+    }
+
+    private void RestoreCarriedInventory()
+    {
+        PlayerData data = PlayerData.Instance != null
+            ? PlayerData.Instance
+            : Object.FindAnyObjectByType<PlayerData>();
+        if (data == null || !data.TryGetCarriedInventory(out ItemData[] items, out int selectedSlot))
+            return;
+
+        int count = Mathf.Min(inventory.Length, items.Length);
+        for (int i = 0; i < count; i++)
+            inventory[i].itemData = items[i];
+
+        selectedSlotIndex = selectedSlot >= 0 && selectedSlot < inventory.Length && !inventory[selectedSlot].IsEmpty
+            ? selectedSlot
+            : -1;
+    }
+
+    private void SaveCarriedInventory()
+    {
+        if (inventory == null)
+            return;
+
+        PlayerData data = PlayerData.Instance != null
+            ? PlayerData.Instance
+            : PlayerData.EnsureExists();
+        if (data == null)
+            return;
+
+        ItemData[] items = new ItemData[inventory.Length];
+        for (int i = 0; i < inventory.Length; i++)
+            items[i] = inventory[i].itemData;
+
+        data.SetCarriedInventory(items, selectedSlotIndex);
     }
 
     public void Update()
@@ -153,6 +189,7 @@ public class PlayerInventoryHandler
             inventory[i].itemData = null;
             UpdateUI();
             UpdateHandItemVisual();
+            SaveCarriedInventory();
             return true;
         }
         return false;
@@ -207,6 +244,7 @@ public class PlayerInventoryHandler
         selectedSlotIndex = index;
         UpdateUI();
         UpdateHandItemVisual();
+        SaveCarriedInventory();
     }
 
     /// <summary>
@@ -217,6 +255,7 @@ public class PlayerInventoryHandler
         selectedSlotIndex = -1;
         UpdateUI();
         UpdateHandItemVisual();
+        SaveCarriedInventory();
         Debug.Log("Руки освобождены.");
     }
 
@@ -345,6 +384,7 @@ public class PlayerInventoryHandler
             slot.itemData = null;
             UpdateUI();
             UpdateHandItemVisual(); // Модель из руки пропадет
+            SaveCarriedInventory();
         }
     }
 

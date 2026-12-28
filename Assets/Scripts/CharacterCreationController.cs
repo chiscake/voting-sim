@@ -521,6 +521,9 @@ public class CharacterCreationController : MonoBehaviour
         else
             Debug.LogError("CharacterCreationController: candidateCatalog is not assigned.");
 
+        // A persistent guide can survive returning to the main menu; start a fresh quest run.
+        QuestGuideManager.ResetProgressForNewGame();
+
         SceneManager.LoadScene(gameSceneName);
     }
 }

@@ -22,6 +22,10 @@ public class PlayerData : MonoBehaviour
     public string expiryDate;
     private bool isPassportGenerated = false;
 
+    [System.NonSerialized] private ItemData[] carriedInventory;
+    [System.NonSerialized] private int carriedSelectedSlot = -1;
+    [System.NonSerialized] private bool hasCarriedInventory;
+
     public const string Nationality = "REPUBLIC OF BELARUS";
     public const string Authority = "MINISTRY OF INTERNAL AFFAIRS";
     public const string DocumentType = "P";
@@ -61,6 +65,39 @@ public class PlayerData : MonoBehaviour
         selectedModelIndex = modelIndex;
         selectedPortrait = portrait;
         isPassportGenerated = false;
+        ClearCarriedInventory();
+    }
+
+    public bool TryGetCarriedInventory(out ItemData[] items, out int selectedSlot)
+    {
+        if (!hasCarriedInventory || carriedInventory == null)
+        {
+            items = null;
+            selectedSlot = -1;
+            return false;
+        }
+
+        items = new ItemData[carriedInventory.Length];
+        System.Array.Copy(carriedInventory, items, carriedInventory.Length);
+        selectedSlot = carriedSelectedSlot;
+        return true;
+    }
+
+    public void SetCarriedInventory(ItemData[] items, int selectedSlot)
+    {
+        int count = items != null ? items.Length : 0;
+        carriedInventory = new ItemData[count];
+        if (count > 0)
+            System.Array.Copy(items, carriedInventory, count);
+        carriedSelectedSlot = selectedSlot;
+        hasCarriedInventory = true;
+    }
+
+    public void ClearCarriedInventory()
+    {
+        carriedInventory = null;
+        carriedSelectedSlot = -1;
+        hasCarriedInventory = false;
     }
 
     public void GeneratePassportDataIfNeeded()

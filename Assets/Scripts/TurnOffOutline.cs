@@ -7,6 +7,7 @@ public class TurnOffOutline : MonoBehaviour
     void Start()
     {
         currentOutline = GetComponent<Outline>();
-        currentOutline.enabled = false;
+        if (currentOutline != null && !QuestTarget.IsQuestHighlightedOutline(currentOutline))
+            currentOutline.enabled = false;
     }
 }

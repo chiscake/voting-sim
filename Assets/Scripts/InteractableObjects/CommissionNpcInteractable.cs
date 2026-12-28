@@ -26,6 +26,14 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
     [Header("Prompts")]
     [SerializeField] private string givePassportPromptText = "[E] Отдать паспорт";
 
+    [Header("Quest Guide")]
+    [Tooltip("Quest step for picking up the returned passport. 0 disables the target.")]
+    [SerializeField, Min(0)] private int passportQuestId = 6;
+    [Tooltip("Quest step for picking up the issued ballot. 0 disables the target.")]
+    [SerializeField, Min(0)] private int ballotQuestId = 5;
+    [Tooltip("Local offset of the navigation line end point from a spawned item.")]
+    [SerializeField] private Vector3 questNavigationPointOffset = new Vector3(0f, 0.1f, 0f);
+
     private PlayerController _player;
     private bool _handoverStarted;
     private bool _handoverFinished;
@@ -122,6 +130,36 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
         {
             body.isKinematic = true;
             body.useGravity = false;
+        }
+
+        int questId = objectName == "Passport_OnDesk"
+            ? passportQuestId
+            : objectName == "Ballot_OnDesk" ? ballotQuestId : 0;
+        if (questId > 0)
+            AttachQuestTarget(spawned, questId);
+    }
+
+    private void AttachQuestTarget(GameObject spawned, int questId)
+    {
+        bool wasActive = spawned.activeSelf;
+        if (wasActive)
+            spawned.SetActive(false);
+
+        try
+        {
+            QuestTarget target = spawned.AddComponent<QuestTarget>();
+
+            Transform navigation = new GameObject("Navigation Point").transform;
+            navigation.SetParent(spawned.transform, false);
+            navigation.localPosition = questNavigationPointOffset;
+            navigation.localRotation = Quaternion.identity;
+
+            target.ConfigureRuntime(questId, QuestInteractionTrigger.Pickup, navigation);
+        }
+        finally
+        {
+            if (wasActive)
+                spawned.SetActive(true);
         }
     }
 }
