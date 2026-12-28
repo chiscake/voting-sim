@@ -114,6 +114,50 @@ public class VsUiTheme : ScriptableObject
     [Tooltip("Full-circle 9-slice for radius/pill (999) HUD capsules like KeyHint.")]
     public Sprite pillSprite;
 
+    /// <summary>
+    /// Theme for runtime-created HUD elements. <see cref="Active"/> is only assigned by the editor bootstrap,
+    /// so at runtime fall back to the theme asset already loaded through serialized references (slots, panels).
+    /// </summary>
+    public static VsUiTheme Resolve(VsUiTheme preferred = null)
+    {
+        if (preferred != null)
+            return preferred;
+        if (Active != null)
+            return Active;
+        var loaded = Resources.FindObjectsOfTypeAll<VsUiTheme>();
+        VsUiTheme fallback = null;
+        for (int i = 0; i < loaded.Length; i++)
+        {
+            if (loaded[i] == null)
+                continue;
+            if (loaded[i].roundedSprite != null || loaded[i].pillSprite != null)
+                return loaded[i];
+            if (fallback == null)
+                fallback = loaded[i];
+        }
+        return fallback;
+    }
+
+    /// <summary>
+    /// Assigns a sliced 9-slice sprite and scales its borders so the drawn corner radius equals <paramref name="radius"/>.
+    /// Rendered border = spriteBorder * referencePixelsPerUnit / (spritePixelsPerUnit * multiplier),
+    /// which reduces to spriteBorder / multiplier when both PPU values are 100.
+    /// </summary>
+    public static void ApplyRoundedSprite(UnityEngine.UI.Image image, Sprite sprite, float radius)
+    {
+        if (image == null || sprite == null)
+            return;
+        image.sprite = sprite;
+        image.type = UnityEngine.UI.Image.Type.Sliced;
+        float borderPx = Mathf.Max(1f, sprite.border.x);
+        float spritePpu = sprite.pixelsPerUnit > 0f ? sprite.pixelsPerUnit : 100f;
+        float referencePpu = 100f;
+        var canvas = image.canvas;
+        if (canvas != null && canvas.rootCanvas != null && canvas.rootCanvas.referencePixelsPerUnit > 0f)
+            referencePpu = canvas.rootCanvas.referencePixelsPerUnit;
+        image.pixelsPerUnitMultiplier = borderPx * referencePpu / (spritePpu * Mathf.Max(1f, radius));
+    }
+
     public void MakeActive()
     {
         Active = this;

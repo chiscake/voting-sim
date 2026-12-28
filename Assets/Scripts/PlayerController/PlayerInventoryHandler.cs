@@ -32,7 +32,18 @@ public class PlayerInventoryHandler
             inventorySlotsParent = panelObj.transform;
         }
 
-        int slotCount = inventorySlotsParent != null ? inventorySlotsParent.childCount : 3;
+        // Only hotbar slot children count (the panel may also hold decorative HUD children).
+        var slotChildren = new List<GameObject>();
+        if (inventorySlotsParent != null)
+        {
+            foreach (Transform child in inventorySlotsParent)
+            {
+                if (child.GetComponent<VsHotbarSlot>() != null || child.Find("ItemIcon") != null)
+                    slotChildren.Add(child.gameObject);
+            }
+        }
+
+        int slotCount = inventorySlotsParent != null ? slotChildren.Count : 3;
         owner.inventorySize = slotCount;
 
         inventory = new InventorySlot[slotCount];
@@ -42,13 +53,7 @@ public class PlayerInventoryHandler
         }
 
         spawnedSlots.Clear();
-        if (inventorySlotsParent != null)
-        {
-            foreach (Transform child in inventorySlotsParent)
-            {
-                spawnedSlots.Add(child.gameObject);
-            }
-        }
+        spawnedSlots.AddRange(slotChildren);
 
         RestoreCarriedInventory();
         UpdateUI();
@@ -393,6 +398,17 @@ public class PlayerInventoryHandler
         for (int i = 0; i < spawnedSlots.Count; i++)
         {
             GameObject slotObj = spawnedSlots[i];
+            bool isSelected = i == selectedSlotIndex;
+            ItemData item = inventory[i].IsEmpty ? null : inventory[i].itemData;
+
+            VsHotbarSlot hotbarSlot = slotObj.GetComponent<VsHotbarSlot>();
+            if (hotbarSlot != null)
+            {
+                // Figma HUD slot: number top-left, item name at the bottom, light selected style.
+                hotbarSlot.SetContent(i + 1, item, isSelected);
+                continue;
+            }
+
             Image slotBg = slotObj.GetComponent<Image>();
 
             Transform iconTransform = slotObj.transform.Find("ItemIcon");
@@ -401,15 +417,15 @@ public class PlayerInventoryHandler
             if (slotBg != null)
             {
                 // Подсвечиваем активный слот только если selectedSlotIndex совпадает
-                slotBg.color = (i == selectedSlotIndex) ? new Color(1f, 0.9f, 0.3f, 1f) : Color.white;
+                slotBg.color = isSelected ? new Color(1f, 0.9f, 0.3f, 1f) : Color.white;
             }
 
             if (iconImg != null)
             {
-                if (!inventory[i].IsEmpty && inventory[i].itemData.icon != null)
+                if (item != null && item.icon != null)
                 {
                     iconImg.gameObject.SetActive(true);
-                    iconImg.sprite = inventory[i].itemData.icon;
+                    iconImg.sprite = item.icon;
                 }
                 else
                 {
