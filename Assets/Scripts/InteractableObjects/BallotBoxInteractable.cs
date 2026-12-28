@@ -11,7 +11,7 @@ using UnityEngine;
 /// <see cref="ElectionSession.MarkBallotCastInUrn"/>.
 /// </summary>
 [DisallowMultipleComponent]
-public class BallotBoxInteractable : MonoBehaviour, IInteractable
+public class BallotBoxInteractable : MonoBehaviour, IInteractable, IQuestInteractionGate
 {
     [Header("Items")]
     [SerializeField] private ItemData ballotItem;
@@ -61,6 +61,16 @@ public class BallotBoxInteractable : MonoBehaviour, IInteractable
             return takeInHandPromptText;
 
         return string.Empty;
+    }
+
+    public bool CanCompleteQuestInteraction(QuestInteractionTrigger trigger)
+    {
+        if (trigger != QuestInteractionTrigger.Primary || _isInserting || ballotItem == null)
+            return false;
+
+        PlayerController player = ResolvePlayer();
+        PlayerInventoryHandler inventory = player != null ? player.InventoryHandler : null;
+        return inventory != null && inventory.GetSelectedItemData() == ballotItem;
     }
 
     public void Interact(PlayerController player)

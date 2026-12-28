@@ -17,6 +17,7 @@ public static class BuildPryanikProps
     private const string MatDir = "Assets/Art/Shared/Materials";
     private const string ModelsDir = "Assets/Art/Shared/Models";
     private const string PrefabDir = "Assets/Art/Shared/Prefabs";
+    private const string InventoryDir = "Assets/Inventory";
     private const string PollingScene = "Assets/Scenes/PollingStation.unity";
     private const string HomeScene = "Assets/Scenes/Home.unity";
 
@@ -69,6 +70,7 @@ public static class BuildPryanikProps
         AssetDatabase.Refresh();
 
         EnsureFolder(PrefabDir);
+        EnsureFolder(InventoryDir);
 
         ConfigureTextures(sb);
         CreateMaterials(sb);
@@ -87,18 +89,23 @@ public static class BuildPryanikProps
             sb.AppendLine("Imported " + path);
         }
 
+        ItemData pryanikItem = EnsurePryanikItemData(sb);
         string unwrappedPrefab = CreateWrapper(
             "Pryanik",
             ModelsDir + "/Pryanik.fbx",
             new Vector3(0f, UnwrappedHeight * 0.5f, 0f),
             new Vector3(UnwrappedSizeX, UnwrappedHeight, UnwrappedSizeZ),
-            sb);
+            sb,
+            pryanikItem);
         string wrappedPrefab = CreateWrapper(
             "PryanikWrapped",
             ModelsDir + "/PryanikWrapped.fbx",
             new Vector3(0f, WrappedHeight * 0.5f, 0f),
             new Vector3(WrappedSizeX, WrappedHeight, WrappedSizeZ),
             sb);
+
+        pryanikItem.itemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(unwrappedPrefab);
+        EditorUtility.SetDirty(pryanikItem);
 
         PlaceOnPollingStation(wrappedPrefab, sb);
         PlaceOnHome(unwrappedPrefab, sb);
@@ -258,12 +265,47 @@ public static class BuildPryanikProps
         }
     }
 
+    private static ItemData EnsurePryanikItemData(StringBuilder sb)
+    {
+        string path = InventoryDir + "/PryanikItem.asset";
+        var itemData = AssetDatabase.LoadAssetAtPath<ItemData>(path);
+        if (itemData == null)
+        {
+            itemData = ScriptableObject.CreateInstance<ItemData>();
+            AssetDatabase.CreateAsset(itemData, path);
+            sb.AppendLine("Created " + path);
+        }
+        itemData.itemName = "Pryanik";
+        EditorUtility.SetDirty(itemData);
+        return itemData;
+    }
+
+    private static void ConfigurePickable(GameObject root, ItemData itemData, StringBuilder sb)
+    {
+        var rb = root.AddComponent<Rigidbody>();
+        rb.mass = 1f;
+        rb.useGravity = true;
+        rb.isKinematic = false;
+
+        var outline = root.AddComponent<Outline>();
+        outline.OutlineMode = Outline.Mode.OutlineVisible;
+        outline.OutlineColor = Color.white;
+        outline.OutlineWidth = 10f;
+
+        root.AddComponent<TurnOffOutline>();
+
+        var worldItem = root.AddComponent<WorldItem>();
+        worldItem.itemData = itemData;
+        sb.AppendLine("Configured pickable item: " + root.name + " -> " + itemData.name);
+    }
+
     private static string CreateWrapper(
         string name,
         string fbxPath,
         Vector3 colliderCenter,
         Vector3 colliderSize,
-        StringBuilder sb)
+        StringBuilder sb,
+        ItemData pickableItemData = null)
     {
         var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
         if (fbx == null)
@@ -289,6 +331,9 @@ public static class BuildPryanikProps
         var bc = body.AddComponent<BoxCollider>();
         bc.center = colliderCenter;
         bc.size = colliderSize;
+
+        if (pickableItemData != null)
+            ConfigurePickable(root, pickableItemData, sb);
 
         string prefabPath = PrefabDir + "/" + name + ".prefab";
         PrefabUtility.SaveAsPrefabAsset(root, prefabPath);

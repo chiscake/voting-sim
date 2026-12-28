@@ -60,6 +60,8 @@ GameObject:
   - component: {fileID: 3630591788702632248}
   - component: {fileID: 9052428374437312451}
   - component: {fileID: 8669871949230253369}
+  - component: {fileID: 97921332526957139}
+  - component: {fileID: 3949007354688589530}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -244,6 +246,7 @@ MonoBehaviour:
   phoneCanvas: {fileID: 5607124701324572514}
   screenPresenter: {fileID: 0}
   maxRayDistance: 5
+  scrollMultiplier: 1
 --- !u!114 &8669871949230253369
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -262,6 +265,151 @@ MonoBehaviour:
   bodyLocalOffset: {x: 0, y: 0, z: -0.08}
   runExtraBackOffset: -0.25
   modelScale: 0.93
+--- !u!82 &97921332526957139
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3295273990304135286}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &3949007354688589530
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3295273990304135286}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d1c7d4a3f8f4b77a2a3c6b8e4f1d902, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAudioController
+  audioSource: {fileID: 97921332526957139}
+  outputMixerGroup: {fileID: 0}
+  spatialBlend: 0
+  rolloffMode: 0
+  minDistance: 1
+  maxDistance: 18
+  audioPriority: 128
+  volume: 0.25
+  volumeVariation: 0.05
+  pitch: 1
+  pitchVariation: 0.1
+  footstepClips:
+  - {fileID: 8300000, guid: ede933cc61b46634880116acfa1f78eb, type: 3}
+  - {fileID: 8300000, guid: 9c92aa40e5a50ee45a40d3fc6254cb1d, type: 3}
+  probabilityAdjustment: 0.1
+  walkStepsPerSecond: 1.5
+  runStepsPerSecond: 3
+  minimumMovementSpeed: 0.15
+  playImmediatelyOnMove: 1
+  minimumStepInterval: 0.12
+  groundGracePeriod: 0.15
+  movementGracePeriod: 0.12
+  landingClips:
+  - {fileID: 8300000, guid: 35c9313a7fcb01e4ca8eaf67db87127e, type: 3}
+  - {fileID: 8300000, guid: 2e2299127906aec4eb9500eb0da16616, type: 3}
+  requireJumpTakeoff: 1
+  minimumTakeoffUpwardSpeed: 0.1
+  minimumAirborneDuration: 0.12
+  landingGroundConfirmationTime: 0.01
+  landingVolumeMultiplier: 1
+  landingPitchMultiplier: 1
+  requireGrounded: 1
+  ignoreWhileSitting: 1
+  ignoreWhilePaused: 1
+  ignoreDuringDrawingMode: 1
+  useUnscaledTime: 0
 --- !u!1 &5533045825753941713
 GameObject:
   m_ObjectHideFlags: 0
@@ -848,7 +996,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4901596767482518402, guid: a9e4b439427ccd44fa4f514f701c5dcf, type: 3}
       propertyPath: m_fontSize
-      value: 32
+      value: 41.6
       objectReference: {fileID: 0}
     - target: {fileID: 4901596767482518402, guid: a9e4b439427ccd44fa4f514f701c5dcf, type: 3}
       propertyPath: m_fontAsset
@@ -856,11 +1004,11 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: 19c320f64ec72b5499f0990028e10693, type: 2}
     - target: {fileID: 4901596767482518402, guid: a9e4b439427ccd44fa4f514f701c5dcf, type: 3}
       propertyPath: m_lineSpacing
-      value: 25
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4901596767482518402, guid: a9e4b439427ccd44fa4f514f701c5dcf, type: 3}
       propertyPath: m_fontSizeBase
-      value: 32
+      value: 41.6
       objectReference: {fileID: 0}
     - target: {fileID: 4901596767482518402, guid: a9e4b439427ccd44fa4f514f701c5dcf, type: 3}
       propertyPath: m_sharedMaterial
@@ -1318,10 +1466,43 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhoneViewCameraAnchor
   cameraTransform: {fileID: 4879578820398377275}
+  viewSettings:
+    centerPosition: {x: 0, y: 0, z: 0.45}
+    euler: {x: 90, y: 180, z: 0}
+    scale: 1
+    transitionSpeed: 6
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    enableZoom: 1
+    zoomedFov: 21
+    fovLerpSpeed: 12
+  hiddenSlideDistance: 0.32
   offsetLocalPosition: {x: 0, y: 0, z: 0.45}
   offsetLocalEuler: {x: 90, y: 180, z: 0}
   uniformScale: 1
-  hiddenSlideDistance: 0.32
+  viewSettingsMigrated: 1
 --- !u!23 &7718167533269920771 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 2848064410474348680, guid: 37263f8613a602a44b44c29dda86137e, type: 3}

@@ -16,7 +16,7 @@ using UnityEngine.InputSystem;
 /// that appears on the table on the voter's side of the stand, or pressing Esc (optional).
 /// </summary>
 [DisallowMultipleComponent]
-public class BallotBoothInteractable : MonoBehaviour, IInteractable
+public class BallotBoothInteractable : MonoBehaviour, IInteractable, IQuestInteractionGate
 {
     private enum BoothState
     {
@@ -91,6 +91,10 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
     [SerializeField] private string placePromptText = "[E] Положить бюллетень на стол";
     [SerializeField] private string takeInHandPromptText = "Возьмите бюллетень в руку";
 
+    [Header("Quest Guide")]
+    [Tooltip("Quest step completed immediately when voting is finished. 0 disables.")]
+    [SerializeField, Min(0)] private int finishVotingQuestId = 8;
+
     private BoothState _state = BoothState.Idle;
     private PlayerController _player;
     private Camera _camera;
@@ -144,6 +148,16 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
             return takeInHandPromptText;
 
         return string.Empty;
+    }
+
+    public bool CanCompleteQuestInteraction(QuestInteractionTrigger trigger)
+    {
+        if (trigger != QuestInteractionTrigger.Primary || _state != BoothState.Idle || ballotItem == null)
+            return false;
+
+        PlayerController player = ResolvePlayer();
+        PlayerInventoryHandler inventory = player != null ? player.InventoryHandler : null;
+        return inventory != null && inventory.GetSelectedItemData() == ballotItem;
     }
 
     public void Interact(PlayerController player)
@@ -558,6 +572,9 @@ public class BallotBoothInteractable : MonoBehaviour, IInteractable
     {
         if (_state != BoothState.Voting && _state != BoothState.Entering)
             return;
+
+        if (finishVotingQuestId > 0)
+            QuestGuideManager.NotifyQuestEvent(finishVotingQuestId);
 
         if (_transitionRoutine != null)
         {

@@ -62,6 +62,23 @@ public class Outline : MonoBehaviour {
 
   private bool needsUpdate;
 
+  private bool depthOccluded;
+
+  /// <summary>
+  /// When enabled, both the stencil mask and the outline are depth-tested against scene geometry,
+  /// so the outline is hidden behind walls and other objects instead of drawing over them.
+  /// </summary>
+  public void SetDepthOccluded(bool enabled) {
+    if (depthOccluded == enabled)
+      return;
+
+    depthOccluded = enabled;
+    needsUpdate = true;
+
+    if (outlineMaskMaterial != null && outlineFillMaterials != null)
+      UpdateMaterialProperties();
+  }
+
   void Awake() {
 
     // Cache renderers
@@ -177,6 +194,12 @@ public class Outline : MonoBehaviour {
     var fillTest = outlineMode == Mode.OutlineVisible ? lessEqual
       : outlineMode == Mode.OutlineHidden || outlineMode == Mode.SilhouetteOnly ? greater
       : always;
+
+    if (depthOccluded) {
+      maskTest = lessEqual;
+      fillTest = lessEqual;
+    }
+
     var width = outlineMode == Mode.SilhouetteOnly ? 0f : outlineWidth;
 
     outlineMaskMaterial.SetFloat("_ZTest", (float)maskTest);
@@ -185,6 +208,10 @@ public class Outline : MonoBehaviour {
       material.SetColor("_OutlineColor", outlineColor);
       material.SetFloat("_ZTest", (float)fillTest);
       material.SetFloat("_OutlineWidth", width);
+
+      // A large depth pull can make the outline bleed through thin walls or nearby objects.
+      if (depthOccluded && material.HasProperty("_DepthPull"))
+        material.SetFloat("_DepthPull", 0.0002f);
     }
   }
 }

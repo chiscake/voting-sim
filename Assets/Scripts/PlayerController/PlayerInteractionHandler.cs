@@ -51,13 +51,34 @@ public class PlayerInteractionHandler
                 IInteractable interactable = GetPrimaryInteractable(hit.collider);
                 if (interactable != null)
                 {
+                    QuestTarget questTarget = hit.collider.GetComponentInParent<QuestTarget>();
+                    int questId = questTarget != null ? questTarget.QuestId : 0;
+                    bool isActionAvailable = interactable is not IQuestInteractionGate gate ||
+                        gate.CanCompleteQuestInteraction(QuestInteractionTrigger.Primary);
+                    bool shouldCompleteQuest = questId > 0 &&
+                        questTarget.ShouldCompleteOn(QuestInteractionTrigger.Primary) &&
+                        isActionAvailable &&
+                        !string.IsNullOrWhiteSpace(interactable.GetInteractPrompt());
+
+                    // Complete before Interact: a door may immediately start loading another scene.
+                    if (shouldCompleteQuest)
+                        QuestGuideManager.NotifyTargetInteraction(questId);
+
                     interactable.Interact(owner);
                 }
                 else
                 {
                     WorldItem worldItem = hit.collider.GetComponentInParent<WorldItem>();
-                    if (worldItem != null && owner.InventoryHandler != null)
-                        owner.InventoryHandler.TryPickUp(worldItem);
+                    QuestTarget questTarget = hit.collider.GetComponentInParent<QuestTarget>();
+                    int questId = questTarget != null ? questTarget.QuestId : 0;
+                    bool shouldCompleteQuest = questId > 0 &&
+                        questTarget.ShouldCompleteOn(QuestInteractionTrigger.Pickup);
+
+                    if (worldItem != null && owner.InventoryHandler != null &&
+                        owner.InventoryHandler.TryPickUp(worldItem) && shouldCompleteQuest)
+                    {
+                        QuestGuideManager.NotifyTargetInteraction(questId);
+                    }
                 }
             }
         }
@@ -69,7 +90,16 @@ public class PlayerInteractionHandler
             {
                 ISecondaryInteractable secondary = GetSecondaryInteractable(hit.collider);
                 if (secondary != null && secondary.CanSecondaryInteract(owner))
+                {
+                    QuestTarget questTarget = hit.collider.GetComponentInParent<QuestTarget>();
+                    int questId = questTarget != null ? questTarget.QuestId : 0;
+                    bool shouldCompleteQuest = questId > 0 &&
+                        questTarget.ShouldCompleteOn(QuestInteractionTrigger.Secondary);
+
                     secondary.SecondaryInteract(owner);
+                    if (shouldCompleteQuest)
+                        QuestGuideManager.NotifyTargetInteraction(questId);
+                }
             }
         }
     }
@@ -194,7 +224,8 @@ public class PlayerInteractionHandler
     {
         if (currentOutline != null)
         {
-            currentOutline.enabled = false;
+            if (!QuestTarget.IsQuestHighlightedOutline(currentOutline))
+                currentOutline.enabled = false;
             currentOutline = null;
         }
     }
