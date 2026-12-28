@@ -184,6 +184,8 @@ public class BallotBoxInteractable : MonoBehaviour, IInteractable, IQuestInterac
                 {
                     body.isKinematic = false;
                     body.useGravity = true;
+                    // The 1 mm sheet would tunnel through the one-sided pile mesh with discrete detection.
+                    body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                     body.WakeUp();
                 }
             }
