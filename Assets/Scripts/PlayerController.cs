@@ -75,6 +75,8 @@ public class PlayerController : MonoBehaviour
     public TextMeshProUGUI interactionPromptText;
     [SerializeField] private VsKeyHint interactionKeyHint;
     public VsKeyHint InteractionKeyHint => interactionKeyHint;
+    public InputActionReference PauseActionReference => pauseActionReference;
+    public InputActionReference OpenBrowserActionReference => openBrowserActionReference;
 
     [Header("Phone FOV Zoom")]
     [Tooltip("Gameplay camera FOV while the phone modal is open (default standing FOV is typically ~60).")]
