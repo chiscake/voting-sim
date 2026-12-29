@@ -7,8 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_Glass
-    second: {fileID: 2100000, guid: e79ed9f940761964e8e6db7220dc8004, type: 2}
+      name: M_Street_BuildingGlass
+    second: {fileID: 2100000, guid: 50d44c3357dc5834db0657f186fe244e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

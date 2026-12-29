@@ -42,11 +42,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_Glass
-    second: {fileID: 2100000, guid: e79ed9f940761964e8e6db7220dc8004, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: M_GlossyMetal
     second: {fileID: 2100000, guid: 13c346632ac52c94285e4af04baf65c4, type: 2}
   - first:
@@ -159,6 +154,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_WhitePlaster
     second: {fileID: 2100000, guid: c19475bcf5ace9b44b451c42c76e3fe8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_WindowGlass
+    second: {fileID: 2100000, guid: 259af2c13cc134d469903864c5be5a71, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

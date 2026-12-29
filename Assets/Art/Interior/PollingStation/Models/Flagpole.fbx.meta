@@ -32,11 +32,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Glass
-    second: {fileID: 2100000, guid: e79ed9f940761964e8e6db7220dc8004, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: GlossyMetal
     second: {fileID: 2100000, guid: 13c346632ac52c94285e4af04baf65c4, type: 2}
   - first:
@@ -74,11 +69,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_FrostedGlass
     second: {fileID: 2100000, guid: ce0823a581a408d4b90b421e6b881ece, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Glass
-    second: {fileID: 2100000, guid: e79ed9f940761964e8e6db7220dc8004, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

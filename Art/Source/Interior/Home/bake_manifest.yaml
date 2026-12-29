@@ -130,9 +130,9 @@ materials:
     roughness: 0.25
     metallic: 0
 
-  - assembly: M_Glass
+  - assembly: M_WindowGlass
     mode: flat
-    unity_mat: Assets/Art/Shared/Materials/M_Glass.mat
+    unity_mat: Assets/Art/Shared/Materials/M_WindowGlass.mat
     roughness: 0.02
     metallic: 0
 
