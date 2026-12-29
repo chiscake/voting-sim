@@ -156,7 +156,7 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 
 ## Git / LFS
 
-- Branch work away from `main` for features (e.g. greybox station).
+- Branch work away from `main` for features. **Branch naming:** long-lived topic branches `feat/<system>` (e.g. `feat/hud`, `feat/menu`, `feat/polling-station`); a sub-topic is `feat/<system>/<subsystem>` (e.g. `feat/audio/sfx`). Names are English kebab-case. Git cannot keep `feat/audio` and `feat/audio/sfx` at the same time, so a parent branch must be removed (or never created) before its sub-branches. Topic branches are periodically merged into `main` and then fast-forwarded back to `main`.
 - **Commit message format (all branches):** [Conventional Commits](https://www.conventionalcommits.org/) with a **bulleted body**.
   - Subject: `type: short description` — types include `feat`, `fix`, `docs`, `refactor`, `style`, `test`, `chore`, `build`, `ci`, `perf`.
   - Body: bullet list of what changed (`- …`).
@@ -173,6 +173,8 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
     ```
 
 - **Merging into `main`:** merge commit must use the same format and **summarize** what the branch adds (not a bare `Merge branch …`).
+  - Write the summary from `main`'s point of view: only what changes compared to `main`. Do not mention bugs that were introduced and fixed inside the branch itself; list a fix only if the bug already existed in `main`.
+- **Bug-fix provenance on feature branches:** after describing a fix in a commit body, note where the bug came from, e.g. `(bug introduced in <hash> on this branch)` or `(bug existed in main)`, so the merge summary can tell them apart.
 - `.gitattributes`: text/diff for C#/shaders; `merge=unityyamlmerge` + `eol=lf` for Unity YAML; Git LFS for images, audio, video, 3D, fonts, `.dll`, `.unitypackage`, etc. Also LFS for `.blend` / `.fbx` / `.glb`.
 - Never commit secrets or local Editor caches.
 - **Preflight hook:** enable once per clone with `git config core.hooksPath .githooks`. Before each commit `.githooks/pre-commit` runs `tools/preflight.sh` (no Unity needed): `.meta` pairing, Build Settings scenes present, Unity version `6000.6.6f1`, no `Library/`/`Temp/`/build folders, UTF-8, no conflict markers, large files via LFS, locomotion builders/UAL1 changes ship with `PlayerLocomotion.controller`. `tools/preflight.sh --all` checks the whole repo. Bump `EXPECTED_UNITY_VERSION` in the script when upgrading Unity on purpose.
