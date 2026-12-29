@@ -12,7 +12,7 @@ using UnityEngine;
 public static class UiKitCaptureScreens
 {
     const string OutDir = "Assets/UI/_Capture";
-    const string CharacterScene = "Assets/Scenes/CharacterCreationScene.unity";
+    const string CharacterScene = "Assets/Scenes/Tests/CharacterCreationScene.unity";
     const string SampleScene = "Assets/Scenes/Tests/SampleScene.unity";
 
     static bool _waiting;

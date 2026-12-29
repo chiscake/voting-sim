@@ -1,0 +1,61 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+public enum PhoneSetting
+{
+    Volume,
+    Brightness
+}
+
+/// <summary>
+/// One slider row of the phone settings page. A new setting needs an enum value,
+/// a case in <see cref="Read"/> / <see cref="Write"/> and a row in the page prefab.
+/// </summary>
+public class PhoneSettingSlider : MonoBehaviour
+{
+    [SerializeField] private PhoneSetting setting;
+    [SerializeField] private Slider slider;
+    [SerializeField] private TMP_Text valueLabel;
+
+    private void OnEnable()
+    {
+        SettingsManager settings = SettingsManager.Instance;
+        // Scenes played directly in the editor have no SettingsManager.
+        slider.interactable = settings != null;
+        slider.SetValueWithoutNotify(settings != null ? Read(settings) : 1f);
+        ShowValue(slider.value);
+        slider.onValueChanged.AddListener(HandleValueChanged);
+    }
+
+    private void OnDisable()
+    {
+        slider.onValueChanged.RemoveListener(HandleValueChanged);
+    }
+
+    private void HandleValueChanged(float value)
+    {
+        if (SettingsManager.Instance != null)
+            Write(SettingsManager.Instance, value);
+        ShowValue(value);
+    }
+
+    private float Read(SettingsManager settings)
+    {
+        return setting == PhoneSetting.Volume ? settings.GetVolume() : settings.GetBrightness();
+    }
+
+    private void Write(SettingsManager settings, float value)
+    {
+        if (setting == PhoneSetting.Volume)
+            settings.SetVolume(value);
+        else
+            settings.SetBrightness(value);
+    }
+
+    private void ShowValue(float value)
+    {
+        if (valueLabel != null)
+            valueLabel.text = Mathf.RoundToInt(value * 100f) + "%";
+    }
+}

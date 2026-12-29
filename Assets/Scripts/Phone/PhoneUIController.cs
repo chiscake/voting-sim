@@ -24,6 +24,8 @@ public class PhoneUIController : MonoBehaviour
     [SerializeField] private Transform pageHost;
     [SerializeField] private GameObject pausePage;
     [SerializeField] private GameObject browserFeedPage;
+    [Tooltip("Optional: found on the phone canvas by PhoneSettingsPageUI when empty.")]
+    [SerializeField] private GameObject settingsPage;
 
     [Header("Runtime")]
     [SerializeField] private int phoneUiLayer = -1;
@@ -248,6 +250,16 @@ public class PhoneUIController : MonoBehaviour
             pausePage.SetActive(_activeScreen == PhoneScreenId.Pause);
         if (browserFeedPage != null)
             browserFeedPage.SetActive(_activeScreen == PhoneScreenId.BrowserFeed);
+
+        if (settingsPage == null && phoneCanvas != null)
+        {
+            var page = phoneCanvas.GetComponentInChildren<PhoneSettingsPageUI>(true);
+            if (page != null)
+                settingsPage = page.gameObject;
+        }
+
+        if (settingsPage != null)
+            settingsPage.SetActive(_activeScreen == PhoneScreenId.Settings);
     }
 
     private void EnsurePipeline()

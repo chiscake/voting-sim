@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b050706bde104b4f99dc036ee8ea986, type: 3}
+  m_Name: PlayerCharacterCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCharacterCatalog
+  malePrefabs:
+  - {fileID: 2090652470461695912, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+  - {fileID: 3507610965443511562, guid: 7c006266d50bc3f8694bd496f81d021c, type: 3}
+  - {fileID: 6111750798667376970, guid: 00adb821b8e6da03a8300c9098d2f751, type: 3}
+  - {fileID: 2358619984416914031, guid: 2c5bac70db2fdd83b9b119422ea4cb15, type: 3}
+  femalePrefabs:
+  - {fileID: 4615039959340407994, guid: 53d6213bf297178c594bae43c16df038, type: 3}
+  - {fileID: 5166724760913667080, guid: 89d1cf0e7ae85b8f7b1228a4070c1c8e, type: 3}
+  - {fileID: 950789314640143135, guid: ba615a2745ffc1a2d860d895d8c3a690, type: 3}
+  - {fileID: 5250808229836373514, guid: eb4f19083c86c01fa91317bfade5df1d, type: 3}

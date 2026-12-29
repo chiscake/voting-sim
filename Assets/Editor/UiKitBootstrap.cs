@@ -20,7 +20,7 @@ public static class UiKitBootstrap
     const string KeySquareSpritePath = SpritesDir + "/T_UiKeySquare9Slice.png";
     const string PillSpritePath = SpritesDir + "/T_UiPill9Slice.png";
 
-    const string CharacterCreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
+    const string CharacterCreationScenePath = "Assets/Scenes/Tests/CharacterCreationScene.unity";
     const string PhoneCanvasPath = "Assets/Prefabs/PhoneUI/PhoneCanvas.prefab";
     const string PlayerHudPath = "Assets/Prefabs/PlayerHUD.prefab";
     const string PlayerPrefabPath = "Assets/Prefabs/Player.prefab";
