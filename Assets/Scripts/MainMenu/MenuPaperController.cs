@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Focus and selection on the active menu sheet. A moving mouse takes the focus to the hovered row;
 /// keyboard and gamepad step through the rows without fighting a resting cursor.
+/// Links printed on the sheet (<see cref="MenuPaperLink"/>) are hovered and clicked the same way.
 /// </summary>
 [DisallowMultipleComponent]
 public class MenuPaperController : MonoBehaviour
@@ -17,6 +18,8 @@ public class MenuPaperController : MonoBehaviour
 
     private readonly RaycastHit[] _hits = new RaycastHit[16];
     private MenuPaperSheet _sheet;
+    private MenuPaperLink[] _links = Array.Empty<MenuPaperLink>();
+    private MenuPaperLink _hoveredLink;
     private int _focus = -1;
     private int _heldDirection;
     private float _repeatAt;
@@ -28,7 +31,9 @@ public class MenuPaperController : MonoBehaviour
     public void SetSheet(MenuPaperSheet sheet)
     {
         SetFocus(-1);
+        SetHoveredLink(null);
         _sheet = sheet;
+        _links = sheet != null ? sheet.GetComponentsInChildren<MenuPaperLink>(true) : Array.Empty<MenuPaperLink>();
         _hasLastPoint = false;
     }
 
@@ -45,9 +50,21 @@ public class MenuPaperController : MonoBehaviour
         bool clicked = input.ClickPressed;
         if (moved || clicked)
         {
-            int hovered = RaycastRow(point);
-            if (moved || hovered >= 0)
+            MenuPaperLink link = null;
+            int hovered = RaycastTarget(point, out link);
+            if (moved || clicked)
+                SetHoveredLink(link);
+
+            if (link == null && (moved || hovered >= 0))
                 SetFocus(hovered);
+
+            if (clicked && link != null)
+            {
+                if (menuAudio != null)
+                    menuAudio.Play(MenuSound.Select);
+                link.Open();
+                return;
+            }
 
             if (clicked && hovered >= 0)
             {
@@ -123,24 +140,64 @@ public class MenuPaperController : MonoBehaviour
         }
     }
 
-    private int RaycastRow(Vector2 screenPoint)
+    private void SetHoveredLink(MenuPaperLink link)
     {
+        if (link == _hoveredLink)
+            return;
+
+        if (_hoveredLink != null)
+            _hoveredLink.SetHovered(false);
+
+        _hoveredLink = link;
+
+        if (_hoveredLink == null)
+            return;
+
+        _hoveredLink.SetHovered(true);
+        if (menuAudio != null)
+            menuAudio.Play(MenuSound.Hover);
+    }
+
+    // Nearest row or link under the pointer; a link wins when it is the closest hit.
+    private int RaycastTarget(Vector2 screenPoint, out MenuPaperLink link)
+    {
+        link = null;
         if (menuCamera == null)
             return -1;
 
         Ray ray = menuCamera.ScreenPointToRay(screenPoint);
         int count = Physics.RaycastNonAlloc(ray, _hits, 10f, ~0, QueryTriggerInteraction.Collide);
+        int bestRow = -1;
+        float bestDistance = float.MaxValue;
         for (int i = 0; i < count; i++)
         {
-            var row = _hits[i].collider.GetComponent<MenuPaperRow>();
-            if (row == null)
+            Collider collider = _hits[i].collider;
+            var row = collider.GetComponent<MenuPaperRow>();
+            if (row != null)
+            {
+                int index = Array.IndexOf(_sheet.Rows, row);
+                if (index >= 0 && _hits[i].distance < bestDistance)
+                {
+                    bestDistance = _hits[i].distance;
+                    bestRow = index;
+                    link = null;
+                }
+
+                continue;
+            }
+
+            var candidate = collider.GetComponent<MenuPaperLink>();
+            if (candidate == null || !candidate.isActiveAndEnabled || Array.IndexOf(_links, candidate) < 0)
                 continue;
 
-            int index = Array.IndexOf(_sheet.Rows, row);
-            if (index >= 0)
-                return index;
+            if (_hits[i].distance < bestDistance)
+            {
+                bestDistance = _hits[i].distance;
+                bestRow = -1;
+                link = candidate;
+            }
         }
 
-        return -1;
+        return bestRow;
     }
 }

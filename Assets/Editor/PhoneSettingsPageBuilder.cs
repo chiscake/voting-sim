@@ -204,10 +204,12 @@ public static class PhoneSettingsPageBuilder
 
     static void BuildCheck(RectTransform parent, Color color)
     {
-        Image shortStroke = MainMenuUiBuild.Image("Short", parent, new Vector2(-8.25f, 0f), new Vector2(14.2f, 5f), color, false);
-        shortStroke.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -58f);
-        Image longStroke = MainMenuUiBuild.Image("Long", parent, new Vector2(2.25f, 0.5f), new Vector2(18.8f, 5f), color, false);
-        longStroke.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 43.9f);
+        // One outline with round caps and a round outer join, matching the former two straight strokes.
+        RectTransform rect = MainMenuUiBuild.Rect("CheckMark", parent, Vector2.zero, parent.sizeDelta);
+        var check = rect.gameObject.AddComponent<RoundedCheckGraphic>();
+        check.color = color;
+        check.raycastTarget = false;
+        check.Configure(new Vector2(-12.01f, 6.02f), new Vector2(-4.5f, -6.02f), new Vector2(9.02f, 7.02f), 5f, false);
     }
 
     static Slider BuildRow(Transform parent, VsUiTheme theme, string name, string caption, PhoneSetting setting, float y)

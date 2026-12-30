@@ -21,6 +21,7 @@ public class MenuPaperRow : MonoBehaviour
     [SerializeField] private MenuRowAction action;
     [SerializeField] private Graphic highlight;
     [SerializeField] private Graphic[] strokes;
+    [SerializeField] private RoundedCheckGraphic check;
     [SerializeField] private float drawDuration = 0.15f;
 
     private float[] _strokeLengths;
@@ -72,6 +73,12 @@ public class MenuPaperRow : MonoBehaviour
     {
         if (highlight != null)
             highlight.canvasRenderer.SetAlpha(_alpha);
+
+        if (check != null)
+        {
+            check.Progress = _draw;
+            check.canvasRenderer.SetAlpha(_draw > 0f ? _alpha : 0f);
+        }
 
         float remaining = _draw * _totalLength;
         for (int i = 0; strokes != null && i < strokes.Length; i++)

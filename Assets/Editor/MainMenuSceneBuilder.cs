@@ -59,8 +59,8 @@ public static class MainMenuSceneBuilder
         BuildDeskProps(desk);
         TMP_Text stampTitle;
         MenuPaperSheet mainSheet = BuildMainSheet(desk, out stampTitle);
-        TMP_Text roles, names, signatures, attribution;
-        MenuPaperSheet credits = BuildCreditsSheet(desk, out roles, out names, out signatures, out attribution);
+        CreditsRefs creditsRefs;
+        MenuPaperSheet credits = BuildCreditsSheet(desk, out creditsRefs);
         MenuPaperSheet exitSlip = BuildExitSlip(desk);
         BuildLighting(lighting);
 
@@ -73,10 +73,7 @@ public static class MainMenuSceneBuilder
         var binder = menu.gameObject.AddComponent<MenuConfigBinder>();
         MainMenuUiBuild.Assign(binder, "config", LoadOrCreate<MenuConfig>(DataDir + "/MenuConfig.asset"));
         MainMenuUiBuild.AssignArray(binder, "titles", stampTitle, posterTitle);
-        MainMenuUiBuild.Assign(binder, "creditsRoles", roles);
-        MainMenuUiBuild.Assign(binder, "creditsNames", names);
-        MainMenuUiBuild.Assign(binder, "creditsSignatures", signatures);
-        MainMenuUiBuild.Assign(binder, "creditsAttribution", attribution);
+        creditsRefs.AssignTo(binder);
         binder.Apply();
 
         MenuCameraRig rig = BuildAnchors(cameraRig);
@@ -273,17 +270,16 @@ public static class MainMenuSceneBuilder
             new Vector2(-box * 0.5f, 0f), new Vector2(size.x - box - 80f, size.y),
             MainMenuUiBuild.Ink, TextAlignmentOptions.Left);
         RectTransform checkbox = MainMenuUiBuild.CheckboxFrame(row, new Vector2(boxX, 0f), box, 4f);
-        Image first = MainMenuUiBuild.Stroke("StrokeShort", checkbox,
-            new Vector2(-box * 0.3f, box * 0.06f), new Vector2(-box * 0.07f, -box * 0.27f), box * 0.11f);
-        Image second = MainMenuUiBuild.Stroke("StrokeLong", checkbox,
-            new Vector2(-box * 0.07f, -box * 0.27f), new Vector2(box * 0.38f, box * 0.4f), box * 0.11f);
+        RoundedCheckGraphic check = AddCheck(checkbox, new Vector2(-box * 0.3f, box * 0.06f),
+            new Vector2(-box * 0.07f, -box * 0.27f), new Vector2(box * 0.38f, box * 0.4f), box * 0.11f,
+            MainMenuUiBuild.PenBlue, true);
 
         var component = row.gameObject.AddComponent<MenuPaperRow>();
         var serialized = new SerializedObject(component);
         MainMenuUiBuild.Find(serialized, "action").enumValueIndex = (int)action;
         serialized.ApplyModifiedPropertiesWithoutUndo();
         MainMenuUiBuild.Assign(component, "highlight", highlight);
-        MainMenuUiBuild.AssignArray(component, "strokes", first, second);
+        MainMenuUiBuild.Assign(component, "check", check);
         return component;
     }
 
@@ -299,10 +295,9 @@ public static class MainMenuSceneBuilder
             MainMenuUiBuild.Image("Rule", stamp, new Vector2(0f, y), new Vector2(860f, 8f), MainMenuUiBuild.StampBlue, true);
         foreach (float x in new[] { -426f, 426f })
             MainMenuUiBuild.Image("Side", stamp, new Vector2(x, 0f), new Vector2(8f, 210f), MainMenuUiBuild.StampBlue, true);
-        title = MainMenuUiBuild.Text("Title", stamp, "", _theme.fontDisplay, 72f, new Vector2(0f, 16f),
+        // Centred on the visible glyphs inside the stamp frame after the office caption was removed.
+        title = MainMenuUiBuild.Text("Title", stamp, "", _theme.fontDisplay, 72f, new Vector2(0f, 4.54f),
             new Vector2(820f, 110f), MainMenuUiBuild.StampBlue);
-        MainMenuUiBuild.Text("Office", stamp, "ПАСПОРТНЫЙ СТОЛ", _theme.fontBody, 36f, new Vector2(0f, -58f),
-            new Vector2(820f, 50f), MainMenuUiBuild.StampBlue);
 
         var size = new Vector2(860f, 150f);
         MainMenuUiBuild.AssignArray(sheet, "rows",
@@ -316,46 +311,151 @@ public static class MainMenuSceneBuilder
         return sheet;
     }
 
-    static MenuPaperSheet BuildCreditsSheet(Transform parent, out TMP_Text roles, out TMP_Text names,
-        out TMP_Text signatures, out TMP_Text attribution)
+    const string LogoPath = "Assets/Art/UI/MainMenu/T_BarsuLogo.png";
+    const string GitHubIconPath = "Assets/Art/UI/MainMenu/T_GitHubMark.png";
+    const string ExternalLinkIconPath = "Assets/Art/UI/MainMenu/T_ExternalLink.png";
+    const int CreditRowSlots = 4;
+    const int AttributionSlots = 3;
+    static readonly Color RowHighlight = new Color(0f, 0f, 0f, 0.09f);
+
+    /// <summary>Objects of the credits protocol that <see cref="MenuConfigBinder"/> fills from <see cref="MenuConfig"/>.</summary>
+    sealed class CreditsRefs
     {
+        public readonly System.Collections.Generic.List<GameObject> rows = new System.Collections.Generic.List<GameObject>();
+        public readonly System.Collections.Generic.List<TMP_Text> roles = new System.Collections.Generic.List<TMP_Text>();
+        public readonly System.Collections.Generic.List<TMP_Text> names = new System.Collections.Generic.List<TMP_Text>();
+        public readonly System.Collections.Generic.List<MenuPaperLink> links = new System.Collections.Generic.List<MenuPaperLink>();
+        public readonly System.Collections.Generic.List<GameObject> entries = new System.Collections.Generic.List<GameObject>();
+        public readonly System.Collections.Generic.List<TMP_Text> prefixes = new System.Collections.Generic.List<TMP_Text>();
+        public readonly System.Collections.Generic.List<TMP_Text> linkTexts = new System.Collections.Generic.List<TMP_Text>();
+        public readonly System.Collections.Generic.List<TMP_Text> suffixes = new System.Collections.Generic.List<TMP_Text>();
+        public readonly System.Collections.Generic.List<TMP_Text> details = new System.Collections.Generic.List<TMP_Text>();
+        public readonly System.Collections.Generic.List<MenuPaperLink> attributionLinks = new System.Collections.Generic.List<MenuPaperLink>();
+
+        public void AssignTo(MenuConfigBinder binder)
+        {
+            MainMenuUiBuild.AssignArray(binder, "creditRows", rows.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "creditRoles", roles.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "creditNames", names.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "creditLinks", links.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "attributionEntries", entries.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "attributionPrefixes", prefixes.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "attributionLinkTexts", linkTexts.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "attributionSuffixes", suffixes.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "attributionDetails", details.ToArray());
+            MainMenuUiBuild.AssignArray(binder, "attributionLinks", attributionLinks.ToArray());
+        }
+    }
+
+    static RoundedCheckGraphic AddCheck(RectTransform parent, Vector2 start, Vector2 corner, Vector2 end,
+        float thickness, Color color, bool lit)
+    {
+        RectTransform rect = MainMenuUiBuild.Rect("Check", parent, Vector2.zero, parent.sizeDelta);
+        var check = rect.gameObject.AddComponent<RoundedCheckGraphic>();
+        check.color = color;
+        check.raycastTarget = false;
+        check.Configure(start, corner, end, thickness, lit);
+        return check;
+    }
+
+    static Sprite UiSprite(string path)
+    {
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        if (sprite == null)
+            Debug.LogError("MainMenuSceneBuilder: sprite not found at " + path);
+        return sprite;
+    }
+
+    static Image SpriteImage(string name, Transform parent, Vector2 position, Vector2 size, Sprite sprite, Color color)
+    {
+        Image image = MainMenuUiBuild.Image(name, parent, position, size, color, true);
+        image.sprite = sprite;
+        image.preserveAspect = true;
+        return image;
+    }
+
+    static MenuPaperLink LinkArea(string name, Transform parent, Vector2 position, Vector2 size, string url)
+    {
+        RectTransform rect = MainMenuUiBuild.Rect(name, parent, position, size);
+        Image highlight = MainMenuUiBuild.Image("Highlight", rect, Vector2.zero, size, RowHighlight, true);
+        var collider = rect.gameObject.AddComponent<BoxCollider>();
+        collider.size = new Vector3(size.x, size.y, 8f);
+        var link = rect.gameObject.AddComponent<MenuPaperLink>();
+        MainMenuUiBuild.Assign(link, "highlight", highlight);
+        link.SetUrl(url);
+        highlight.canvasRenderer.SetAlpha(0f);
+        return link;
+    }
+
+    static MenuPaperSheet BuildCreditsSheet(Transform parent, out CreditsRefs refs)
+    {
+        refs = new CreditsRefs();
         RectTransform canvas = Sheet(parent, "CreditsSheet", new Vector3(-1.07f, SheetY, 0.35f), -4f,
             new Vector2(1000f, 1414f), out MenuPaperSheet sheet);
 
-        MainMenuUiBuild.Text("Title", canvas, "ПРОТОКОЛ", _theme.fontDisplay, 84f, new Vector2(0f, 570f),
+        SpriteImage("Logo", canvas, new Vector2(0f, 612f), new Vector2(440f, 117f), UiSprite(LogoPath), MainMenuUiBuild.Ink);
+        MainMenuUiBuild.Text("Title", canvas, "ПРОТОКОЛ", _theme.fontDisplay, 84f, new Vector2(0f, 482f),
             new Vector2(900f, 110f), MainMenuUiBuild.Ink);
         MainMenuUiBuild.Text("Subtitle", canvas, "состав избирательной комиссии", _theme.fontBody, 40f,
-            new Vector2(0f, 490f), new Vector2(900f, 60f), MainMenuUiBuild.Ink);
+            new Vector2(0f, 386f), new Vector2(900f, 60f), MainMenuUiBuild.Ink);
 
-        const float headerY = 370f;
+        const float headerY = 318f;
         MainMenuUiBuild.Text("RolesHeader", canvas, "Должность", _theme.fontH2, 32f, new Vector2(-265f, headerY),
             new Vector2(390f, 50f), MainMenuUiBuild.FadedInk, TextAlignmentOptions.Left);
         MainMenuUiBuild.Text("NamesHeader", canvas, "Фамилия, имя", _theme.fontH2, 32f, new Vector2(90f, headerY),
             new Vector2(300f, 50f), MainMenuUiBuild.FadedInk, TextAlignmentOptions.Left);
-        MainMenuUiBuild.Text("SignaturesHeader", canvas, "Подпись", _theme.fontH2, 32f, new Vector2(360f, headerY),
+        // The last column holds link icons; its header cell stays empty.
+        MainMenuUiBuild.Text("SignaturesHeader", canvas, "", _theme.fontH2, 32f, new Vector2(360f, headerY),
             new Vector2(200f, 50f), MainMenuUiBuild.FadedInk, TextAlignmentOptions.Left);
         MainMenuUiBuild.Image("HeaderRule", canvas, new Vector2(0f, headerY - 35f), new Vector2(920f, 3f),
             MainMenuUiBuild.Ink, true);
 
-        roles = Column(canvas, "Roles", -265f, 390f);
-        names = Column(canvas, "Names", 90f, 300f);
-        signatures = Column(canvas, "Signatures", 360f, 200f);
+        Sprite github = UiSprite(GitHubIconPath);
+        RectTransform rowsRoot = MainMenuUiBuild.Rect("CreditRows", canvas, Vector2.zero, Vector2.zero);
+        for (int i = 0; i < CreditRowSlots; i++)
+        {
+            float y = 232f - i * 74f;
+            RectTransform row = MainMenuUiBuild.Rect("CreditRow_" + (i + 1), rowsRoot, new Vector2(0f, y), new Vector2(920f, 70f));
+            refs.rows.Add(row.gameObject);
+            refs.roles.Add(MainMenuUiBuild.Text("Role", row, "", _theme.fontBody, 30f, new Vector2(-265f, 0f),
+                new Vector2(390f, 60f), MainMenuUiBuild.Ink, TextAlignmentOptions.Left));
+            refs.names.Add(MainMenuUiBuild.Text("Name", row, "", _theme.fontBody, 30f, new Vector2(90f, 0f),
+                new Vector2(300f, 60f), MainMenuUiBuild.Ink, TextAlignmentOptions.Left));
+            MenuPaperLink link = LinkArea("GitHubLink", row, new Vector2(360f, 0f), new Vector2(64f, 64f), "");
+            SpriteImage("Icon", link.transform, Vector2.zero, new Vector2(44f, 44f), github, MainMenuUiBuild.Ink);
+            refs.links.Add(link);
+        }
 
-        attribution = MainMenuUiBuild.Text("Attribution", canvas, "", _theme.fontBody, 32f, new Vector2(0f, -360f),
-            new Vector2(900f, 110f), MainMenuUiBuild.FadedInk);
+        RectTransform attributionRoot = MainMenuUiBuild.Rect("Attributions", canvas, Vector2.zero, Vector2.zero);
+        for (int i = 0; i < AttributionSlots; i++)
+        {
+            float y = -110f - i * 92f;
+            RectTransform entry = MainMenuUiBuild.Rect("Attribution_" + (i + 1), attributionRoot, new Vector2(0f, y),
+                new Vector2(920f, 86f));
+            refs.entries.Add(entry.gameObject);
+            refs.prefixes.Add(LeftText("Prefix", entry, 16f, 32f, MainMenuUiBuild.Ink));
+            MenuPaperLink link = LinkArea("Link", entry, new Vector2(0f, 16f), new Vector2(160f, 46f), "");
+            refs.attributionLinks.Add(link);
+            SpriteImage("ExternalIcon", link.transform, Vector2.zero, new Vector2(24f, 24f), UiSprite(ExternalLinkIconPath), MainMenuUiBuild.Ink);
+            refs.linkTexts.Add(LeftText("LinkText", entry, 16f, 32f, MainMenuUiBuild.Ink));
+            refs.suffixes.Add(LeftText("Suffix", entry, 16f, 32f, MainMenuUiBuild.Ink));
+            refs.details.Add(MainMenuUiBuild.Text("Details", entry, "", _theme.fontBody, 24f, new Vector2(0f, -30f),
+                new Vector2(900f, 34f), MainMenuUiBuild.FadedInk));
+        }
 
         MainMenuUiBuild.AssignArray(sheet, "rows",
             Row(canvas, "Row_Back", "НАЗАД", MenuRowAction.Back, new Vector2(0f, -560f), new Vector2(620f, 120f), 60f));
         return sheet;
     }
 
-    static TMP_Text Column(RectTransform canvas, string name, float x, float width)
+    static TextMeshProUGUI LeftText(string name, Transform parent, float y, float fontSize, Color color)
     {
-        TextMeshProUGUI column = MainMenuUiBuild.Text(name, canvas, "", _theme.fontBody, 30f, new Vector2(x, 0f),
-            new Vector2(width, 560f), MainMenuUiBuild.Ink, TextAlignmentOptions.TopLeft);
-        column.lineSpacing = 140f;
-        return column;
+        TextMeshProUGUI text = MainMenuUiBuild.Text(name, parent, "", _theme.fontBody, fontSize, new Vector2(0f, y),
+            new Vector2(300f, 46f), color, TextAlignmentOptions.Left);
+        text.rectTransform.pivot = new Vector2(0f, 0.5f);
+        return text;
     }
+
 
     static MenuPaperSheet BuildExitSlip(Transform parent)
     {
@@ -364,15 +464,13 @@ public static class MainMenuSceneBuilder
 
         MainMenuUiBuild.Text("TearLine", canvas, "- - - - - - - - - - - - - - - - - - - - - - - -", _theme.fontBody, 30f,
             new Vector2(0f, 205f), new Vector2(640f, 40f), MainMenuUiBuild.FadedInk);
-        MainMenuUiBuild.Text("Caption", canvas, "ОТРЫВНОЙ ТАЛОН", _theme.fontBody, 30f, new Vector2(0f, 155f),
-            new Vector2(640f, 40f), MainMenuUiBuild.FadedInk);
-        MainMenuUiBuild.Text("Question", canvas, "Выйти из игры?", _theme.fontH1, 58f, new Vector2(0f, 85f),
+        MainMenuUiBuild.Text("Question", canvas, "Выйти из игры?", _theme.fontH1, 58f, new Vector2(0f, 111f),
             new Vector2(640f, 80f), MainMenuUiBuild.Ink);
 
         var size = new Vector2(520f, 96f);
         MainMenuUiBuild.AssignArray(sheet, "rows",
-            Row(canvas, "Row_Yes", "ДА", MenuRowAction.ConfirmExit, new Vector2(0f, -40f), size, 56f),
-            Row(canvas, "Row_No", "НЕТ", MenuRowAction.Back, new Vector2(0f, -150f), size, 56f));
+            Row(canvas, "Row_Yes", "ДА", MenuRowAction.ConfirmExit, new Vector2(0f, -14f), size, 56f),
+            Row(canvas, "Row_No", "НЕТ", MenuRowAction.Back, new Vector2(0f, -124f), size, 56f));
         return sheet;
     }
 
@@ -513,13 +611,11 @@ public static class MainMenuSceneBuilder
 
         Color ink = MainMenuUiBuild.Ink;
         MainMenuUiBuild.Text("Title", rect, "АНКЕТА", _theme.fontDisplay, 40f, new Vector2(0f, 245f), new Vector2(380f, 50f), ink);
-        MainMenuUiBuild.Text("Subtitle", rect, "на получение паспорта", _theme.fontBody, 18f, new Vector2(0f, 212f),
-            new Vector2(380f, 26f), MainMenuUiBuild.FadedInk);
-
-        Caption(rect, "Фамилия", 180f);
-        TMP_InputField lastName = Input(rect, "LastNameInput", 145f);
-        Caption(rect, "Имя", 104f);
-        TMP_InputField firstName = Input(rect, "FirstNameInput", 69f);
+        // Surname and name move up into the space of the removed subtitle, leaving a gap above "Пол".
+        Caption(rect, "Фамилия", 202f);
+        TMP_InputField lastName = Input(rect, "LastNameInput", 167f);
+        Caption(rect, "Имя", 126f);
+        TMP_InputField firstName = Input(rect, "FirstNameInput", 91f);
 
         Caption(rect, "Пол", 25f);
         Button male = SexButton(rect, "MaleSexButton", "М", -60f, out GameObject maleMark);
@@ -531,7 +627,7 @@ public static class MainMenuSceneBuilder
             new Vector2(0f, -80f), new Vector2(130f, 52f), ink);
         Button next = FormButton(rect, "NextButton", "›", new Vector2(110f, -80f), new Vector2(64f, 52f), 40f);
 
-        Button submit = FormButton(rect, "DoneButton", "Сделать фото / Начать", new Vector2(0f, -165f),
+        Button submit = FormButton(rect, "DoneButton", "Начать", new Vector2(0f, -165f),
             new Vector2(360f, 62f), 27f);
         Button back = FormButton(rect, "BackButton", "Назад", new Vector2(0f, -235f), new Vector2(180f, 44f), 22f);
 
@@ -613,8 +709,8 @@ public static class MainMenuSceneBuilder
             MainMenuUiBuild.Ink);
         RectTransform checkbox = MainMenuUiBuild.CheckboxFrame(rect, new Vector2(24f, 0f), 30f, 2.5f);
         RectTransform strokes = MainMenuUiBuild.Rect("Mark", checkbox, Vector2.zero, new Vector2(30f, 30f));
-        MainMenuUiBuild.Stroke("Short", strokes, new Vector2(-9f, 2f), new Vector2(-2f, -8f), 3.5f);
-        MainMenuUiBuild.Stroke("Long", strokes, new Vector2(-2f, -8f), new Vector2(12f, 12f), 3.5f);
+        AddCheck(strokes, new Vector2(-9f, 2f), new Vector2(-2f, -8f), new Vector2(12f, 12f), 3.5f,
+            MainMenuUiBuild.PenBlue, true);
         mark = strokes.gameObject;
         return button;
     }
