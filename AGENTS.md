@@ -2,7 +2,7 @@
 
 ## Language
 
-- **Reply in the user's language** (match the language of their latest message). Code, commits on feature branches, and this file stay English unless project rules say otherwise.
+- **Reply in the user's language** (match the language of their latest message). Code and this file stay English unless project rules say otherwise. Commit messages are always in Russian (see Git / LFS).
 - **Pull requests in Russian:** write PR titles and descriptions in Russian.
 
 ## Rules for this file
@@ -135,7 +135,7 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 
 ## Development workflow
 
-- Prefer English in code, comments, commit messages, and agent docs.
+- Prefer English in code, comments, and agent docs.
 - **Scene organization:** the root `Assets/Scenes/` holds only the main game scenes: `MainMenu.unity`, `Home.unity`, `PollingStation.unity`, `Street.unity`. Put every test/sandbox scene (e.g. `SampleScene`, `PoseTest`, `InteractionRaycastTest`, `ProfilePhotoTest`) in `Assets/Scenes/Tests/`, and every preview scene (e.g. `CharacterPreview`) in `Assets/Scenes/Preview/`. Do not add test or preview scenes to the `Assets/Scenes/` root.
 - `SampleScene` (`Assets/Scenes/Tests/SampleScene.unity`) = tests/sandbox. New playable space (polling station greybox) = **new scene** in the `Assets/Scenes/` root; add to Build Settings when ready; do not overwrite SampleScene.
 - Keep `.meta` files with their assets; never hand-delete `.meta` without the asset (or vice versa).
@@ -170,8 +170,7 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 - **Commit message format (all branches):** [Conventional Commits](https://www.conventionalcommits.org/) with a **bulleted body**.
   - Subject: `type: short description` — types include `feat`, `fix`, `docs`, `refactor`, `style`, `test`, `chore`, `build`, `ci`, `perf`.
   - Body: bullet list of what changed (`- …`).
-  - On **`main`:** subject description and bullets in **Russian** (type stays English), using past tense / past-passive participle form («добавлено/добавлена/добавлены», «исправлено», «обновлено»), not infinitive («добавить»).
-  - On feature branches: English is OK.
+  - On **all branches** (`main`, `feat/*`, and any other): subject description and bullets in **Russian** (type stays English), using past tense / past-passive participle form («добавлено/добавлена/добавлены», «исправлено», «обновлено»), not infinitive («добавить»).
   - Example:
 
     ```
@@ -184,7 +183,7 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 
 - **Merging into `main`:** merge commit must use the same format and **summarize** what the branch adds (not a bare `Merge branch …`).
   - Write the summary from `main`'s point of view: only what changes compared to `main`. Do not mention bugs that were introduced and fixed inside the branch itself; list a fix only if the bug already existed in `main`.
-- **Bug-fix provenance on feature branches:** after describing a fix in a commit body, note where the bug came from, e.g. `(bug introduced in <hash> on this branch)` or `(bug existed in main)`, so the merge summary can tell them apart.
+- **Bug-fix provenance on feature branches:** after describing a fix in a commit body, note where the bug came from, e.g. `(баг появился в <hash> этой ветки)` or `(баг был в main)`, so the merge summary can tell them apart.
 - `.gitattributes`: text/diff for C#/shaders; `merge=unityyamlmerge` + `eol=lf` for Unity YAML; Git LFS for images, audio, video, 3D, fonts, `.dll`, `.unitypackage`, etc. Also LFS for `.blend` / `.fbx` / `.glb`.
 - Never commit secrets or local Editor caches.
 - **Preflight hook:** enable once per clone with `git config core.hooksPath .githooks`. Before each commit `.githooks/pre-commit` runs `tools/preflight.sh` (no Unity needed): `.meta` pairing, Build Settings scenes present, Unity version `6000.6.6f1`, no `Library/`/`Temp/`/build folders, UTF-8, no conflict markers, large files via LFS, locomotion builders/UAL1 changes ship with `PlayerLocomotion.controller`. `tools/preflight.sh --all` checks the whole repo. Bump `EXPECTED_UNITY_VERSION` in the script when upgrading Unity on purpose.
