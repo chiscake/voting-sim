@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 /// <summary>
@@ -38,6 +39,16 @@ public class PhoneUIController : MonoBehaviour
     private int _rtWidth = 1080;
     private int _rtHeight = 1920;
 
+    private const string PauseWorldDimMaterialResource = "Materials/M_PauseWorldDim";
+    private const int PauseWorldDimRenderQueue = 3900;
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+    private GameObject _worldDimQuad;
+    private Mesh _worldDimMesh;
+    private Material _worldDimMaterial;
+    private Camera _gameplayCamera;
+    private Color _worldDimBaseColor = new Color(0f, 0f, 0f, 0.45f);
+
     public bool IsVisible => _isVisible;
     public PhoneScreenId ActiveScreen => _activeScreen;
     public RenderTexture ScreenTexture => _renderTexture;
@@ -62,6 +73,7 @@ public class PhoneUIController : MonoBehaviour
 
     private void OnDestroy()
     {
+        ReleaseWorldDimQuad();
         ReleaseRenderTexture();
     }
 
@@ -77,7 +89,7 @@ public class PhoneUIController : MonoBehaviour
         if (phoneView != null)
             phoneView.SetActive(true);
         if (worldDimPanel != null)
-            worldDimPanel.SetActive(true);
+            worldDimPanel.SetActive(false);
 
         SetCrosshairVisible(false);
 
@@ -98,6 +110,8 @@ public class PhoneUIController : MonoBehaviour
             anchor.AnimateToVisible(true, slideSpeed);
         else
             anchor?.SnapVisible(true);
+
+        SetWorldDimVisible(true, anchor);
 
         _isVisible = true;
         VisibilityChanged?.Invoke(true);
@@ -146,6 +160,7 @@ public class PhoneUIController : MonoBehaviour
             phoneView.SetActive(false);
         if (worldDimPanel != null)
             worldDimPanel.SetActive(false);
+        SetWorldDimVisible(false, null);
 
         SetCrosshairVisible(true);
 
@@ -175,7 +190,144 @@ public class PhoneUIController : MonoBehaviour
 
         // Something in HUD flow can re-enable Crosshair; keep it down while phone is up.
         if (_isVisible || _isHiding)
+        {
             SetCrosshairVisible(false);
+            UpdateWorldDim(ResolveSlideAnchor());
+        }
+    }
+
+    private void SetWorldDimVisible(bool visible, PhoneViewCameraAnchor anchor)
+    {
+        if (worldDimPanel == null)
+            return;
+
+        if (!visible)
+        {
+            if (_worldDimQuad != null)
+                _worldDimQuad.SetActive(false);
+            return;
+        }
+
+        EnsureWorldDimQuad();
+        if (_worldDimQuad == null)
+            return;
+
+        _worldDimQuad.SetActive(true);
+        UpdateWorldDim(anchor);
+    }
+
+    private void EnsureWorldDimQuad()
+    {
+        if (!Application.isPlaying || worldDimPanel == null || _worldDimQuad != null)
+            return;
+
+        var panelImage = worldDimPanel.GetComponent<Image>();
+        if (panelImage != null && panelImage.color.a > 0.001f)
+            _worldDimBaseColor = panelImage.color;
+
+        Material sourceMat = Resources.Load<Material>(PauseWorldDimMaterialResource);
+        if (sourceMat != null)
+        {
+            _worldDimMaterial = new Material(sourceMat) { name = "PauseWorldDim_Runtime" };
+        }
+        else
+        {
+            Shader shader = Shader.Find("VotingSim/PauseWorldDim");
+            if (shader == null)
+                return;
+            _worldDimMaterial = new Material(shader) { name = "PauseWorldDim_Runtime" };
+        }
+
+        _worldDimMaterial.renderQueue = PauseWorldDimRenderQueue;
+        _worldDimMaterial.SetColor(BaseColorId, _worldDimBaseColor);
+
+        _worldDimMesh = new Mesh { name = "PauseWorldDimQuadMesh" };
+        _worldDimMesh.vertices = new[]
+        {
+            new Vector3(-0.5f, -0.5f, 0f),
+            new Vector3(0.5f, -0.5f, 0f),
+            new Vector3(0.5f, 0.5f, 0f),
+            new Vector3(-0.5f, 0.5f, 0f)
+        };
+        _worldDimMesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+        _worldDimMesh.RecalculateBounds();
+
+        _worldDimQuad = new GameObject("PauseWorldDimQuad");
+        _worldDimQuad.layer = 0;
+        _worldDimQuad.hideFlags = HideFlags.DontSave;
+
+        var filter = _worldDimQuad.AddComponent<MeshFilter>();
+        filter.sharedMesh = _worldDimMesh;
+
+        var renderer = _worldDimQuad.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = _worldDimMaterial;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        renderer.lightProbeUsage = LightProbeUsage.Off;
+        renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+        renderer.allowOcclusionWhenDynamic = false;
+
+        _worldDimQuad.SetActive(false);
+    }
+
+    private void UpdateWorldDim(PhoneViewCameraAnchor anchor)
+    {
+        if (_worldDimQuad == null || !_worldDimQuad.activeSelf || _worldDimMaterial == null)
+            return;
+
+        Camera cam = ResolveGameplayCamera(anchor);
+        if (cam == null)
+            return;
+
+        float dist = Mathf.Max(cam.nearClipPlane + 0.05f, 0.1f);
+        Transform camTf = cam.transform;
+        _worldDimQuad.transform.SetPositionAndRotation(
+            camTf.position + camTf.forward * dist,
+            camTf.rotation);
+
+        float frustumHeight = 2f * dist * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float height = Mathf.Max(0.5f, frustumHeight * 2f);
+        float width = Mathf.Max(0.5f, height * Mathf.Max(1f, cam.aspect));
+        _worldDimQuad.transform.localScale = new Vector3(width, height, 1f);
+
+        float progress = anchor != null ? Mathf.Clamp01(anchor.SlideProgress) : 1f;
+        Color c = _worldDimBaseColor;
+        c.a *= progress;
+        _worldDimMaterial.SetColor(BaseColorId, c);
+    }
+
+    private Camera ResolveGameplayCamera(PhoneViewCameraAnchor anchor)
+    {
+        if (_gameplayCamera != null && _gameplayCamera.isActiveAndEnabled)
+            return _gameplayCamera;
+
+        if (anchor != null && anchor.CameraTransform != null)
+            _gameplayCamera = anchor.CameraTransform.GetComponent<Camera>();
+
+        if (_gameplayCamera == null)
+            _gameplayCamera = Camera.main;
+
+        return _gameplayCamera;
+    }
+
+    private void ReleaseWorldDimQuad()
+    {
+        if (_worldDimQuad != null)
+        {
+            Destroy(_worldDimQuad);
+            _worldDimQuad = null;
+        }
+        if (_worldDimMesh != null)
+        {
+            Destroy(_worldDimMesh);
+            _worldDimMesh = null;
+        }
+        if (_worldDimMaterial != null)
+        {
+            Destroy(_worldDimMaterial);
+            _worldDimMaterial = null;
+        }
     }
 
     /// <summary>
