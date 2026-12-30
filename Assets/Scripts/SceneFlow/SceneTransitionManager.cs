@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
@@ -12,6 +13,15 @@ public static class SceneTransitionManager
     {
         PendingSpawnPointId = string.IsNullOrEmpty(spawnPointId) ? null : spawnPointId;
         SceneManager.LoadScene(sceneName);
+    }
+
+    /// <summary>
+    /// Асинхронная загрузка с той же точкой появления. Возвращает <c>null</c>, если сцену нельзя загрузить.
+    /// </summary>
+    public static AsyncOperation LoadSceneAsync(string sceneName, string spawnPointId = null)
+    {
+        PendingSpawnPointId = string.IsNullOrEmpty(spawnPointId) ? null : spawnPointId;
+        return SceneManager.LoadSceneAsync(sceneName);
     }
 
     /// <summary>Возвращает запрошенную точку появления и очищает её.</summary>

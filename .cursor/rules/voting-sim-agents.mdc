@@ -10,7 +10,7 @@ Read `AGENTS.md` at the repo root for layout, roadmap stage, and cleanup policy.
 ## Language & docs
 
 - Think in English (reasoning, planning, tools); reply in the user's language. See `AGENTS.md` → Language.
-- Code, comments, commits, agent docs: English.
+- Code, comments, agent docs: English. Commits: always Russian, on every branch.
 - Do not rewrite `docs/ROADMAP.md` unless the user asks (it is Russian, human-facing).
 
 ## Scenes
@@ -47,4 +47,4 @@ Ignore unrelated ecosystems (web, MAUI, Blazor, etc.).
 - Keep `.meta` paired with assets.
 - Prefer Unity Editor / `unity-cli` for scene/prefab changes over large hand-edited YAML.
 - Save all `.cs` (and other text sources) as **UTF-8** per `.editorconfig`. Do not use Windows-1251.
-- Commit messages: Conventional Commits + bulleted body (`feat`/`fix`/`docs`/…). On `main`: Russian subject/bullets; merges summarize the branch the same way.
+- Commit messages: Conventional Commits + bulleted body (`feat`/`fix`/`docs`/…). On all branches: Russian subject/bullets in past tense; merges summarize the branch the same way.

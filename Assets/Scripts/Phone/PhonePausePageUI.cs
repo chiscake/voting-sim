@@ -22,6 +22,15 @@ public class PhonePausePageUI : MonoBehaviour
             Debug.LogWarning("PhonePausePageUI: PlayerController not found; cannot resume.");
     }
 
+    public void OpenSettings()
+    {
+        var phone = FindAnyObjectByType<PhoneUIController>();
+        if (phone != null)
+            phone.Show(PhoneScreenId.Settings);
+        else
+            Debug.LogWarning("PhonePausePageUI: PhoneUIController not found; cannot open settings.");
+    }
+
     public void QuitGame()
     {
         Time.timeScale = 1f;

@@ -23,7 +23,7 @@ public static class CandidateRegistryBootstrap
     const string PhoneCanvasPath = "Assets/Prefabs/PhoneUI/PhoneCanvas.prefab";
     const string PlayerPrefabPath = "Assets/Prefabs/Player.prefab";
     const string IntroCardPath = PrefabsDir + "/IntroFeedCard.prefab";
-    const string CharacterCreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
+    const string CharacterCreationScenePath = "Assets/Scenes/MainMenu.unity";
 
     struct StubDef
     {
@@ -407,10 +407,10 @@ public static class CandidateRegistryBootstrap
     static void WireCharacterCreation(CandidateCatalog catalog)
     {
         var scene = EditorSceneManager.OpenScene(CharacterCreationScenePath, OpenSceneMode.Single);
-        var controllers = Object.FindObjectsByType<CharacterCreationController>(FindObjectsInactive.Include);
+        var controllers = Object.FindObjectsByType<PassportDeskCharacterCreation>(FindObjectsInactive.Include);
         if (controllers.Length == 0)
         {
-            Debug.LogWarning("No CharacterCreationController in CharacterCreationScene.");
+            Debug.LogWarning("No PassportDeskCharacterCreation in MainMenu.");
             return;
         }
 

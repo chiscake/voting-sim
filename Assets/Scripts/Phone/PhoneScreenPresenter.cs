@@ -11,6 +11,8 @@ using UnityEngine.Rendering;
 public class PhoneScreenPresenter : MonoBehaviour
 {
     private const float ScreenEmissionBoost = 1.15f;
+    // Rendered right after PauseWorldDim (Transparent+900 = 3900) so the phone screen stays un-dimmed.
+    public const int ScreenRenderQueue = 3910;
 
     [SerializeField] private Renderer screenRenderer;
     [SerializeField] private MeshFilter screenMeshFilter;
@@ -269,6 +271,7 @@ public class PhoneScreenPresenter : MonoBehaviour
             shader = Shader.Find("Unlit/Texture");
 
         var mat = new Material(shader) { name = "PhoneScreenRT_Runtime" };
+        mat.renderQueue = ScreenRenderQueue;
         ApplySelfLitColors(mat);
         return mat;
     }

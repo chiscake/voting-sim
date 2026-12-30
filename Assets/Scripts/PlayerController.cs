@@ -344,9 +344,12 @@ public class PlayerController : MonoBehaviour
 
     public void OpenPhoneModal(PhoneScreenId screenId)
     {
+        EnsureHandlersInitialized();
         isPaused = true;
         Time.timeScale = 0f;
         UnlockCursor();
+
+        inventoryHandler?.SetHudVisible(false);
 
         // Prefer phone FOV zoom while the modal is open — do not fight sofa→TV FOV.
         sitHandler?.SuppressTvZoomForUi();
@@ -378,6 +381,8 @@ public class PlayerController : MonoBehaviour
         isPaused = false;
         Time.timeScale = 1f;
         LockCursor();
+
+        inventoryHandler?.SetHudVisible(true);
 
         if (phoneUiController != null)
             phoneUiController.Hide(PhoneSlideAnimationEnabled, phoneSlideSpeed);

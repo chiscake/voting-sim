@@ -2,7 +2,7 @@
 
 ## Language
 
-- **Reply in the user's language** (match the language of their latest message). Code, commits on feature branches, and this file stay English unless project rules say otherwise.
+- **Reply in the user's language** (match the language of their latest message). Code and this file stay English unless project rules say otherwise. Commit messages are always in Russian (see Git / LFS).
 - **Pull requests in Russian:** write PR titles and descriptions in Russian.
 
 ## Rules for this file
@@ -29,11 +29,12 @@
 | `Assets/Scripts/`                                         | Gameplay C# (player, interact, ballot, inventory, pause)              |
 | `Assets/Scripts/PlayerController/`                        | Movement / look / interaction / inventory handlers                    |
 | `Assets/Scripts/InteractableObjects/`                     | World interactables (e.g. ballot)                                     |
-| `Assets/Scenes/`                                          | Scene root: only the main game scenes (`MainMenu`, `CharacterCreationScene`, `Home`, `PollingStation`) |
+| `Assets/Scenes/`                                          | Scene root: only the main game scenes (`MainMenu`, `Home`, `PollingStation`, `Street`) |
 | `Assets/Scenes/Tests/SampleScene.unity`                   | Dev/test sandbox — keep; do not replace with the polling station      |
-| `Assets/Scenes/Tests/`                                    | Test/sandbox scenes: `SampleScene`, `PoseTest`, `InteractionRaycastTest`, `ProfilePhotoTest` |
+| `Assets/Scenes/Tests/`                                    | Test/sandbox scenes: `SampleScene`, `PoseTest`, `InteractionRaycastTest`, `ProfilePhotoTest`, legacy `CharacterCreationScene` |
 | `Assets/Scenes/Preview/`                                  | Preview scenes: `CharacterPreview`, `CharactersPreview`, `NaturePreview` |
 | `Assets/Scenes/PollingStation.unity`                      | Sports-hall greybox 12×24×6 (specs); windows W, doors E               |
+| `Assets/Scripts/MainMenu/`, `Assets/Data/MainMenu/`       | Diegetic main menu ("passport desk") scripts and configs; see Main menu |
 | `Assets/Prefabs/Player.prefab`                            | FPS player extracted from SampleScene                                 |
 | `Assets/Prefabs/PlayerHUD.prefab`                         | Canvas (inventory / KeyHint / crosshair)                              |
 | `Assets/Scripts/UI/`, `Assets/Prefabs/UI/`, `Assets/UI/`  | Figma UI Kit (theme tokens, kit components, Nunito)                   |
@@ -76,7 +77,16 @@
 
 Implemented (prototype in `SampleScene`): FPS walk/look/sprint/jump; raycast interact (E); grab/throw/drop; inventory hotbar; ballot draw UI; pause menu; QuickOutline highlights. Candidate catalog ScriptableObjects; ElectionSession picks X per playthrough; phone BrowserFeed lists intro + selected candidates; CandidateStandDisplay stub for world stands. App chrome UI Kit (Nunito Cyrillic, tactile buttons, Character Creation + phone + HUD KeyHint) — see [`docs/agents/ui-kit.md`](docs/agents/ui-kit.md). Sit poses: PoseTest authoring + baked sofa/office-chair playback — see [`docs/agents/pose-system.md`](docs/agents/pose-system.md). Player locomotion / jump / sit Animator: [`docs/agents/player-locomotion.md`](docs/agents/player-locomotion.md).
 
-Not done yet (roadmap Stage 1–2+): furnish polling station (desk/booth/urn); registration desk flow; ballot validation; ballot box; on-screen guidance; main menu / ballot **paper** UI (out of UI Kit scope for now); Windows build polish.
+Not done yet (roadmap Stage 1–2+): furnish polling station (desk/booth/urn); registration desk flow; ballot validation; ballot box; on-screen guidance; ballot **paper** UI (out of UI Kit scope for now); final art and audio for the main menu; Windows build polish.
+
+## Main menu
+
+`MainMenu.unity` is a greybox office: paper sheets on the desk (play / settings / credits / exit), a phone with the settings page, and a photo corner with the character creation form. It replaces the old `CharacterCreationScene`.
+
+- The scene is generated: **Voting Sim → Build Main Menu Scene** (`Assets/Editor/MainMenuSceneBuilder.cs`). A rebuild overwrites hand edits.
+- Art swap: each object is a `Slot_*` root (keeps the collider) with a `Placeholder_Mesh` child to replace.
+- Configs in `Assets/Data/MainMenu/`: `MenuConfig` (title, credits), `PlayerCharacterCatalog`, `MenuAudioSlots` (empty clips are silent).
+- Phone settings page: **Voting Sim → Build Phone Settings Page**; shared by the menu and the in-game pause phone.
 
 Greybox room scene exists: `PollingStation.unity` (rebuild via menu **Voting Sim → Build Polling Station Greybox Scene** or `PollingStationSceneBuilder.Build`).
 
@@ -125,8 +135,8 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 
 ## Development workflow
 
-- Prefer English in code, comments, commit messages, and agent docs.
-- **Scene organization:** the root `Assets/Scenes/` holds only the main game scenes: `MainMenu.unity`, `CharacterCreationScene.unity`, `Home.unity`, `PollingStation.unity`. Put every test/sandbox scene (e.g. `SampleScene`, `PoseTest`, `InteractionRaycastTest`, `ProfilePhotoTest`) in `Assets/Scenes/Tests/`, and every preview scene (e.g. `CharacterPreview`) in `Assets/Scenes/Preview/`. Do not add test or preview scenes to the `Assets/Scenes/` root.
+- Prefer English in code, comments, and agent docs.
+- **Scene organization:** the root `Assets/Scenes/` holds only the main game scenes: `MainMenu.unity`, `Home.unity`, `PollingStation.unity`, `Street.unity`. Put every test/sandbox scene (e.g. `SampleScene`, `PoseTest`, `InteractionRaycastTest`, `ProfilePhotoTest`) in `Assets/Scenes/Tests/`, and every preview scene (e.g. `CharacterPreview`) in `Assets/Scenes/Preview/`. Do not add test or preview scenes to the `Assets/Scenes/` root.
 - `SampleScene` (`Assets/Scenes/Tests/SampleScene.unity`) = tests/sandbox. New playable space (polling station greybox) = **new scene** in the `Assets/Scenes/` root; add to Build Settings when ready; do not overwrite SampleScene.
 - Keep `.meta` files with their assets; never hand-delete `.meta` without the asset (or vice versa).
 - Prefer editing scenes/prefabs via Unity Editor or `unity-cli` / pipeline when available — avoid huge blind YAML edits unless necessary.
@@ -160,8 +170,7 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 - **Commit message format (all branches):** [Conventional Commits](https://www.conventionalcommits.org/) with a **bulleted body**.
   - Subject: `type: short description` — types include `feat`, `fix`, `docs`, `refactor`, `style`, `test`, `chore`, `build`, `ci`, `perf`.
   - Body: bullet list of what changed (`- …`).
-  - On **`main`:** subject description and bullets in **Russian** (type stays English), using past tense / past-passive participle form («добавлено/добавлена/добавлены», «исправлено», «обновлено»), not infinitive («добавить»).
-  - On feature branches: English is OK.
+  - On **all branches** (`main`, `feat/*`, and any other): subject description and bullets in **Russian** (type stays English), using past tense / past-passive participle form («добавлено/добавлена/добавлены», «исправлено», «обновлено»), not infinitive («добавить»).
   - Example:
 
     ```
@@ -174,7 +183,7 @@ Do **not** pull unrelated stacks (MAUI, Blazor, web, etc.) into this repo.
 
 - **Merging into `main`:** merge commit must use the same format and **summarize** what the branch adds (not a bare `Merge branch …`).
   - Write the summary from `main`'s point of view: only what changes compared to `main`. Do not mention bugs that were introduced and fixed inside the branch itself; list a fix only if the bug already existed in `main`.
-- **Bug-fix provenance on feature branches:** after describing a fix in a commit body, note where the bug came from, e.g. `(bug introduced in <hash> on this branch)` or `(bug existed in main)`, so the merge summary can tell them apart.
+- **Bug-fix provenance on feature branches:** after describing a fix in a commit body, note where the bug came from, e.g. `(баг появился в <hash> этой ветки)` or `(баг был в main)`, so the merge summary can tell them apart.
 - `.gitattributes`: text/diff for C#/shaders; `merge=unityyamlmerge` + `eol=lf` for Unity YAML; Git LFS for images, audio, video, 3D, fonts, `.dll`, `.unitypackage`, etc. Also LFS for `.blend` / `.fbx` / `.glb`.
 - Never commit secrets or local Editor caches.
 - **Preflight hook:** enable once per clone with `git config core.hooksPath .githooks`. Before each commit `.githooks/pre-commit` runs `tools/preflight.sh` (no Unity needed): `.meta` pairing, Build Settings scenes present, Unity version `6000.6.6f1`, no `Library/`/`Temp/`/build folders, UTF-8, no conflict markers, large files via LFS, locomotion builders/UAL1 changes ship with `PlayerLocomotion.controller`. `tools/preflight.sh --all` checks the whole repo. Bump `EXPECTED_UNITY_VERSION` in the script when upgrading Unity on purpose.

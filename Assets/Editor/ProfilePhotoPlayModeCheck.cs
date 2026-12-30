@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 public static class ProfilePhotoPlayModeCheck
 {
     private const string TestScenePath = "Assets/Scenes/Tests/ProfilePhotoTest.unity";
-    private const string CreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
+    private const string CreationScenePath = "Assets/Scenes/Tests/CharacterCreationScene.unity";
     private const string ShotDir = "/cursor/stores/self/media/profile-photo";
     private const string ArtifactDir = "/opt/cursor/artifacts/profile-photo";
     private const string LogPath = "/tmp/profile-photo-playchk.txt";
@@ -176,8 +176,8 @@ public static class ProfilePhotoPlayModeCheck
     private static IEnumerator PlayerFlow()
     {
         yield return 0.5f;
-        var creation = Object.FindAnyObjectByType<CharacterCreationController>();
-        Check(creation != null, "character creation present", "CharacterCreationController missing");
+        var creation = Object.FindAnyObjectByType<PassportDeskCharacterCreation>();
+        Check(creation != null, "character creation present", "PassportDeskCharacterCreation missing");
         if (creation == null)
             yield break;
 
@@ -207,7 +207,7 @@ public static class ProfilePhotoPlayModeCheck
         yield return 0.1f;
     }
 
-    private static void SetInput(CharacterCreationController creation, string fieldName, string value)
+    private static void SetInput(PassportDeskCharacterCreation creation, string fieldName, string value)
     {
         var so = new SerializedObject(creation);
         SerializedProperty prop = so.FindProperty(fieldName);

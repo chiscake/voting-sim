@@ -1,12 +1,18 @@
+using System;
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.SceneManagement;
 using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
-public class CharacterCreationController : MonoBehaviour
+/// <summary>
+/// Character creation filled in on the passport-office form: names, sex and appearance,
+/// with a live model preview in the photo corner. Confirming starts a new game.
+/// </summary>
+public class PassportDeskCharacterCreation : MonoBehaviour
 {
-    [Header("UI Inputs")]
+    [Header("Form")]
     [SerializeField] private TMP_InputField lastNameInputField;
     [SerializeField] private TMP_InputField firstNameInputField;
     [SerializeField] private Button maleSexButton;
@@ -14,26 +20,27 @@ public class CharacterCreationController : MonoBehaviour
     [SerializeField] private Button submitButton;
     [SerializeField] private Button previousButton;
     [SerializeField] private Button nextButton;
+    [SerializeField] private CanvasGroup formGroup;
+    [SerializeField] private GameObject maleMark;
+    [SerializeField] private GameObject femaleMark;
+    [SerializeField] private TMP_Text variantLabel;
 
-    [Header("Male Options")]
-    [SerializeField] private GameObject[] malePrefabs;
-    [SerializeField] private Sprite[] malePortraits;
-
-    [Header("Female Options")]
-    [SerializeField] private GameObject[] femalePrefabs;
-    [SerializeField] private Sprite[] femalePortraits;
-
-    [Header("Settings")]
+    [Header("Preview")]
+    [SerializeField] private PlayerCharacterCatalog characterCatalog;
     [SerializeField] private Transform modelSpawnPoint;
-    [SerializeField] private string gameSceneName = "GameScene";
     [SerializeField] private RuntimeAnimatorController previewIdleController;
+    [SerializeField] private bool previewOnStart = true;
 
-    [Header("Election")]
+    [Header("Game Start")]
+    [SerializeField] private string gameSceneName = "Home";
     [SerializeField] private CandidateCatalog candidateCatalog;
+    [SerializeField] private MenuAudioController menuAudio;
 
-    private int currentModelIndex = 0;
+    private int currentModelIndex;
     private GameObject currentSpawnedModel;
     private bool maleSelected = true;
+    private bool submitted;
+    private bool textFocusedLastFrame;
     private Transform[] previewFingerBones;
     private Quaternion[] previewFingerRestRotations;
     private Transform[] previewStanceBones;
@@ -42,6 +49,9 @@ public class CharacterCreationController : MonoBehaviour
     private Transform[] previewArmBones;
     private Quaternion[] previewArmRestRotations;
     private Vector3[] previewArmRestPositions;
+
+    /// <summary>Raised once the form is accepted and the transition to the game begins.</summary>
+    public event Action Confirmed;
 
     private static readonly HumanBodyBones[] PreviewStanceBones =
     {
@@ -80,27 +90,36 @@ public class CharacterCreationController : MonoBehaviour
 
     private void Start()
     {
-        CacheSexButtons();
-        CacheNavButtons();
-        WireSexButtons();
-        RefreshSexButtonVisuals();
-
+        if (maleSexButton != null)
+            maleSexButton.onClick.AddListener(SelectMale);
+        if (femaleSexButton != null)
+            femaleSexButton.onClick.AddListener(SelectFemale);
         if (firstNameInputField != null)
-        {
             firstNameInputField.onValueChanged.AddListener(delegate { ValidateInputs(); });
-        }
         if (lastNameInputField != null)
-        {
             lastNameInputField.onValueChanged.AddListener(delegate { ValidateInputs(); });
-        }
 
-        UpdateCharacterPreview();
-        RefreshCarouselNav();
+        RefreshSexVisuals();
         ValidateInputs();
+        if (previewOnStart)
+            UpdateCharacterPreview();
+    }
+
+    private void Update()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null || !keyboard.tabKey.wasPressedThisFrame || firstNameInputField == null || lastNameInputField == null)
+            return;
+
+        if (lastNameInputField.isFocused)
+            firstNameInputField.ActivateInputField();
+        else if (firstNameInputField.isFocused)
+            lastNameInputField.ActivateInputField();
     }
 
     private void LateUpdate()
     {
+        textFocusedLastFrame = IsTextFocused();
         ApplyPreviewStance();
         ApplyPreviewArmHang();
         StraightenPreviewFingers();
@@ -113,20 +132,64 @@ public class CharacterCreationController : MonoBehaviour
         ClearPreviewArmPose();
     }
 
-    private void CacheSexButtons()
+    /// <summary>Resets the form to a blank application and shows the first model.</summary>
+    public void Enter()
     {
-        if (maleSexButton == null)
-            maleSexButton = FindNavButton("MaleSexButton");
-        if (femaleSexButton == null)
-            femaleSexButton = FindNavButton("FemaleSexButton");
+        submitted = false;
+        maleSelected = true;
+        currentModelIndex = 0;
+        if (lastNameInputField != null)
+            lastNameInputField.text = string.Empty;
+        if (firstNameInputField != null)
+            firstNameInputField.text = string.Empty;
+
+        SetFormActive(true);
+        RefreshSexVisuals();
+        ValidateInputs();
+        UpdateCharacterPreview();
     }
 
-    private void WireSexButtons()
+    public void SetFormActive(bool active)
     {
-        if (maleSexButton != null)
-            maleSexButton.onClick.AddListener(SelectMale);
-        if (femaleSexButton != null)
-            femaleSexButton.onClick.AddListener(SelectFemale);
+        if (formGroup == null)
+            return;
+
+        formGroup.interactable = active;
+        formGroup.blocksRaycasts = active;
+    }
+
+    /// <summary>Puts keyboard/gamepad navigation on the form without opening a text field.</summary>
+    public void SelectFirst()
+    {
+        if (maleSexButton != null && EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(maleSexButton.gameObject);
+    }
+
+    /// <summary>Leaves the active text field. Returns false when no field had focus.</summary>
+    public bool TryBlurTextInput()
+    {
+        if (!IsTextFocused() && !textFocusedLastFrame)
+            return false;
+
+        if (lastNameInputField != null)
+            lastNameInputField.DeactivateInputField();
+        if (firstNameInputField != null)
+            firstNameInputField.DeactivateInputField();
+        if (EventSystem.current != null && !EventSystem.current.alreadySelecting)
+            EventSystem.current.SetSelectedGameObject(null);
+
+        textFocusedLastFrame = false;
+        return true;
+    }
+
+    public void ClearPreview()
+    {
+        ClearPreviewFingerPose();
+        ClearPreviewStancePose();
+        ClearPreviewArmPose();
+        if (currentSpawnedModel != null)
+            Destroy(currentSpawnedModel);
+        currentSpawnedModel = null;
     }
 
     public void SelectMale()
@@ -142,63 +205,46 @@ public class CharacterCreationController : MonoBehaviour
     private void SelectSex(bool male)
     {
         if (maleSelected == male)
-        {
-            RefreshSexButtonVisuals();
             return;
-        }
 
         maleSelected = male;
         currentModelIndex = 0;
-        RefreshSexButtonVisuals();
+        RefreshSexVisuals();
         UpdateCharacterPreview();
-        RefreshCarouselNav();
     }
 
-    private void RefreshSexButtonVisuals()
+    private void RefreshSexVisuals()
     {
-        ApplySexButtonVisual(maleSexButton, maleSelected, "Мужской");
-        ApplySexButtonVisual(femaleSexButton, !maleSelected, "Женский");
+        ApplySexVisual(maleSexButton, maleMark, maleSelected, "Мужской");
+        ApplySexVisual(femaleSexButton, femaleMark, !maleSelected, "Женский");
     }
 
-    private static void ApplySexButtonVisual(Button button, bool selected, string label)
+    private static void ApplySexVisual(Button button, GameObject mark, bool selected, string label)
     {
-        if (button == null)
-            return;
+        if (mark != null)
+            mark.SetActive(selected);
 
-        var vs = button.GetComponent<VsButton>();
-        if (vs == null)
-            return;
-
-        vs.SetVariant(selected ? VsButtonVariant.Primary : VsButtonVariant.Secondary, label);
-    }
-
-    private void CacheNavButtons()
-    {
-        if (previousButton == null)
-            previousButton = FindNavButton("PreviousButton");
-        if (nextButton == null)
-            nextButton = FindNavButton("NextButton");
-    }
-
-    private static Button FindNavButton(string objectName)
-    {
-        var buttons = FindObjectsByType<Button>(FindObjectsInactive.Include);
-        for (int i = 0; i < buttons.Length; i++)
-        {
-            if (buttons[i] != null && buttons[i].gameObject.name == objectName)
-                return buttons[i];
-        }
-        return null;
+        // Kit-styled buttons (legacy creation scene) show the choice by variant instead of a mark.
+        var vs = button != null ? button.GetComponent<VsButton>() : null;
+        if (vs != null)
+            vs.SetVariant(selected ? VsButtonVariant.Primary : VsButtonVariant.Secondary, label);
     }
 
     private void ValidateInputs()
     {
-        if (submitButton == null) return;
+        if (submitButton != null)
+            submitButton.interactable = HasText(firstNameInputField) && HasText(lastNameInputField);
+    }
 
-        bool isFirstNameValid = firstNameInputField != null && !string.IsNullOrWhiteSpace(firstNameInputField.text);
-        bool isLastNameValid = lastNameInputField != null && !string.IsNullOrWhiteSpace(lastNameInputField.text);
+    private static bool HasText(TMP_InputField field)
+    {
+        return field != null && !string.IsNullOrWhiteSpace(field.text);
+    }
 
-        submitButton.interactable = isFirstNameValid && isLastNameValid;
+    private bool IsTextFocused()
+    {
+        return (lastNameInputField != null && lastNameInputField.isFocused)
+            || (firstNameInputField != null && firstNameInputField.isFocused);
     }
 
     private bool IsMale()
@@ -208,78 +254,44 @@ public class CharacterCreationController : MonoBehaviour
 
     private GameObject[] GetActivePrefabs()
     {
-        return IsMale() ? malePrefabs : femalePrefabs;
+        return characterCatalog != null ? characterCatalog.GetPrefabs(maleSelected) : null;
     }
 
-    private Sprite[] GetActivePortraits()
-    {
-        return IsMale() ? malePortraits : femalePortraits;
-    }
-
-    private int GetActivePrefabCount()
-    {
-        GameObject[] prefabs = GetActivePrefabs();
-        return prefabs == null ? 0 : prefabs.Length;
-    }
-
-    private void RefreshCarouselNav()
-    {
-        bool showNav = GetActivePrefabCount() > 1;
-        if (previousButton != null)
-            previousButton.gameObject.SetActive(showNav);
-        if (nextButton != null)
-            nextButton.gameObject.SetActive(showNav);
-    }
-
-    // Next/previous are no-ops when the active sex has a single prefab.
     public void NextModel()
     {
-        GameObject[] prefabs = GetActivePrefabs();
-        if (prefabs == null || prefabs.Length <= 1) return;
-
-        currentModelIndex = (currentModelIndex + 1) % prefabs.Length;
-        UpdateCharacterPreview();
+        StepModel(1);
     }
 
     public void PreviousModel()
     {
-        GameObject[] prefabs = GetActivePrefabs();
-        if (prefabs == null || prefabs.Length <= 1) return;
+        StepModel(-1);
+    }
 
-        currentModelIndex = (currentModelIndex - 1 + prefabs.Length) % prefabs.Length;
+    private void StepModel(int direction)
+    {
+        GameObject[] prefabs = GetActivePrefabs();
+        if (prefabs == null || prefabs.Length <= 1)
+            return;
+
+        currentModelIndex = (currentModelIndex + direction + prefabs.Length) % prefabs.Length;
         UpdateCharacterPreview();
     }
 
     private void UpdateCharacterPreview()
     {
-        ClearPreviewFingerPose();
-        ClearPreviewStancePose();
-        ClearPreviewArmPose();
-        if (currentSpawnedModel != null)
-        {
-            Destroy(currentSpawnedModel);
-        }
+        ClearPreview();
 
         GameObject[] prefabs = GetActivePrefabs();
-        if (prefabs == null || prefabs.Length == 0)
-            return;
-
-        if (currentModelIndex < 0 || currentModelIndex >= prefabs.Length)
+        int count = prefabs != null ? prefabs.Length : 0;
+        if (currentModelIndex < 0 || currentModelIndex >= count)
             currentModelIndex = 0;
-
-        GameObject prefabToSpawn = prefabs[currentModelIndex];
-        if (prefabToSpawn == null)
+        if (variantLabel != null)
+            variantLabel.text = count > 0 ? (currentModelIndex + 1) + " / " + count : "—";
+        if (count == 0 || prefabs[currentModelIndex] == null || modelSpawnPoint == null)
             return;
 
-        if (modelSpawnPoint != null)
-        {
-            currentSpawnedModel = Instantiate(prefabToSpawn, modelSpawnPoint.position, modelSpawnPoint.rotation);
-            currentSpawnedModel.transform.SetParent(modelSpawnPoint);
-        }
-        else
-        {
-            currentSpawnedModel = Instantiate(prefabToSpawn, Vector3.zero, Quaternion.identity);
-        }
+        currentSpawnedModel = Instantiate(prefabs[currentModelIndex], modelSpawnPoint.position, modelSpawnPoint.rotation);
+        currentSpawnedModel.transform.SetParent(modelSpawnPoint);
 
         CachePreviewFingerRestPose(currentSpawnedModel);
         CachePreviewStanceRestPose(currentSpawnedModel);
@@ -485,45 +497,62 @@ public class CharacterCreationController : MonoBehaviour
 
     public void SubmitCharacter()
     {
-        string fName = firstNameInputField != null ? firstNameInputField.text.Trim() : "";
-        string lName = lastNameInputField != null ? lastNameInputField.text.Trim() : "";
-        if (string.IsNullOrWhiteSpace(fName) || string.IsNullOrWhiteSpace(lName)) return;
-
-        string sex = IsMale() ? "M" : "F";
-
-        Sprite[] portraits = GetActivePortraits();
-        Sprite chosenPortrait = (portraits != null && portraits.Length > currentModelIndex)
-            ? portraits[currentModelIndex]
-            : null;
+        if (submitted || !HasText(firstNameInputField) || !HasText(lastNameInputField))
+            return;
 
         GameObject[] prefabs = GetActivePrefabs();
-        GameObject chosenPrefab = (prefabs != null && currentModelIndex >= 0 && currentModelIndex < prefabs.Length)
+        GameObject chosenPrefab = prefabs != null && currentModelIndex < prefabs.Length
             ? prefabs[currentModelIndex]
             : null;
-        if (chosenPrefab != null)
-            ProfilePhotoSession.Ensure().CapturePlayer(chosenPrefab);
-        else
-            Debug.LogError("CharacterCreationController: no prefab available for profile photo capture.");
-
-        if (PlayerData.Instance != null)
+        if (chosenPrefab == null)
         {
-            PlayerData.Instance.SetCharacterData(fName, lName, sex, currentModelIndex, chosenPortrait);
+            Debug.LogError("PassportDeskCharacterCreation: no prefab available for the selected model.", this);
+            return;
         }
+
+        submitted = true;
+        TryBlurTextInput();
+        Confirmed?.Invoke();
+
+        if (menuAudio != null)
+        {
+            menuAudio.Play(MenuSound.Shutter);
+            menuAudio.Play(MenuSound.Flash);
+        }
+
+        string firstName = firstNameInputField.text.Trim();
+        string lastName = lastNameInputField.text.Trim();
+        string sex = maleSelected ? "M" : "F";
+        int modelIndex = currentModelIndex;
+        SceneFlashOverlay.Run(() => StartNewGame(firstName, lastName, sex, modelIndex, chosenPrefab), gameSceneName);
+    }
+
+    // Runs under the white flash, right before the game scene loads.
+    private void StartNewGame(string firstName, string lastName, string sex, int modelIndex, GameObject prefab)
+    {
+        CapturePassportPhoto(prefab);
+
+        PlayerData player = PlayerData.EnsureExists();
+        player.SetCharacterData(firstName, lastName, sex, modelIndex, null);
+        player.ResetElectionState();
 
         if (ElectionSession.Instance == null)
-        {
-            var go = new GameObject("ElectionSession");
-            go.AddComponent<ElectionSession>();
-        }
+            new GameObject("ElectionSession").AddComponent<ElectionSession>();
 
         if (candidateCatalog != null)
             ElectionSession.Instance.BeginNewGame(candidateCatalog);
         else
-            Debug.LogError("CharacterCreationController: candidateCatalog is not assigned.");
+            Debug.LogError("PassportDeskCharacterCreation: candidateCatalog is not assigned.", this);
 
         // A persistent guide can survive returning to the main menu; start a fresh quest run.
         QuestGuideManager.ResetProgressForNewGame();
+    }
 
-        SceneManager.LoadScene(gameSceneName);
+    // Single place to swap the studio capture for a shot from the photo corner camera.
+    private void CapturePassportPhoto(GameObject prefab)
+    {
+        ProfilePhotoSession session = ProfilePhotoSession.Ensure();
+        session.SetIdleController(previewIdleController);
+        session.CapturePlayer(prefab);
     }
 }

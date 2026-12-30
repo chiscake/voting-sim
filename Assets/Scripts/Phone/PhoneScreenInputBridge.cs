@@ -192,10 +192,12 @@ public class PhoneScreenInputBridge : MonoBehaviour
             _pointerData.pointerPress = ExecuteEvents.ExecuteHierarchy(newHover, _pointerData, ExecuteEvents.pointerDownHandler);
             _pointerData.rawPointerPress = newHover;
 
-            GameObject dragHandler = ExecuteEvents.GetEventHandler<IBeginDragHandler>(newHover);
+            GameObject dragHandler = ExecuteEvents.GetEventHandler<IDragHandler>(newHover);
             if (dragHandler != null)
             {
+                // Sliders drag without implementing IBeginDragHandler.
                 _pointerData.pointerDrag = dragHandler;
+                ExecuteEvents.Execute(dragHandler, _pointerData, ExecuteEvents.initializePotentialDrag);
                 ExecuteEvents.Execute(dragHandler, _pointerData, ExecuteEvents.beginDragHandler);
             }
         }
