@@ -36,11 +36,15 @@ public static class PhoneSettingsPageBuilder
         var root = new GameObject("PhonePage_Settings", typeof(RectTransform), typeof(Image), typeof(PhoneSettingsPageUI));
         root.layer = LayerMask.NameToLayer("PhoneUI");
         MainMenuUiBuild.Stretch((RectTransform)root.transform, Vector2.zero, Vector2.one);
-        root.GetComponent<Image>().color = theme.bgCanvas;
+        // Transparent so the phone wallpaper shows through; rows and buttons keep their own backgrounds.
+        root.GetComponent<Image>().color = new Color(theme.bgCanvas.r, theme.bgCanvas.g, theme.bgCanvas.b, 0f);
 
         TextMeshProUGUI title = MainMenuUiBuild.Text("Title", root.transform, "Настройки", theme.fontH1, 32f,
             new Vector2(0f, 560f), new Vector2(760f, 120f), theme.textPrimary);
-        title.gameObject.AddComponent<VsUiTextStyle>().Configure(theme, VsTextRole.H1);
+        // White: the settings title sits above the card, directly on the phone wallpaper.
+        title.gameObject.AddComponent<VsUiTextStyle>().Configure(theme, VsTextRole.H1, true);
+
+        BuildCard(root.transform, theme);
 
         Slider volume = BuildRow(root.transform, theme, "Volume", "Громкость", PhoneSetting.Volume, 300f);
         BuildRow(root.transform, theme, "Brightness", "Яркость", PhoneSetting.Brightness, 40f);
@@ -55,6 +59,17 @@ public static class PhoneSettingsPageBuilder
 
         PrefabUtility.SaveAsPrefabAsset(root, PagePath);
         Object.DestroyImmediate(root);
+    }
+
+    // White rounded card behind the rows and the Back button; the title stays above it on the wallpaper.
+    static void BuildCard(Transform parent, VsUiTheme theme)
+    {
+        RectTransform card = MainMenuUiBuild.Rect("Card", parent, new Vector2(0f, -37.5f), new Vector2(780f, 955f));
+        var image = card.gameObject.AddComponent<Image>();
+        image.color = theme.bgSurface;
+        image.raycastTarget = false;
+        VsUiTheme.ApplyRoundedSprite(image, theme.roundedSprite, theme.radiusXl);
+        card.SetAsFirstSibling();
     }
 
     static void BuildAntiAliasingRow(Transform parent, VsUiTheme theme)

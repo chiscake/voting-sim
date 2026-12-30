@@ -554,12 +554,14 @@ public static class UiKitBootstrap
             if (pausePage != null)
             {
                 var pauseBg = pausePage.GetComponent<Image>() ?? pausePage.gameObject.AddComponent<Image>();
-                pauseBg.color = theme.bgCanvas;
+                // Transparent so the phone wallpaper shows through; buttons keep their own backgrounds.
+                pauseBg.color = new Color(theme.bgCanvas.r, theme.bgCanvas.g, theme.bgCanvas.b, 0f);
                 // Must stay false — a full-page raycast target steals phone UI clicks from VsButtons.
                 pauseBg.raycastTarget = false;
                 var pauseTitle = FindDeep(pausePage, "Title")?.GetComponent<TextMeshProUGUI>();
                 if (pauseTitle != null)
-                    EnsureTextStyle(pauseTitle, theme, VsTextRole.Display, false);
+                    // White: the pause title sits directly on the phone wallpaper.
+                    EnsureTextStyle(pauseTitle, theme, VsTextRole.Display, true);
             }
 
             // Baked Article placeholders collide with runtime PhoneBrowserFeedUI spawns.
