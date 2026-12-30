@@ -16,6 +16,12 @@ public static class PhoneSettingsPageBuilder
     const string ThemePath = "Assets/UI/Theme/VsUiThemeLight.asset";
     const string SecondaryButtonPath = "Assets/Prefabs/UI/VsButton_Secondary.prefab";
 
+    const float DropdownPanelHeight = 448f;
+    const float DropdownOptionHeight = 68f;
+    const float DropdownOptionSpacing = 4f;
+    const float DropdownPanelPadding = 10f;
+    const float DropdownPanelTopY = -301f;
+
     [MenuItem("Voting Sim/Build Phone Settings Page")]
     public static void Build()
     {
@@ -40,12 +46,153 @@ public static class PhoneSettingsPageBuilder
         BuildRow(root.transform, theme, "Brightness", "Яркость", PhoneSetting.Brightness, 40f);
 
         var page = root.GetComponent<PhoneSettingsPageUI>();
-        Button back = BuildKitButton(root.transform, theme, "BackButton", "Назад", new Vector2(0f, -260f));
+        Button back = BuildKitButton(root.transform, theme, "BackButton", "Назад", new Vector2(0f, -420f));
         UnityEventTools.AddPersistentListener(back.onClick, page.Back);
+
+        // Built after BackButton and before the popup layer so the list draws and raycasts on top.
+        BuildAntiAliasingRow(root.transform, theme);
         MainMenuUiBuild.Assign(page, "firstSelected", volume);
 
         PrefabUtility.SaveAsPrefabAsset(root, PagePath);
         Object.DestroyImmediate(root);
+    }
+
+    static void BuildAntiAliasingRow(Transform parent, VsUiTheme theme)
+    {
+        RectTransform row = MainMenuUiBuild.Rect("AntiAliasingRow", parent, new Vector2(0f, -220f), new Vector2(700f, 200f));
+
+        TextMeshProUGUI label = MainMenuUiBuild.Text("Label", row, "Сглаживание", theme.fontH2, 22f,
+            new Vector2(-100f, 50f), new Vector2(500f, 70f), theme.textPrimary, TextAlignmentOptions.Left);
+        label.gameObject.AddComponent<VsUiTextStyle>().Configure(theme, VsTextRole.H2);
+
+        RectTransform headerRect = MainMenuUiBuild.Rect("HeaderButton", row, new Vector2(0f, -35f), new Vector2(700f, 80f));
+        Image headerBackground = headerRect.gameObject.AddComponent<Image>();
+        headerBackground.color = theme.bgSurface;
+        headerBackground.raycastTarget = true;
+        VsUiTheme.ApplyRoundedSprite(headerBackground, theme.roundedSprite, 16f);
+        AddOutline(headerRect.gameObject, theme.borderDefault);
+
+        var headerButton = headerRect.gameObject.AddComponent<Button>();
+        headerButton.targetGraphic = headerBackground;
+        headerButton.transition = Selectable.Transition.ColorTint;
+        headerButton.colors = TintColors();
+
+        TextMeshProUGUI valueLabel = MainMenuUiBuild.Text("ValueLabel", headerRect, "MSAA 4x", theme.fontH2, 22f,
+            new Vector2(-20f, 0f), new Vector2(580f, 60f), theme.textPrimary, TextAlignmentOptions.Left);
+        valueLabel.gameObject.AddComponent<VsUiTextStyle>().Configure(theme, VsTextRole.H2);
+
+        RectTransform arrow = MainMenuUiBuild.Rect("Arrow", headerRect, new Vector2(300f, 0f), new Vector2(40f, 40f));
+        BuildChevron(arrow, theme.textSecondary);
+
+        RectTransform layer = MainMenuUiBuild.Rect("DropdownLayer", parent, Vector2.zero, Vector2.zero);
+        MainMenuUiBuild.Stretch(layer, Vector2.zero, Vector2.one);
+
+        Image blockerImage = MainMenuUiBuild.Image("Blocker", layer, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0f), false);
+        MainMenuUiBuild.Stretch(blockerImage.rectTransform, Vector2.zero, Vector2.one);
+        blockerImage.raycastTarget = true;
+        var blockerButton = blockerImage.gameObject.AddComponent<Button>();
+        blockerButton.targetGraphic = blockerImage;
+        blockerButton.transition = Selectable.Transition.None;
+
+        RectTransform panel = MainMenuUiBuild.Rect("Panel", layer, Vector2.zero, new Vector2(700f, DropdownPanelHeight));
+        panel.pivot = new Vector2(0.5f, 1f);
+        panel.anchoredPosition = new Vector2(0f, DropdownPanelTopY);
+        Image panelBackground = panel.gameObject.AddComponent<Image>();
+        panelBackground.color = theme.bgSurface;
+        panelBackground.raycastTarget = true;
+        VsUiTheme.ApplyRoundedSprite(panelBackground, theme.roundedSprite, 20f);
+        AddOutline(panel.gameObject, theme.borderDefault);
+
+        int count = AntiAliasingModeInfo.All.Length;
+        var optionButtons = new Button[count];
+        var optionBackgrounds = new Image[count];
+        var optionLabels = new TMP_Text[count];
+        var optionChecks = new GameObject[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            AntiAliasingMode mode = AntiAliasingModeInfo.All[i];
+            float y = DropdownPanelHeight * 0.5f - DropdownPanelPadding - DropdownOptionHeight * 0.5f
+                - i * (DropdownOptionHeight + DropdownOptionSpacing);
+            RectTransform optionRect = MainMenuUiBuild.Rect("Option_" + mode, panel, new Vector2(0f, y), new Vector2(680f, DropdownOptionHeight));
+            Image optionBackground = optionRect.gameObject.AddComponent<Image>();
+            optionBackground.color = theme.bgSurface;
+            optionBackground.raycastTarget = true;
+            VsUiTheme.ApplyRoundedSprite(optionBackground, theme.roundedSprite, 12f);
+
+            var optionButton = optionRect.gameObject.AddComponent<Button>();
+            optionButton.targetGraphic = optionBackground;
+            optionButton.transition = Selectable.Transition.ColorTint;
+            optionButton.colors = TintColors();
+
+            TextMeshProUGUI optionLabel = MainMenuUiBuild.Text("Label", optionRect, AntiAliasingModeInfo.Label(mode), theme.fontH2, 22f,
+                new Vector2(-20f, 0f), new Vector2(560f, 56f), theme.textPrimary, TextAlignmentOptions.Left);
+            optionLabel.gameObject.AddComponent<VsUiTextStyle>().Configure(theme, VsTextRole.H2);
+
+            RectTransform check = MainMenuUiBuild.Rect("Check", optionRect, new Vector2(286f, 0f), new Vector2(40f, 40f));
+            BuildCheck(check, theme.textBrand);
+            check.gameObject.SetActive(false);
+
+            optionButtons[i] = optionButton;
+            optionBackgrounds[i] = optionBackground;
+            optionLabels[i] = optionLabel;
+            optionChecks[i] = check.gameObject;
+        }
+
+        var dropdown = row.gameObject.AddComponent<PhoneSettingDropdown>();
+        var serialized = new SerializedObject(dropdown);
+        MainMenuUiBuild.Find(serialized, "headerButton").objectReferenceValue = headerButton;
+        MainMenuUiBuild.Find(serialized, "valueLabel").objectReferenceValue = valueLabel;
+        MainMenuUiBuild.Find(serialized, "arrow").objectReferenceValue = arrow;
+        MainMenuUiBuild.Find(serialized, "popup").objectReferenceValue = layer.gameObject;
+        MainMenuUiBuild.Find(serialized, "blockerButton").objectReferenceValue = blockerButton;
+        MainMenuUiBuild.Find(serialized, "theme").objectReferenceValue = theme;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        MainMenuUiBuild.AssignArray(dropdown, "optionButtons", optionButtons);
+        MainMenuUiBuild.AssignArray(dropdown, "optionBackgrounds", optionBackgrounds);
+        MainMenuUiBuild.AssignArray(dropdown, "optionLabels", optionLabels);
+        MainMenuUiBuild.AssignArray(dropdown, "optionChecks", optionChecks);
+
+        layer.gameObject.SetActive(false);
+    }
+
+    static void AddOutline(GameObject target, Color color)
+    {
+        var outline = target.AddComponent<UnityEngine.UI.Outline>();
+        outline.effectColor = color;
+        outline.effectDistance = new Vector2(1.5f, -1.5f);
+        outline.useGraphicAlpha = true;
+    }
+
+    static ColorBlock TintColors()
+    {
+        return new ColorBlock
+        {
+            normalColor = Color.white,
+            highlightedColor = new Color(0.90f, 0.94f, 1f, 1f),
+            pressedColor = new Color(0.80f, 0.87f, 1f, 1f),
+            selectedColor = new Color(0.90f, 0.94f, 1f, 1f),
+            disabledColor = new Color(0.9f, 0.9f, 0.9f, 0.5f),
+            colorMultiplier = 1f,
+            fadeDuration = 0.05f
+        };
+    }
+
+    static void BuildChevron(RectTransform parent, Color color)
+    {
+        Image left = MainMenuUiBuild.Image("Left", parent, new Vector2(-6.5f, 0f), new Vector2(18f, 5f), color, false);
+        left.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -42.7f);
+        Image right = MainMenuUiBuild.Image("Right", parent, new Vector2(6.5f, 0f), new Vector2(18f, 5f), color, false);
+        right.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 42.7f);
+    }
+
+    static void BuildCheck(RectTransform parent, Color color)
+    {
+        Image shortStroke = MainMenuUiBuild.Image("Short", parent, new Vector2(-8.25f, 0f), new Vector2(14.2f, 5f), color, false);
+        shortStroke.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -58f);
+        Image longStroke = MainMenuUiBuild.Image("Long", parent, new Vector2(2.25f, 0.5f), new Vector2(18.8f, 5f), color, false);
+        longStroke.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 43.9f);
     }
 
     static Slider BuildRow(Transform parent, VsUiTheme theme, string name, string caption, PhoneSetting setting, float y)

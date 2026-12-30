@@ -10,6 +10,7 @@ public class SettingsManager : MonoBehaviour
 
     private float currentVolume = 1f;
     private float currentBrightness = 1f;
+    private AntiAliasingMode currentAntiAliasing = AntiAliasingApplier.DefaultMode;
 
     private void Awake()
     {
@@ -31,9 +32,11 @@ public class SettingsManager : MonoBehaviour
     {
         currentVolume = PlayerPrefs.GetFloat("GameVolume", 1f);
         currentBrightness = PlayerPrefs.GetFloat("GameBrightness", 1f);
+        currentAntiAliasing = AntiAliasingApplier.LoadMode();
 
         ApplyVolume(currentVolume);
         ApplyBrightness(currentBrightness);
+        ApplyAntiAliasing(currentAntiAliasing);
     }
 
     public void SetVolume(float value)
@@ -49,6 +52,17 @@ public class SettingsManager : MonoBehaviour
         currentBrightness = value;
         ApplyBrightness(value);
         PlayerPrefs.SetFloat("GameBrightness", value);
+        PlayerPrefs.Save();
+    }
+
+    public void SetAntiAliasing(AntiAliasingMode mode)
+    {
+        if (!AntiAliasingModeInfo.IsValid(mode))
+            mode = AntiAliasingApplier.DefaultMode;
+
+        currentAntiAliasing = mode;
+        ApplyAntiAliasing(mode);
+        PlayerPrefs.SetInt(AntiAliasingApplier.PrefsKey, (int)mode);
         PlayerPrefs.Save();
     }
 
@@ -68,6 +82,12 @@ public class SettingsManager : MonoBehaviour
         }
     }
 
+    private void ApplyAntiAliasing(AntiAliasingMode mode)
+    {
+        AntiAliasingApplier.ApplyMode(mode);
+    }
+
     public float GetVolume() => currentVolume;
     public float GetBrightness() => currentBrightness;
+    public AntiAliasingMode GetAntiAliasing() => currentAntiAliasing;
 }
