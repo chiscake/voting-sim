@@ -10,8 +10,8 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Imports the 60 Quaternius PlayerVariant_* models as humanoid prefabs,
-/// builds Assets/Scenes/Preview/CharacterPreview.unity, wires CharacterCreationScene
-/// to the two Casual_01 choice models, and configures passport portrait sprites.
+/// builds Assets/Scenes/Preview/CharacterPreview.unity, fills the main menu
+/// PlayerCharacterCatalog, and configures passport portrait sprites.
 /// Menu: Tools → Voting Sim → Build Character Roster
 /// </summary>
 public static class CharacterRosterBuilder
@@ -21,7 +21,6 @@ public static class CharacterRosterBuilder
     private const string PlayerPrefabsDir = "Assets/Prefabs/Characters";
     private const string PortraitDir = "Assets/Sprites/PassportPhoto";
     private const string PreviewScenePath = "Assets/Scenes/Preview/CharacterPreview.unity";
-    private const string CreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
     private const string LegacyPreviewScenePath = "Assets/Scenes/Preview/CharactersPreview.unity";
 
     private static readonly string[] StyleOrder = { "Formal", "SemiFormal", "Casual" };
@@ -47,7 +46,8 @@ public static class CharacterRosterBuilder
             BuildPrefabs();
             ConfigurePortraitSprites();
             BuildPreviewScene();
-            WireCharacterCreationScene();
+            // Character selection offers the first four Casual models per sex.
+            MainMenuSceneBuilder.EnsureCharacterCatalog();
             // Keep legacy preview in sync with art prefabs (optional nicety)
             RebuildLegacyArtPreview();
 
@@ -373,17 +373,6 @@ public static class CharacterRosterBuilder
         return list;
     }
 
-    private static void WireCharacterCreationScene()
-    {
-        if (!File.Exists(CreationScenePath))
-        {
-            Debug.LogError($"[CharacterRosterBuilder] Missing {CreationScenePath}");
-            return;
-        }
-
-        // Roster assets stay on disk; choice flow uses one Casual_01 prefab per sex.
-        Debug.Log("[CharacterRosterBuilder] " + CharacterChoiceSliceWiring.Wire());
-    }
 
     private static void RebuildLegacyArtPreview()
     {

@@ -11,6 +11,8 @@ using UnityEngine.Rendering;
 public class PlayerCharacterVisual : MonoBehaviour
 {
     [Header("Chosen Models")]
+    [SerializeField] private PlayerCharacterCatalog characterCatalog;
+    [Tooltip("Fallback used when the catalog is missing or has no model for the chosen sex.")]
     [SerializeField] private GameObject malePrefab;
     [SerializeField] private GameObject femalePrefab;
 
@@ -133,6 +135,15 @@ public class PlayerCharacterVisual : MonoBehaviour
     {
         string sex = PlayerData.Instance != null ? PlayerData.Instance.sex : "M";
         bool female = !string.IsNullOrEmpty(sex) && sex.Trim().ToUpperInvariant().StartsWith("F");
+        int modelIndex = PlayerData.Instance != null ? PlayerData.Instance.selectedModelIndex : 0;
+
+        if (characterCatalog != null)
+        {
+            GameObject catalogPrefab = characterCatalog.GetPrefab(!female, modelIndex);
+            if (catalogPrefab != null)
+                return catalogPrefab;
+        }
+
         return female ? femalePrefab : malePrefab;
     }
 

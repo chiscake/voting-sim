@@ -27,6 +27,7 @@ public class PhoneViewCameraAnchor : MonoBehaviour, ISerializationCallbackReceiv
 
     public bool IsAnimating => _slideAnimating;
     public float SlideProgress => _slideProgress;
+    public Transform CameraTransform => cameraTransform;
     public CameraInspectSettings ViewSettings => viewSettings;
 
     public void Configure(Transform gameplayCamera, Vector3 localPosition, Vector3 localEuler, float scale)

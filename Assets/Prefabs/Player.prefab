@@ -259,6 +259,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50617, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCharacterVisual
+  characterCatalog: {fileID: 11400000, guid: da23b6283feb0d544aeda98586be5a67, type: 2}
   malePrefab: {fileID: 2090652470461695912, guid: 5d5d7720890cd178387e255b94029871, type: 3}
   femalePrefab: {fileID: 4615039959340407994, guid: 53d6213bf297178c594bae43c16df038, type: 3}
   showCharacterModel: 1

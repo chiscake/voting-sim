@@ -16,7 +16,7 @@ public static class ProfilePhotoSetup
     public const int LayerIndex = 9;
     public const string TestScenePath = "Assets/Scenes/Tests/ProfilePhotoTest.unity";
     public const string IdleControllerPath = "Assets/Art/Quaternius/Characters/Prefabs/ProfilePhotoIdle.controller";
-    private const string CreationScenePath = "Assets/Scenes/CharacterCreationScene.unity";
+    private const string CreationScenePath = "Assets/Scenes/Tests/CharacterCreationScene.unity";
     private const string AnimPath = "Assets/Art/Quaternius/Characters/Animations/Animations.fbx";
     private const string PlayerMalePath = "Assets/Prefabs/Characters/PlayerVariant_M_Casual_01.prefab";
     private const string PlayerFemalePath = "Assets/Prefabs/Characters/PlayerVariant_F_Casual_01.prefab";

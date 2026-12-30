@@ -8,7 +8,7 @@ Figma (reference): [Voting Sim — UI Kit & Screens](https://www.figma.com/desig
 
 | Use kit | Do **not** use kit (yet) |
 | --- | --- |
-| Character Creation window | Main menu (world **paper** UI later) |
+| Legacy Character Creation sandbox (`Scenes/Tests/`) | Main menu sheets and character form (world **paper** UI, `MainMenuSceneBuilder`) |
 | Phone screen UIs (pause, browser feed, settings/help on phone) | Ballot sheet (world **paper** UI later) |
 | HUD: `VsKeyHint`, `VsHotbarSlot`, `VsPanelHudPill` | Ad-hoc one-off debug IMGUI |
 | New modal/window chrome that matches app chrome | Passport page text layout (in-world document) |
@@ -85,7 +85,7 @@ Do not invent alternate KeyHint layouts without an explicit design decision.
 3. After structural font or theme changes, run **Rebuild Nunito TMP Fonts** then **Bootstrap And Migrate** (or only the font builder if prefabs are already migrated).
 4. Prefer Editor / `UiKitBootstrap` over huge hand-edited YAML for scene/prefab restyles.
 5. Keep `.meta` paired; do not commit `Library/`.
-6. Main menu + ballot stay **out of scope** for this kit until paper UI work.
+6. Main menu + ballot paper stay **out of scope** for this kit; they only borrow the theme fonts. The phone settings page shown in the menu is a kit screen.
 
 ## Related
 
