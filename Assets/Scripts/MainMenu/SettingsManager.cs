@@ -19,6 +19,7 @@ public class SettingsManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject); // Сохраняет сам объект, Canvas и картинку во всех сценах!
+            StretchBrightnessOverlay();
             LoadSettings();
         }
         else
@@ -69,6 +70,19 @@ public class SettingsManager : MonoBehaviour
     private void ApplyVolume(float value)
     {
         AudioListener.volume = value;
+    }
+
+    /// <summary>Makes the brightness dimmer cover the whole screen on any aspect ratio.</summary>
+    private void StretchBrightnessOverlay()
+    {
+        if (brightnessOverlayImage == null)
+            return;
+
+        RectTransform rt = brightnessOverlayImage.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
     }
 
     private void ApplyBrightness(float value)

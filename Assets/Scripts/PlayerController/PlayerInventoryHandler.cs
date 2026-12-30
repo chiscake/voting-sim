@@ -150,6 +150,17 @@ public class PlayerInventoryHandler
         data.SetCarriedInventory(items, selectedSlotIndex);
     }
 
+    /// <summary>Shows or hides the player's own inventory hotbar (e.g. while the phone/pause modal is open).</summary>
+    public void SetHudVisible(bool visible)
+    {
+        if (inventorySlotsParent == null)
+            return;
+
+        GameObject panel = inventorySlotsParent.gameObject;
+        if (panel.activeSelf != visible)
+            panel.SetActive(visible);
+    }
+
     public void Update()
     {
         // 1. Цифровые клавиши для выбора слотов (1-9)
