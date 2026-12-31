@@ -98,6 +98,55 @@ public class TrafficController : MonoBehaviour
         new BusRouteSettings { routeName = "Westbound Bus", spawnPointIndex = 1 }
     };
 
+    [Header("Bus engine sound")]
+    [Tooltip("Looping engine clip played continuously by every bus.")]
+    [SerializeField] private AudioClip busEngineClip;
+    [Tooltip("Engine volume while the bus is moving.")]
+    [Range(0f, 1f)] [SerializeField] private float busEngineMovingVolume = 0.7f;
+    [Tooltip("Engine volume while the bus is standing still (slightly quieter than moving).")]
+    [Range(0f, 1f)] [SerializeField] private float busEngineStoppedVolume = 0.5f;
+    [Tooltip("Seconds the engine volume takes to blend between stopped and moving.")]
+    [Min(0f)] [SerializeField] private float busEngineTransitionSeconds = 0.45f;
+    [Tooltip("Speed above which the bus counts as moving, m/s.")]
+    [Min(0f)] [SerializeField] private float busEngineMovingThreshold = 0.25f;
+    [Tooltip("3D sound distance where the engine is at full volume.")]
+    [Min(0f)] [SerializeField] private float busEngineMinDistance = 4f;
+    [Tooltip("3D sound distance where the engine fades out completely.")]
+    [Min(0f)] [SerializeField] private float busEngineMaxDistance = 55f;
+
+    [Header("Bus door sounds")]
+    [Tooltip("Doors opening sound played when a bus arrives at its stop and starts dwelling.")]
+    [SerializeField] private AudioClip busDoorOpenClip;
+    [Tooltip("Doors closing sound played near the end of the dwell before the bus leaves its stop.")]
+    [SerializeField] private AudioClip busDoorCloseClip;
+    [Range(0f, 1f)] [SerializeField] private float busDoorVolume = 1f;
+    [Tooltip("3D sound distance where the bus doors are at full volume.")]
+    [Min(0f)] [SerializeField] private float busDoorMinDistance = 4f;
+    [Tooltip("3D sound distance where the bus doors fade out completely.")]
+    [Min(0f)] [SerializeField] private float busDoorMaxDistance = 45f;
+
+    [Header("Car engine sounds")]
+    [Tooltip("Looping engine sound played by every regular car while driving.")]
+    [SerializeField] private AudioClip carEngineMoveClip;
+    [Tooltip("Looping engine sounds played by regular cars while standing still. Each car picks one at random.")]
+    [SerializeField] private AudioClip[] carEngineIdleClips = new AudioClip[0];
+    [Tooltip("Volume of a regular car's move loop while driving.")]
+    [Range(0f, 1f)] [SerializeField] private float carEngineMoveVolume = 0.2f;
+    [Tooltip("Volume of a regular car's idle loop while standing still.")]
+    [Range(0f, 1f)] [SerializeField] private float carEngineIdleVolume = 0.18f;
+    [Tooltip("Seconds the move and idle loops take to crossfade when a car stops or pulls away.")]
+    [Min(0f)] [SerializeField] private float carEngineFadeSeconds = 0.45f;
+    [Tooltip("Speed above which a regular car counts as moving, m/s.")]
+    [Min(0f)] [SerializeField] private float carEngineMovingThreshold = 0.25f;
+    [Tooltip("3D sound distance where the move loop is at full volume.")]
+    [Min(0f)] [SerializeField] private float carEngineMoveMinDistance = 2f;
+    [Tooltip("3D sound distance where the move loop fades out completely.")]
+    [Min(0f)] [SerializeField] private float carEngineMoveMaxDistance = 18f;
+    [Tooltip("3D sound distance where the idle loop is at full volume.")]
+    [Min(0f)] [SerializeField] private float carEngineIdleMinDistance = 2f;
+    [Tooltip("3D sound distance where the idle loop fades out completely.")]
+    [Min(0f)] [SerializeField] private float carEngineIdleMaxDistance = 18f;
+
     [Header("Turns")]
     [Tooltip("Optional turning paths for regular cars. Start Point must be on a lane and face the incoming traffic direction. End Point faces the direction the car should travel after the turn.")]
     [SerializeField] private TurnRouteSettings[] turnRoutes = new TurnRouteSettings[0];
@@ -298,6 +347,9 @@ public class TrafficController : MonoBehaviour
         public float busDwellRemaining;
         public bool busIsDwelling;
         public bool busStopServed;
+        public bool busDoorClosing;
+        public BusEngineSound engine;
+        public CarEngineSound carEngine;
 
         // Runtime-only turn state. Cars follow a sampled Bezier path, then either join a matching
         // managed lane or continue along End Point.forward before leaving this traffic section.
@@ -379,6 +431,26 @@ public class TrafficController : MonoBehaviour
                     turnRoutes[i].turnChancePercent = Mathf.Clamp(turnRoutes[i].turnChancePercent, 0f, 100f);
             }
         }
+
+        busEngineMovingVolume = Mathf.Clamp01(busEngineMovingVolume);
+        busEngineStoppedVolume = Mathf.Clamp01(busEngineStoppedVolume);
+        busEngineTransitionSeconds = Mathf.Max(0f, busEngineTransitionSeconds);
+        busEngineMovingThreshold = Mathf.Max(0f, busEngineMovingThreshold);
+        busEngineMinDistance = Mathf.Max(0f, busEngineMinDistance);
+        busEngineMaxDistance = Mathf.Max(busEngineMinDistance, busEngineMaxDistance);
+
+        busDoorVolume = Mathf.Clamp01(busDoorVolume);
+        busDoorMinDistance = Mathf.Max(0f, busDoorMinDistance);
+        busDoorMaxDistance = Mathf.Max(busDoorMinDistance, busDoorMaxDistance);
+
+        carEngineMoveVolume = Mathf.Clamp01(carEngineMoveVolume);
+        carEngineIdleVolume = Mathf.Clamp01(carEngineIdleVolume);
+        carEngineFadeSeconds = Mathf.Max(0f, carEngineFadeSeconds);
+        carEngineMovingThreshold = Mathf.Max(0f, carEngineMovingThreshold);
+        carEngineMoveMinDistance = Mathf.Max(0f, carEngineMoveMinDistance);
+        carEngineMoveMaxDistance = Mathf.Max(carEngineMoveMinDistance, carEngineMoveMaxDistance);
+        carEngineIdleMinDistance = Mathf.Max(0f, carEngineIdleMinDistance);
+        carEngineIdleMaxDistance = Mathf.Max(carEngineIdleMinDistance, carEngineIdleMaxDistance);
     }
 
     private void OnEnable()
@@ -498,6 +570,8 @@ public class TrafficController : MonoBehaviour
         UpdateCarsInDirection(1f, deltaTime);
         UpdateCarsInDirection(-1f, deltaTime);
         UpdateTurningCars(deltaTime);
+        // 6. Blend each regular car's engine loops according to its actual speed this frame.
+        UpdateCarEngines();
 
         cars.RemoveAll(car => car == null || car.destroyed || car.instance == null);
         UpdateDynamicBusObstacles();
@@ -1059,9 +1133,16 @@ public class TrafficController : MonoBehaviour
             bodies[i].useGravity = false;
         }
 
+        AudioClip startCloseClip = settings.startAtStopDoorCloseClip != null
+            ? settings.startAtStopDoorCloseClip
+            : busDoorCloseClip;
+        float startCloseVolume = settings.startAtStopDoorCloseClip != null
+            ? settings.startAtStopDoorVolume
+            : busDoorVolume;
+
         float dwell = Mathf.Max(0f, settings.startAtStopDwell);
-        if (settings.startAtStopDoorCloseClip != null)
-            dwell = Mathf.Max(dwell, settings.startAtStopDoorCloseClip.length);
+        if (startCloseClip != null)
+            dwell = Mathf.Max(dwell, startCloseClip.length);
 
         Car vehicle = new Car
         {
@@ -1082,17 +1163,43 @@ public class TrafficController : MonoBehaviour
             busDwellRemaining = dwell,
             busIsDwelling = dwell > 0f,
             busStopServed = dwell <= 0f,
+            busDoorClosing = startCloseClip != null,
             destroyed = false
         };
 
         cars.Add(vehicle);
         instance.transform.position = position;
         instance.transform.rotation = lane.spawnPoint.rotation;
-        PlayBusDoorSound(instance, settings.startAtStopDoorCloseClip, settings.startAtStopDoorVolume);
+        if (startCloseClip != null)
+            PlayBusDoorSound(instance, startCloseClip, startCloseVolume, busDoorMinDistance, busDoorMaxDistance);
+        vehicle.engine = AttachBusEngine(instance);
         return true;
     }
 
-    private static void PlayBusDoorSound(GameObject busInstance, AudioClip clip, float volume)
+    private BusEngineSound AttachBusEngine(GameObject busInstance)
+    {
+        if (busInstance == null || busEngineClip == null)
+            return null;
+
+        // Engine lives on its own child source so it loops independently of the bus door sounds.
+        var audioObject = new GameObject("EngineAudio");
+        audioObject.transform.SetParent(busInstance.transform, false);
+        AudioSource source = audioObject.AddComponent<AudioSource>();
+        BusEngineSound engine = busInstance.AddComponent<BusEngineSound>();
+        engine.Configure(
+            source,
+            busEngineClip,
+            busEngineMovingVolume,
+            busEngineStoppedVolume,
+            busEngineTransitionSeconds,
+            1f,
+            busEngineMinDistance,
+            busEngineMaxDistance);
+        engine.Play(false);
+        return engine;
+    }
+
+    private static void PlayBusDoorSound(GameObject busInstance, AudioClip clip, float volume, float minDistance, float maxDistance)
     {
         if (busInstance == null || clip == null)
             return;
@@ -1107,8 +1214,8 @@ public class TrafficController : MonoBehaviour
         source.volume = Mathf.Clamp01(volume);
         source.spatialBlend = 1f;
         source.rolloffMode = AudioRolloffMode.Linear;
-        source.minDistance = 4f;
-        source.maxDistance = 45f;
+        source.minDistance = Mathf.Max(0f, minDistance);
+        source.maxDistance = Mathf.Max(source.minDistance, maxDistance);
         source.dopplerLevel = 0f;
         source.Play();
     }
@@ -1319,11 +1426,79 @@ public class TrafficController : MonoBehaviour
             busDwellRemaining = 0f,
             busIsDwelling = false,
             busStopServed = false,
+            engine = isBus ? AttachBusEngine(instance) : null,
+            carEngine = isBus ? null : AttachCarEngine(instance, prefill && cruiseSpeed > carEngineMovingThreshold),
             destroyed = false
         };
 
         cars.Add(vehicle);
         return true;
+    }
+
+    private CarEngineSound AttachCarEngine(GameObject carInstance, bool startMoving)
+    {
+        if (carInstance == null || carEngineMoveClip == null)
+            return null;
+
+        AudioClip idleClip = PickRandomIdleClip();
+        if (idleClip == null)
+            return null;
+
+        // Two looping sources on dedicated children so they never clash with other audio on the car.
+        var audioRoot = new GameObject("CarEngineAudio");
+        audioRoot.transform.SetParent(carInstance.transform, false);
+        AudioSource moveSource = CreateCarEngineSource(audioRoot.transform, "Move");
+        AudioSource idleSource = CreateCarEngineSource(audioRoot.transform, "Idle");
+        CarEngineSound engine = audioRoot.AddComponent<CarEngineSound>();
+        engine.Configure(
+            moveSource,
+            idleSource,
+            carEngineMoveClip,
+            idleClip,
+            carEngineMoveVolume,
+            carEngineIdleVolume,
+            carEngineFadeSeconds,
+            carEngineMoveMinDistance,
+            carEngineMoveMaxDistance,
+            carEngineIdleMinDistance,
+            carEngineIdleMaxDistance);
+        engine.Play(startMoving);
+        return engine;
+    }
+
+    private AudioClip PickRandomIdleClip()
+    {
+        if (carEngineIdleClips == null || carEngineIdleClips.Length == 0)
+            return null;
+
+        int count = carEngineIdleClips.Length;
+        int startIndex = Random.Range(0, count);
+        for (int i = 0; i < count; i++)
+        {
+            AudioClip clip = carEngineIdleClips[(startIndex + i) % count];
+            if (clip != null)
+                return clip;
+        }
+        return null;
+    }
+
+    private static AudioSource CreateCarEngineSource(Transform parent, string sourceName)
+    {
+        var sourceObject = new GameObject(sourceName);
+        sourceObject.transform.SetParent(parent, false);
+        return sourceObject.AddComponent<AudioSource>();
+    }
+
+    private void UpdateCarEngines()
+    {
+        for (int i = 0; i < cars.Count; i++)
+        {
+            Car car = cars[i];
+            if (car == null || car.carEngine == null || car.destroyed || car.instance == null)
+                continue;
+
+            car.carEngine.SetMoving(car.speed > carEngineMovingThreshold);
+        }
     }
 
     private static bool IsCarBodyClearOfObstacles(Lane lane, float x, float halfLength)
@@ -2419,14 +2594,23 @@ public class TrafficController : MonoBehaviour
             float availableDistance = Mathf.Max(0f, (lane.exitX - car.x) * direction);
 
             // A bus brakes to its configured stop point, waits there, then completes this stop once.
+            // Near the end of the dwell its doors close so the bus pulls away right after the sound.
             if (car.isBus && car.busIsDwelling)
             {
+                float doorCloseLead = busDoorCloseClip != null ? busDoorCloseClip.length : 0f;
+                if (!car.busDoorClosing && doorCloseLead > 0f && car.busDwellRemaining <= doorCloseLead + 0.0001f)
+                {
+                    car.busDoorClosing = true;
+                    PlayBusDoorSound(car.instance, busDoorCloseClip, busDoorVolume, busDoorMinDistance, busDoorMaxDistance);
+                }
+
                 car.busDwellRemaining -= deltaTime;
                 if (car.busDwellRemaining <= 0f)
                 {
                     car.busDwellRemaining = 0f;
                     car.busIsDwelling = false;
                     car.busStopServed = true;
+                    car.busDoorClosing = false;
                 }
                 else
                 {
@@ -2578,14 +2762,33 @@ public class TrafficController : MonoBehaviour
             {
                 car.x = car.busStopX;
                 car.speed = 0f;
-                car.busIsDwelling = car.busStopDuration > 0f;
-                car.busDwellRemaining = car.busStopDuration;
-                if (!car.busIsDwelling)
+
+                if (car.busStopDuration > 0f)
+                {
+                    float doorOpenLength = busDoorOpenClip != null ? busDoorOpenClip.length : 0f;
+                    float doorCloseLength = busDoorCloseClip != null ? busDoorCloseClip.length : 0f;
+                    float dwell = Mathf.Max(car.busStopDuration, doorOpenLength + doorCloseLength);
+                    car.busIsDwelling = true;
+                    car.busDwellRemaining = dwell;
+                    car.busDoorClosing = false;
+                    if (busDoorOpenClip != null)
+                        PlayBusDoorSound(car.instance, busDoorOpenClip, busDoorVolume, busDoorMinDistance, busDoorMaxDistance);
+                }
+                else
+                {
+                    car.busIsDwelling = false;
+                    car.busDwellRemaining = 0f;
                     car.busStopServed = true;
+                }
+
                 car.instance.transform.position = new Vector3(car.x, car.y, car.z);
 
                 // Refresh next frame; cars begin treating the stopped bus as a lane obstacle.
             }
+
+            // Engine is always audible; it gets louder while driving and slightly quieter at rest.
+            if (car.engine != null)
+                car.engine.SetMoving(!car.busIsDwelling && car.speed > busEngineMovingThreshold);
 
             // Destroy the car once its centre has reached the configured road exit. The small tolerance
             // avoids a car stopping a few millimetres short of exitX due to float rounding and blocking the lane.

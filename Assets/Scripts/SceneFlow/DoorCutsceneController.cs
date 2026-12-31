@@ -81,6 +81,8 @@ public class DoorCutsceneController : MonoBehaviour
     [Tooltip("Звук открытия дверей: играет, когда автобус останавливается у остановки, и затихает вместе с затемнением экрана.")]
     [SerializeField] private AudioClip busDoorOpenClip;
     [Range(0f, 1f)] [SerializeField] private float busDoorOpenVolume = 1f;
+    [Tooltip("Постоянный звук мотора (зацикленный). Играет во время кадра с автобусом, становится тише на остановке и затихает вместе с затемнением экрана.")]
+    [SerializeField] private BusEngineSound busEngine;
 
     [Header("Затемнение")]
     [Min(0f)] [SerializeField] private float fadeToBlackSeconds = 0.7f;
@@ -223,6 +225,10 @@ public class DoorCutsceneController : MonoBehaviour
         }
 
         EnsureBusAudioSource();
+        if (busEngine == null && bus != null)
+            busEngine = bus.GetComponent<BusEngineSound>();
+        if (busEngine != null)
+            busEngine.StopImmediate();
 
         fade = SceneFadeOverlay.EnsureExists();
         fade.SetAlpha(0f);
@@ -269,16 +275,20 @@ public class DoorCutsceneController : MonoBehaviour
         // Shot 3: player waits inside the stop while the bus pulls up and covers the stop.
         PlacePlayerForShot(shot3Route);
         ResetBus();
+        if (busEngine != null)
+            busEngine.Play(false);
         shot3Camera.enabled = true;
         yield return ArrivalShot();
         // Keep the last shot camera enabled while the screen fades to black: disabling every
         // camera made the Game view flash the "No cameras rendering" message over the fade.
         // It is unloaded together with this scene once the next one activates.
 
-        // 4. Fade out together with the bus doors sound; the persistent overlay loads the next
-        //    scene and reveals it there.
+        // 4. Fade out together with the bus engine and doors sounds; the persistent overlay loads
+        //    the next scene and reveals it there.
         sequenceCoroutine = null;
         isLoadingScene = true;
+        if (busEngine != null)
+            busEngine.FadeOut(fadeOutSeconds);
         if (busDoorSource != null && busDoorSource.isPlaying)
             busSoundFadeCoroutine = StartCoroutine(FadeOutBusDoorSound(fadeOutSeconds));
         string spawnPointId = string.IsNullOrWhiteSpace(targetSpawnPointId) ? null : targetSpawnPointId.Trim();
@@ -349,13 +359,18 @@ public class DoorCutsceneController : MonoBehaviour
             return;
 
         float travel = Mathf.Max(0.01f, busTravelSeconds);
-        float k = Mathf.Clamp01((shotTime - busStartDelay) / travel);
+        float delay = Mathf.Max(0f, busStartDelay);
+        float k = Mathf.Clamp01((shotTime - delay) / travel);
         float eased = busEase != null && busEase.length > 0
             ? busEase.Evaluate(k)
             : Mathf.SmoothStep(0f, 1f, k);
         bus.position = Vector3.LerpUnclamped(busStartPosition, busEndPosition, eased);
 
-        if (!busDoorOpened && shotTime >= Mathf.Max(0f, busStartDelay) + travel - 0.0001f)
+        bool arrived = shotTime >= delay + travel - 0.0001f;
+        if (busEngine != null)
+            busEngine.SetMoving(shotTime >= delay - 0.0001f && !arrived);
+
+        if (!busDoorOpened && arrived)
         {
             busDoorOpened = true;
             PlayBusDoorOpenSound();
@@ -607,6 +622,8 @@ public class DoorCutsceneController : MonoBehaviour
             busDoorSource.Stop();
             busDoorSource.volume = Mathf.Clamp01(busDoorOpenVolume);
         }
+        if (busEngine != null)
+            busEngine.StopImmediate();
         busDoorOpened = false;
 
         ResetBus();
