@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Runtime-built dialogue overlay (arc dim, speaker, body, "Далее" hint) on its own
+/// Runtime-built dialogue overlay (arc dim, speaker, body, skip / "Далее" hint) on its own
 /// canvas, scaled like <c>PlayerHUD</c> (1920×1080, match width). Display only;
 /// logic lives in <see cref="DialoguePresenter"/>.
 /// </summary>
@@ -19,14 +19,27 @@ public class DialogueOverlayView
     private const float MouseIconHeight = KeyFaceSize + KeyLipPx;
     // Sprite border 8px — same multiplier as VsHudHotkeys / VsKeyHint.
     private const float KeySlicePpuMultiplier = 1f;
+    private const float TimerRowHeight = 16f;
+    private const float TimerLineHeight = 3f;
+    private const float TimerMinFullWidth = 96f;
+    private const float TimerFadeSeconds = 0.12f;
 
     private static readonly Color SpeakerColor = new Color32(0xFC, 0xD3, 0x4D, 0xFF);
+    private static readonly Color TimerLineColor = new Color(1f, 1f, 1f, 0.88f);
 
     public readonly CanvasGroup Group;
     public readonly TextMeshProUGUI Speaker;
     public readonly TextMeshProUGUI Body;
     private readonly GameObject _hint;
+    private readonly TextMeshProUGUI _hintLabel;
     private readonly Material _arcMaterial;
+    private readonly GameObject _timerRow;
+    private readonly CanvasGroup _timerGroup;
+    private readonly RectTransform _timerLine;
+    private bool _timerWanted;
+    private bool _timerWidthLocked;
+    private float _timerRemaining = 1f;
+    private float _timerFullWidth = TimerMinFullWidth;
 
     public DialogueOverlayView(Transform parent, DialogueSettings settings)
     {
@@ -82,7 +95,9 @@ public class DialogueOverlayView
         Body = CreateText(block.transform, "Body", settings.bodyFont, settings.bodyMaterial, 42f, Color.white);
         Body.lineSpacing = 30f;
 
-        _hint = BuildHint(root.transform, settings);
+        BuildAdvanceTimer(block.transform, out _timerRow, out _timerGroup, out _timerLine);
+
+        _hint = BuildHint(root.transform, settings, out _hintLabel);
         _hint.SetActive(false);
         root.SetActive(false);
     }
@@ -93,10 +108,75 @@ public class DialogueOverlayView
         set => Group.gameObject.SetActive(value);
     }
 
-    public void SetHintVisible(bool visible)
+    /// <summary>Shows the corner hint. While the typewriter runs the label is "Пропуск"; afterwards "Далее".</summary>
+    public void SetHint(bool visible, bool skipReveal)
     {
+        if (visible)
+        {
+            string label = skipReveal ? "Пропуск" : "Далее";
+            if (_hintLabel.text != label)
+                _hintLabel.text = label;
+        }
+
         if (_hint.activeSelf != visible)
             _hint.SetActive(visible);
+    }
+
+    /// <summary>
+    /// Timed auto-advance bar under the body. <paramref name="remaining01"/> is 1 at the start
+    /// and 0 when the line would advance on its own. The bar shrinks toward the center.
+    /// </summary>
+    public void SetAdvanceTimer(bool active, float remaining01)
+    {
+        _timerWanted = active;
+        if (active)
+        {
+            _timerRemaining = Mathf.Clamp01(remaining01);
+            if (!_timerRow.activeSelf)
+            {
+                _timerWidthLocked = false;
+                RefreshTimerFullWidth();
+                _timerGroup.alpha = 0f;
+                _timerRow.SetActive(true);
+            }
+
+            ApplyTimerWidth();
+        }
+    }
+
+    public void HideAdvanceTimerImmediate()
+    {
+        _timerWanted = false;
+        _timerRemaining = 1f;
+        _timerGroup.alpha = 0f;
+        if (_timerRow.activeSelf)
+            _timerRow.SetActive(false);
+    }
+
+    public void TickAdvanceTimer(float deltaTime)
+    {
+        if (!_timerRow.activeSelf && !_timerWanted)
+            return;
+
+        float targetAlpha = _timerWanted ? 1f : 0f;
+        float step = TimerFadeSeconds > 0f ? deltaTime / TimerFadeSeconds : 1f;
+        _timerGroup.alpha = Mathf.MoveTowards(_timerGroup.alpha, targetAlpha, step);
+
+        if (_timerWanted)
+        {
+            // Lock the full width after layout so the bar only shrinks with the countdown.
+            if (!_timerWidthLocked)
+            {
+                RefreshTimerFullWidth();
+                if (Body.rectTransform.rect.width > 1f)
+                    _timerWidthLocked = true;
+            }
+
+            ApplyTimerWidth();
+        }
+
+        if (!_timerWanted && _timerGroup.alpha <= 0f && _timerRow.activeSelf)
+            _timerRow.SetActive(false);
     }
 
     public void Dispose()
@@ -105,7 +185,51 @@ public class DialogueOverlayView
             Object.Destroy(_arcMaterial);
     }
 
-    private static GameObject BuildHint(Transform parent, DialogueSettings settings)
+    private static void BuildAdvanceTimer(Transform parent, out GameObject row, out CanvasGroup group,
+        out RectTransform line)
+    {
+        row = new GameObject("AdvanceTimer", typeof(RectTransform), typeof(CanvasGroup), typeof(LayoutElement));
+        row.transform.SetParent(parent, false);
+
+        group = row.GetComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.interactable = false;
+        group.blocksRaycasts = false;
+
+        var element = row.GetComponent<LayoutElement>();
+        element.minHeight = element.preferredHeight = TimerRowHeight;
+        element.flexibleWidth = 1f;
+
+        var image = CreateImage(row.transform, "Line", null, TimerLineColor);
+        line = image.rectTransform;
+        line.anchorMin = line.anchorMax = line.pivot = new Vector2(0.5f, 0.5f);
+        line.sizeDelta = new Vector2(TimerMinFullWidth, TimerLineHeight);
+        line.anchoredPosition = Vector2.zero;
+        row.SetActive(false);
+    }
+
+    private void RefreshTimerFullWidth()
+    {
+        Body.ForceMeshUpdate();
+        float wrapWidth = Body.rectTransform.rect.width;
+        float rendered = Body.textBounds.size.x;
+        if (rendered < 1f)
+        {
+            rendered = wrapWidth > 1f
+                ? Body.GetPreferredValues(Body.text, wrapWidth, 0f).x
+                : Body.GetPreferredValues(Body.text).x;
+        }
+
+        float cap = wrapWidth > 1f ? wrapWidth : rendered;
+        _timerFullWidth = Mathf.Clamp(rendered, TimerMinFullWidth, Mathf.Max(TimerMinFullWidth, cap));
+    }
+
+    private void ApplyTimerWidth()
+    {
+        _timerLine.sizeDelta = new Vector2(_timerFullWidth * _timerRemaining, TimerLineHeight);
+    }
+
+    private static GameObject BuildHint(Transform parent, DialogueSettings settings, out TextMeshProUGUI label)
     {
         var hint = new GameObject("AdvanceHint", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
         hint.transform.SetParent(parent, false);
@@ -125,7 +249,8 @@ public class DialogueOverlayView
         fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        CreateText(hint.transform, "Label", settings.bodyFont, settings.bodyMaterial, HintFontSize, Color.white).text = "Далее";
+        label = CreateText(hint.transform, "Label", settings.bodyFont, settings.bodyMaterial, HintFontSize, Color.white);
+        label.text = "Далее";
         BuildMouseIcon(hint.transform, settings);
         var slash = CreateText(hint.transform, "Slash", settings.bodyFont, settings.bodyMaterial, HintFontSize,
             new Color(1f, 1f, 1f, 0.85f));

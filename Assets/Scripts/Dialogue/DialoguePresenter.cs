@@ -56,12 +56,28 @@ public class DialoguePresenter : MonoBehaviour
         _reportPending = false;
         _targetAlpha = 0f;
         _voiceSource.Stop();
-        _view.SetHintVisible(false);
+        _view.SetHint(false, false);
         if (immediate)
         {
+            _view.HideAdvanceTimerImmediate();
             _view.Group.alpha = 0f;
             _view.Visible = false;
         }
+        else
+        {
+            _view.SetAdvanceTimer(false, 0f);
+        }
+    }
+
+    /// <summary>
+    /// Drives the auto-advance bar. Active only while a timed line (or a non-blocking line)
+    /// is counting down after the text is fully shown.
+    /// </summary>
+    public void SetAutoAdvanceTimer(bool active, float remaining01)
+    {
+        if (_view == null)
+            return;
+        _view.SetAdvanceTimer(active, remaining01);
     }
 
     public void HideImmediate() => Hide(true);
@@ -77,7 +93,8 @@ public class DialoguePresenter : MonoBehaviour
             _view.Visible = true;
         }
 
-        _view.SetHintVisible(false);
+        _view.SetHint(false, false);
+        _view.SetAdvanceTimer(false, 0f);
         _voiceSource.Stop();
 
         bool external = line.kind == DialogueLineKind.ExternalSpeech;
@@ -121,6 +138,7 @@ public class DialoguePresenter : MonoBehaviour
 
         float step = Time.deltaTime / FadeSeconds;
         _view.Group.alpha = Mathf.MoveTowards(_view.Group.alpha, _targetAlpha, step);
+        _view.TickAdvanceTimer(Time.deltaTime);
         if (_line == null)
         {
             if (_view.Group.alpha <= 0f)
@@ -176,6 +194,11 @@ public class DialoguePresenter : MonoBehaviour
                 return;
         }
 
+        FinishReveal();
+    }
+
+    private void FinishReveal()
+    {
         _typing = false;
         _fullyShown = true;
         _view.Body.maxVisibleCharacters = int.MaxValue;
@@ -192,12 +215,26 @@ public class DialoguePresenter : MonoBehaviour
         if (_line == null)
             return;
 
-        bool manual = _line.advanceMode == DialogueAdvanceMode.Manual || _settings.disableAutoAdvanceTimers;
-        bool canAdvance = _blocking && _fullyShown && PlayerFocusGate.AllowsDialogueAdvance;
-        _view.SetHintVisible(canAdvance && manual);
+        bool pressed = !justUnpaused && player != null && player.IsDialogueAdvancePressedThisFrame();
+        bool canInput = _blocking && PlayerFocusGate.AllowsDialogueAdvance;
+        bool skippedReveal = false;
 
-        // Timed lines can also be advanced by hand.
-        if (canAdvance && !justUnpaused && player != null && player.IsDialogueAdvancePressedThisFrame())
+        // First press while the typewriter is running completes the line; the next press advances.
+        if (canInput && pressed && _typing)
+        {
+            FinishReveal();
+            skippedReveal = true;
+            if (_line == null)
+                return;
+        }
+
+        bool canAdvance = canInput && _fullyShown;
+        bool canSkip = canInput && _typing;
+        // Timed lines can also be advanced by hand, so the hint stays up after the typewriter.
+        _view.SetHint(canSkip || canAdvance, canSkip);
+
+        // Timed lines can also be advanced by hand. The skip press must not also advance.
+        if (canAdvance && pressed && !skippedReveal)
             OnAdvanceRequested?.Invoke();
     }
 

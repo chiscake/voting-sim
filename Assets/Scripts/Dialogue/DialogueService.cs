@@ -358,16 +358,24 @@ public class DialogueService : MonoBehaviour
             }
             else if (!_lineFullyShown)
             {
+                SyncAdvanceTimerVisual();
                 return;
             }
 
             DialogueLine line = CurrentLine;
             if (line == null || line.advanceMode != DialogueAdvanceMode.Timed)
+            {
+                SyncAdvanceTimerVisual();
                 return;
+            }
             if (EnsureSettings().disableAutoAdvanceTimers)
+            {
+                SyncAdvanceTimerVisual();
                 return;
+            }
 
             _lineTimer += Time.deltaTime;
+            SyncAdvanceTimerVisual();
             if (_lineTimer >= ResolveTimedSeconds(line))
                 AdvanceBlockingLine();
             return;
@@ -376,8 +384,52 @@ public class DialogueService : MonoBehaviour
         // Non-blocking subtitles always dismiss on their own timer (scaled time;
         // disableAutoAdvanceTimers is a blocking-line authoring switch only).
         _lineTimer += Time.deltaTime;
+        SyncAdvanceTimerVisual();
         if (_lineTimer >= _nonBlockingLineDuration)
             AdvanceNonBlockingLine();
+    }
+
+    /// <summary>Shows the shrinking bar only while an auto-advance countdown is running.</summary>
+    private void SyncAdvanceTimerVisual()
+    {
+        if (_presenter == null)
+            return;
+
+        if (!TryGetAdvanceTimerRemaining(out float remaining))
+        {
+            _presenter.SetAutoAdvanceTimer(false, 0f);
+            return;
+        }
+
+        _presenter.SetAutoAdvanceTimer(true, remaining);
+    }
+
+    private bool TryGetAdvanceTimerRemaining(out float remaining)
+    {
+        remaining = 0f;
+        if (_activeDefinition == null || !_lineFullyShown)
+            return false;
+
+        float duration;
+        if (_activeIsBlocking)
+        {
+            DialogueLine line = CurrentLine;
+            if (line == null || line.advanceMode != DialogueAdvanceMode.Timed)
+                return false;
+            if (EnsureSettings().disableAutoAdvanceTimers)
+                return false;
+            duration = ResolveTimedSeconds(line);
+        }
+        else
+        {
+            duration = _nonBlockingLineDuration;
+        }
+
+        if (duration <= 0f)
+            return false;
+
+        remaining = 1f - Mathf.Clamp01(_lineTimer / duration);
+        return true;
     }
 
     private DialogueLine CurrentLine
