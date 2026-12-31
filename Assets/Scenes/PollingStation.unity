@@ -4381,6 +4381,18 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
+    - target: {fileID: 6425951889185034207, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6425951889185034207, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6425951889185034207, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6859236958241079161, guid: 2abc590803805ad4b87c3f2cd3fbbf4b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 4.8919935
@@ -6539,6 +6551,7 @@ MonoBehaviour:
   passportSpawnPoint: {fileID: 1696087528}
   ballotSpawnPoint: {fileID: 57650203}
   handoverDelay: 1.5
+  registrationDialogue: {fileID: 11400000, guid: f62306d7d6fcc964e85f62f340a69d9f, type: 2}
   givePassportPromptText: "[E] \u041E\u0442\u0434\u0430\u0442\u044C \u043F\u0430\u0441\u043F\u043E\u0440\u0442"
   passportQuestId: 6
   ballotQuestId: 5

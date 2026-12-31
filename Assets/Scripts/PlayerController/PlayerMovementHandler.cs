@@ -32,7 +32,9 @@ public class PlayerMovementHandler
             return;
         }
 
-        Vector2 moveVector = owner.moveAction.action.ReadValue<Vector2>();
+        // A blocking dialogue removes input but gravity keeps applying.
+        bool locked = PlayerFocusGate.BlocksGameplayLocomotion;
+        Vector2 moveVector = locked ? Vector2.zero : owner.moveAction.action.ReadValue<Vector2>();
         bool isRunning = owner.sprintAction != null && owner.sprintAction.action.IsPressed();
         float currentSpeed = isRunning ? owner.runningSpeed : owner.walkSpeed;
 
@@ -45,7 +47,7 @@ public class PlayerMovementHandler
         if (owner.characterController.isGrounded)
         {
             verticalVelocity = -0.5f;
-            bool jumpAllowed = owner.SitHandler == null || owner.SitHandler.CanJumpFromInput();
+            bool jumpAllowed = !locked && (owner.SitHandler == null || owner.SitHandler.CanJumpFromInput());
             if (jumpAllowed &&
                 owner.jumpAction != null &&
                 owner.jumpAction.action.IsPressed())
@@ -88,7 +90,8 @@ public class PlayerMovementHandler
 
         bool isMoving = false;
         bool isRunning = false;
-        if (owner.characterController.isGrounded && owner.moveAction != null)
+        if (!PlayerFocusGate.BlocksGameplayLocomotion &&
+            owner.characterController.isGrounded && owner.moveAction != null)
         {
             Vector2 moveVector = owner.moveAction.action.ReadValue<Vector2>();
             isMoving = moveVector.sqrMagnitude > 0.1f;

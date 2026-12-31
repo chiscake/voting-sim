@@ -18,6 +18,9 @@ public class ElectionSession : MonoBehaviour
     public bool HasSelection => _selected.Count > 0;
     public event Action SelectionChanged;
 
+    /// <summary>Raised by <see cref="BeginNewGame"/>; static so listeners outside this assembly can reset run state.</summary>
+    public static event Action NewGameStarted;
+
     /// <summary>Result of the submitted ballot, or null if the player has not voted yet.</summary>
     public BallotResult BallotResult { get; private set; }
     public bool HasBallotResult => BallotResult != null;
@@ -77,6 +80,7 @@ public class ElectionSession : MonoBehaviour
         // Runtime photos are captured synchronously by ProfilePhotoSession before the UI refreshes.
         CandidatePortraitProvider.RequestCapture(_selected);
         SelectionChanged?.Invoke();
+        NewGameStarted?.Invoke();
     }
 
     /// <summary>

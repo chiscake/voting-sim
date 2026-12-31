@@ -322,9 +322,14 @@ public class PlayerSitHandler
 
     public void Update()
     {
+        // Space that advances a dialogue must be released before it can jump.
+        bool dialogueLocked = PlayerFocusGate.BlocksGameplayLocomotion;
+        if (dialogueLocked)
+            suppressJumpUntilReleased = true;
+
         if (!IsSitting)
         {
-            if (suppressJumpUntilReleased)
+            if (suppressJumpUntilReleased && !dialogueLocked)
                 CanJumpFromInput();
             return;
         }
@@ -332,7 +337,7 @@ public class PlayerSitHandler
         if (transitionKind != TransitionKind.None)
             return;
 
-        if (owner.jumpAction != null && owner.jumpAction.action.WasPressedThisFrame())
+        if (!dialogueLocked && owner.jumpAction != null && owner.jumpAction.action.WasPressedThisFrame())
         {
             StandUp();
             return;

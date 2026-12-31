@@ -140,6 +140,7 @@ public class PlayerController : MonoBehaviour
     private PlayerSitHandler sitHandler;
     private PlayerPhoneFovHandler phoneFovHandler;
     private VsHudHotkeys hudHotkeys;
+    private bool dialogueFocusActive;
 
     public PlayerInventoryHandler InventoryHandler => inventoryHandler;
     public PlayerLookHandler LookHandler => lookHandler;
@@ -178,6 +179,46 @@ public class PlayerController : MonoBehaviour
             visual.PinModelToRoot = pinned;
     }
 
+    private void Awake()
+    {
+        PlayerFocusGate.SetPlayer(this);
+    }
+
+    private void OnDestroy()
+    {
+        PlayerFocusGate.ClearPlayer(this);
+        if (phoneUiController != null)
+            phoneUiController.VisibilityChanged -= HandlePhoneVisibilityChanged;
+    }
+
+    /// <summary>Space or LMB pressed this frame; advances blocking dialogues.</summary>
+    public bool IsDialogueAdvancePressedThisFrame()
+    {
+        return (jumpAction != null && jumpAction.action.WasPressedThisFrame()) ||
+               (useAction != null && useAction.action.WasPressedThisFrame());
+    }
+
+    private void SyncDialogueFocus()
+    {
+        bool blocking = PlayerFocusGate.IsBlockingDialogue;
+        if (blocking == dialogueFocusActive)
+            return;
+
+        dialogueFocusActive = blocking;
+        if (blocking)
+            interactionHandler?.ClearPrompts();
+        inventoryHandler?.SetHudVisible(!blocking);
+        SetCrosshairVisible(!blocking);
+        RefreshHudHotkeys();
+    }
+
+    // The phone restores the crosshair after its slide-out finishes.
+    private void HandlePhoneVisibilityChanged(bool visible)
+    {
+        if (!visible && dialogueFocusActive)
+            SetCrosshairVisible(false);
+    }
+
     private void Start()
     {
         mainCamera = GetComponentInChildren<Camera>();
@@ -185,6 +226,8 @@ public class PlayerController : MonoBehaviour
 
         if (phoneUiController == null)
             phoneUiController = GetComponent<PhoneUIController>();
+        if (phoneUiController != null)
+            phoneUiController.VisibilityChanged += HandlePhoneVisibilityChanged;
 
         // Editor can keep timeScale=0 after exiting Play while the phone pause was open.
         isPaused = false;
@@ -306,8 +349,11 @@ public class PlayerController : MonoBehaviour
 
         if (isPaused || isDrawingMode) return;
 
+        SyncDialogueFocus();
         sitHandler.Update();
         movementHandler.Update();
+        if (PlayerFocusGate.BlocksInteractAndInventory) return;
+
         interactionHandler.Update();
         inventoryHandler.Update();
     }
@@ -317,7 +363,10 @@ public class PlayerController : MonoBehaviour
         EnsureHandlersInitialized();
         if (isPaused || isDrawingMode) return;
 
-        lookHandler.LateUpdate();
+        // Catches a dialogue started by E earlier in this frame.
+        SyncDialogueFocus();
+        if (!PlayerFocusGate.BlocksLook)
+            lookHandler.LateUpdate();
         movementHandler.LateUpdate();
         sitHandler?.LateUpdate();
         // After look + head-bob (and sit camera) have placed the eye, clamp against world geometry.
@@ -355,6 +404,9 @@ public class PlayerController : MonoBehaviour
 
     public void OpenPhoneModal(PhoneScreenId screenId)
     {
+        if (screenId == PhoneScreenId.BrowserFeed && PlayerFocusGate.BlocksPhoneBrowser)
+            return;
+
         EnsureHandlersInitialized();
         isPaused = true;
         Time.timeScale = 0f;
@@ -394,7 +446,7 @@ public class PlayerController : MonoBehaviour
         Time.timeScale = 1f;
         LockCursor();
 
-        inventoryHandler?.SetHudVisible(true);
+        inventoryHandler?.SetHudVisible(!dialogueFocusActive);
         RefreshHudHotkeys();
 
         if (phoneUiController != null)
@@ -405,7 +457,7 @@ public class PlayerController : MonoBehaviour
             if (worldDimPanel != null) worldDimPanel.SetActive(false);
         }
 
-        SetCrosshairVisible(true);
+        SetCrosshairVisible(!dialogueFocusActive);
     }
 
     public void SetCrosshairVisible(bool visible)
@@ -485,7 +537,7 @@ public class PlayerController : MonoBehaviour
         };
 
         bool inspecting = IsHandItemInspecting();
-        snapshot.showPanel = !isPaused && (!isDrawingMode || inspecting);
+        snapshot.showPanel = !isPaused && (!isDrawingMode || inspecting) && !PlayerFocusGate.IsBlockingDialogue;
 
         if (inspecting)
         {
