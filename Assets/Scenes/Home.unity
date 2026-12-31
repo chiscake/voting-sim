@@ -14,12 +14,12 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
-  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  m_FogMode: 3
+  m_Fog: 1
+  m_FogColor: {r: 0.76, g: 0.86, b: 0.9, a: 1}
+  m_FogMode: 1
   m_FogDensity: 0.01
-  m_LinearFogStart: 0
-  m_LinearFogEnd: 300
+  m_LinearFogStart: 50
+  m_LinearFogEnd: 119.230774
   m_AmbientSkyColor: {r: 1, g: 1, b: 1, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
@@ -2383,6 +2383,14 @@ PrefabInstance:
     - target: {fileID: 4356684607054573975, guid: cbf4214fdfb7667559062eb262cc50f5, type: 3}
       propertyPath: targetSceneName
       value: Street
+      objectReference: {fileID: 0}
+    - target: {fileID: 4356684607054573975, guid: cbf4214fdfb7667559062eb262cc50f5, type: 3}
+      propertyPath: cutsceneSceneName
+      value: HomeExitCutscene
+      objectReference: {fileID: 0}
+    - target: {fileID: 4356684607054573975, guid: cbf4214fdfb7667559062eb262cc50f5, type: 3}
+      propertyPath: cutsceneBeforeLoad
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 4356684607054573975, guid: cbf4214fdfb7667559062eb262cc50f5, type: 3}
       propertyPath: targetSpawnPointId

@@ -113,8 +113,10 @@ public sealed class PlayerLocomotionAnimationHandler
         wasGrounded = isGrounded;
         hasGroundState = true;
 
+        // Scripted body movement (voting booth, cutscene) still drives the walk cycle while the
+        // body lock is on; only sprinting requires normal player input.
         float targetBlendValue = 0f;
-        if (!owner.isDrawingMode && isGrounded && characterController != null)
+        if (isGrounded && characterController != null)
         {
             Vector3 planarVelocity = characterController.velocity;
             planarVelocity.y = 0f;
@@ -122,7 +124,9 @@ public sealed class PlayerLocomotionAnimationHandler
             // Use actual movement so pressing into a wall does not play a walk cycle.
             if (planarVelocity.sqrMagnitude >= IdleThresholdSpeed * IdleThresholdSpeed)
             {
-                bool isRunning = owner.sprintAction != null &&
+                // Scripted body movement (voting booth, cutscene) is always a walk; never blend to sprint.
+                bool isRunning = !owner.isDrawingMode &&
+                                 owner.sprintAction != null &&
                                  owner.sprintAction.action != null &&
                                  owner.sprintAction.action.IsPressed();
 
