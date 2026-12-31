@@ -189,6 +189,7 @@ public abstract class InspectableHandItem : HandItemAction
         }
 
         OnInspectStart();
+        _player?.RefreshHudHotkeys();
     }
 
     public void StopInspect()
@@ -201,6 +202,7 @@ public abstract class InspectableHandItem : HandItemAction
 
         EndZoom();
         OnInspectStop();
+        _player?.RefreshHudHotkeys();
 
         if (inspectSettings.transitionSpeed <= 0.0001f)
         {
@@ -260,6 +262,8 @@ public abstract class InspectableHandItem : HandItemAction
             _player.LockCursor();
             _player.SetCrosshairVisible(true);
         }
+
+        _player.RefreshHudHotkeys();
     }
 
     private void ApplyInspectPose(float progress)

@@ -118,6 +118,11 @@ public class VsUiTheme : ScriptableObject
     [Tooltip("Full-circle 9-slice for radius/pill (999) HUD capsules like KeyHint.")]
     public Sprite pillSprite;
 
+    [Header("Mouse button icons")]
+    public Sprite mouseLeftIcon;
+    public Sprite mouseRightIcon;
+    public Sprite mouseWheelIcon;
+
     /// <summary>
     /// Theme for runtime-created HUD elements. <see cref="Active"/> is only assigned by the editor bootstrap,
     /// so at runtime fall back to the theme asset already loaded through serialized references (slots, panels).

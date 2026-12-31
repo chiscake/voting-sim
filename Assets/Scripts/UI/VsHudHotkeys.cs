@@ -9,15 +9,24 @@ using UnityEngine.UI;
 /// Bottom-right HUD list of hotkeys (Figma HUD). Each row is "white label + tactile key" like
 /// <see cref="VsKeyHint"/> but without the dark pill background. Rows are right-aligned so the
 /// key caps share the same right edge. Labels get a thin dark outline for readability.
-/// Key captions are read from the actual Input System bindings.
+/// Key captions are read from the actual Input System bindings; mouse buttons draw the mouse icon.
+/// Visibility and labels are driven by <see cref="PlayerController.ApplySnapshot"/>.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(RectTransform))]
 public class VsHudHotkeys : MonoBehaviour
 {
+    public enum HudHotkeyRowId
+    {
+        HandUse,
+        Drop,
+        FreeHands
+    }
+
     [Serializable]
     public class Entry
     {
+        public HudHotkeyRowId rowId;
         public string label;
         public InputActionReference action;
         [Tooltip("Shown when the action has no keyboard/mouse binding.")]
@@ -25,12 +34,33 @@ public class VsHudHotkeys : MonoBehaviour
 
         public Entry() { }
 
-        public Entry(string label, InputActionReference action, string fallbackKey)
+        public Entry(HudHotkeyRowId rowId, string label, InputActionReference action, string fallbackKey)
         {
+            this.rowId = rowId;
             this.label = label;
             this.action = action;
             this.fallbackKey = fallbackKey;
         }
+    }
+
+    private class RowView
+    {
+        public HudHotkeyRowId id;
+        public Entry entry;
+        public GameObject root;
+        public TextMeshProUGUI label;
+        public TextMeshProUGUI keyLabel;
+        public LayoutElement keyLayout;
+        public GameObject keyLip;
+        public GameObject keyFace;
+        public GameObject mouseIcon;
+        public Image mouseIconImage;
+    }
+
+    private struct KeyVisual
+    {
+        public string caption;
+        public Sprite mouseIcon;
     }
 
     private const float RightMargin = 32f;
@@ -42,6 +72,7 @@ public class VsHudHotkeys : MonoBehaviour
     private const float KeyRaiseY = 2f;
     private const float KeyMinWidth = 36f;
     private const float KeyTextPadding = 10f;
+    private const float MouseIconHeight = KeyFaceSize + KeyLipPx;
     private const float LabelSize = 18f;
     private const float OutlineWidth = 0.18f;
     // Sprite border 8px — same multiplier as VsKeyHint so the soft square corners stay visible.
@@ -50,7 +81,9 @@ public class VsHudHotkeys : MonoBehaviour
     [SerializeField] private VsUiTheme theme;
     [SerializeField] private List<Entry> entries = new List<Entry>();
 
-    private readonly List<GameObject> rows = new List<GameObject>();
+    private readonly List<RowView> rows = new List<RowView>();
+    private readonly Dictionary<HudHotkeyRowId, RowView> rowsById = new Dictionary<HudHotkeyRowId, RowView>();
+    private VsUiTheme resolvedTheme;
     private bool built;
 
     private void Awake()
@@ -78,6 +111,7 @@ public class VsHudHotkeys : MonoBehaviour
         if (rt == null)
             return;
         var t = VsUiTheme.Resolve(theme);
+        resolvedTheme = t;
 
         rt.anchorMin = new Vector2(1f, 0f);
         rt.anchorMax = new Vector2(1f, 0f);
@@ -104,29 +138,141 @@ public class VsHudHotkeys : MonoBehaviour
             {
                 if (entries[i] == null || string.IsNullOrWhiteSpace(entries[i].label))
                     continue;
-                rows.Add(CreateRow(entries[i], t));
+                if (rowsById.ContainsKey(entries[i].rowId))
+                    continue;
+                var row = CreateRow(entries[i], t);
+                rows.Add(row);
+                rowsById[row.id] = row;
             }
         }
 
         built = true;
         RemoveDuplicateLabels();
+        RefreshKeys();
+        // Rows start hidden; the first ApplySnapshot decides what is visible.
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (rows[i] != null && rows[i].root != null)
+                rows[i].root.SetActive(false);
+        }
         LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+    }
+
+    /// <summary>Applies visibility and labels computed by <see cref="PlayerController.GetHudHotkeysSnapshot"/>.</summary>
+    public void ApplySnapshot(PlayerController.PlayerHudHotkeysSnapshot snap)
+    {
+        if (!built)
+            Build();
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            RowView row = rows[i];
+            if (row == null || row.root == null)
+                continue;
+
+            bool show = IsRowVisible(row.id, snap);
+            if (row.root.activeSelf != show)
+                row.root.SetActive(show);
+
+            if (row.id == HudHotkeyRowId.HandUse && row.label != null)
+            {
+                string text = !string.IsNullOrWhiteSpace(snap.handUseLabel)
+                    ? snap.handUseLabel
+                    : (row.entry != null ? row.entry.label : string.Empty);
+                if (row.label.text != text)
+                    row.label.text = text;
+            }
+        }
+
+        if (gameObject.activeSelf != snap.showPanel)
+            gameObject.SetActive(snap.showPanel);
+
+        if (!snap.showPanel)
+            return;
+
+        RefreshKeys();
+        var rt = transform as RectTransform;
+        if (rt != null)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+    }
+
+    private static bool IsRowVisible(HudHotkeyRowId id, PlayerController.PlayerHudHotkeysSnapshot snap)
+    {
+        switch (id)
+        {
+            case HudHotkeyRowId.HandUse: return snap.showHandUse;
+            case HudHotkeyRowId.Drop: return snap.showDrop;
+            case HudHotkeyRowId.FreeHands: return snap.showFreeHands;
+            default: return false;
+        }
     }
 
     public void RefreshKeys()
     {
-        int rowIndex = 0;
-        if (entries == null)
+        if (entries == null || rows.Count == 0)
             return;
-        for (int i = 0; i < entries.Count && rowIndex < rows.Count; i++)
+
+        for (int i = 0; i < rows.Count; i++)
         {
-            if (entries[i] == null || string.IsNullOrWhiteSpace(entries[i].label))
+            RowView row = rows[i];
+            if (row == null || row.entry == null)
                 continue;
-            var keyText = rows[rowIndex] != null ? rows[rowIndex].transform.Find("Key/KeyFace/KeyLabel") : null;
-            var tmp = keyText != null ? keyText.GetComponent<TMP_Text>() : null;
-            if (tmp != null)
-                tmp.text = ResolveKey(entries[i]);
-            rowIndex++;
+            ApplyKeyVisual(row, ResolveKeyVisual(row.entry, resolvedTheme));
+        }
+    }
+
+    private void ApplyKeyVisual(RowView row, KeyVisual visual)
+    {
+        bool useMouseIcon = visual.mouseIcon != null;
+
+        if (row.mouseIcon != null)
+        {
+            bool iconActive = row.mouseIcon.activeSelf;
+            if (iconActive != useMouseIcon)
+                row.mouseIcon.SetActive(useMouseIcon);
+            if (useMouseIcon && row.mouseIconImage != null)
+            {
+                row.mouseIconImage.sprite = visual.mouseIcon;
+                float iconWidth = MouseIconHeight;
+                if (visual.mouseIcon.rect.height > 0f)
+                    iconWidth = MouseIconHeight * (visual.mouseIcon.rect.width / visual.mouseIcon.rect.height);
+                PlaceCentered(row.mouseIconImage.rectTransform, iconWidth, MouseIconHeight);
+            }
+        }
+
+        if (row.keyLip != null && row.keyLip.activeSelf == useMouseIcon)
+            row.keyLip.SetActive(!useMouseIcon);
+        if (row.keyFace != null && row.keyFace.activeSelf == useMouseIcon)
+            row.keyFace.SetActive(!useMouseIcon);
+
+        float keyWidth;
+        if (useMouseIcon)
+        {
+            keyWidth = MouseIconHeight;
+            if (visual.mouseIcon.rect.height > 0f)
+                keyWidth = MouseIconHeight * (visual.mouseIcon.rect.width / visual.mouseIcon.rect.height);
+        }
+        else
+        {
+            string caption = string.IsNullOrEmpty(visual.caption) ? "?" : visual.caption;
+            if (row.keyLabel != null)
+            {
+                if (row.keyLabel.text != caption)
+                    row.keyLabel.text = caption;
+                float textWidth = row.keyLabel.GetPreferredValues(caption).x;
+                keyWidth = Mathf.Max(KeyMinWidth, Mathf.Ceil(textWidth + KeyTextPadding * 2f));
+            }
+            else
+            {
+                keyWidth = KeyMinWidth;
+            }
+        }
+
+        if (row.keyLayout != null)
+        {
+            float width = Mathf.Ceil(keyWidth);
+            row.keyLayout.preferredWidth = width;
+            row.keyLayout.minWidth = width;
         }
     }
 
@@ -135,10 +281,10 @@ public class VsHudHotkeys : MonoBehaviour
     {
         for (int r = 0; r < rows.Count; r++)
         {
-            if (rows[r] == null)
+            if (rows[r] == null || rows[r].root == null)
                 continue;
             bool kept = false;
-            var row = rows[r].transform;
+            var row = rows[r].root.transform;
             for (int i = row.childCount - 1; i >= 0; i--)
             {
                 var child = row.GetChild(i);
@@ -157,6 +303,7 @@ public class VsHudHotkeys : MonoBehaviour
     private void ClearRows()
     {
         rows.Clear();
+        rowsById.Clear();
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
             var child = transform.GetChild(i).gameObject;
@@ -171,7 +318,7 @@ public class VsHudHotkeys : MonoBehaviour
         }
     }
 
-    private GameObject CreateRow(Entry entry, VsUiTheme t)
+    private RowView CreateRow(Entry entry, VsUiTheme t)
     {
         var row = new GameObject("Hotkey_" + entry.label, typeof(RectTransform));
         row.transform.SetParent(transform, false);
@@ -187,12 +334,18 @@ public class VsHudHotkeys : MonoBehaviour
         var rowLe = row.AddComponent<LayoutElement>();
         rowLe.preferredHeight = KeyFaceSize + KeyLipPx;
 
-        CreateLabel(row.transform, entry.label, t);
-        CreateKey(row.transform, ResolveKey(entry), t);
-        return row;
+        var view = new RowView
+        {
+            id = entry.rowId,
+            entry = entry,
+            root = row
+        };
+        view.label = CreateLabel(row.transform, entry.label, t);
+        CreateKey(row.transform, view, t);
+        return view;
     }
 
-    private void CreateLabel(Transform parent, string text, VsUiTheme t)
+    private TextMeshProUGUI CreateLabel(Transform parent, string text, VsUiTheme t)
     {
         var go = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
@@ -215,9 +368,10 @@ public class VsHudHotkeys : MonoBehaviour
 
         var le = go.AddComponent<LayoutElement>();
         le.preferredHeight = KeyFaceSize + KeyLipPx;
+        return tmp;
     }
 
-    private void CreateKey(Transform parent, string key, VsUiTheme t)
+    private void CreateKey(Transform parent, RowView view, VsUiTheme t)
     {
         var container = new GameObject("Key", typeof(RectTransform));
         container.transform.SetParent(parent, false);
@@ -243,7 +397,7 @@ public class VsHudHotkeys : MonoBehaviour
         TMP_FontAsset keyFont = t != null ? (t.fontButton != null ? t.fontButton : t.fontCaption) : null;
         if (keyFont != null)
             label.font = keyFont;
-        label.text = key;
+        label.text = ResolveKeyVisual(view.entry, t).caption;
         label.fontSize = 18f;
         label.fontStyle = FontStyles.Bold;
         label.color = t != null ? t.textPrimary : VsUiTheme.Hex("1E293B");
@@ -252,17 +406,43 @@ public class VsHudHotkeys : MonoBehaviour
         label.overflowMode = TextOverflowModes.Overflow;
         label.raycastTarget = false;
 
-        float textWidth = label.GetPreferredValues(key).x;
-        float keyWidth = Mathf.Max(KeyMinWidth, Mathf.Ceil(textWidth + KeyTextPadding * 2f));
-        float lipOffset = t != null && t.lipOffsetNormal > 0f ? t.lipOffsetNormal : KeyLipPx;
+        var mouseIcon = CreateMouseIcon(container.transform);
+        mouseIcon.gameObject.SetActive(false);
 
-        PlaceKeyGraphic(lip.rectTransform, keyWidth, KeyRaiseY - lipOffset);
-        PlaceKeyGraphic(face.rectTransform, keyWidth, KeyRaiseY);
+        float lipOffset = t != null && t.lipOffsetNormal > 0f ? t.lipOffsetNormal : KeyLipPx;
+        float keyWidth = KeyMinWidth;
 
         var le = container.AddComponent<LayoutElement>();
         le.preferredWidth = le.minWidth = keyWidth;
         le.preferredHeight = le.minHeight = KeyFaceSize + KeyLipPx;
         le.flexibleWidth = 0f;
+
+        view.keyLabel = label;
+        view.keyLayout = le;
+        view.keyLip = lip.gameObject;
+        view.keyFace = face.gameObject;
+        view.mouseIcon = mouseIcon.gameObject;
+        view.mouseIconImage = mouseIcon;
+
+        var initial = ResolveKeyVisual(view.entry, t);
+        float initialKeyWidth;
+        if (initial.mouseIcon != null)
+        {
+            initialKeyWidth = initial.mouseIcon.rect.height > 0f
+                ? MouseIconHeight * (initial.mouseIcon.rect.width / initial.mouseIcon.rect.height)
+                : MouseIconHeight;
+        }
+        else
+        {
+            float textWidth = label.GetPreferredValues(label.text).x;
+            initialKeyWidth = Mathf.Max(KeyMinWidth, Mathf.Ceil(textWidth + KeyTextPadding * 2f));
+        }
+        keyWidth = Mathf.Ceil(initialKeyWidth);
+        le.preferredWidth = le.minWidth = keyWidth;
+
+        PlaceKeyGraphic(lip.rectTransform, keyWidth, KeyRaiseY - lipOffset);
+        PlaceKeyGraphic(face.rectTransform, keyWidth, KeyRaiseY);
+        ApplyKeyVisual(view, initial);
     }
 
     private static Image CreateImage(Transform parent, string name, Sprite sprite)
@@ -281,6 +461,17 @@ public class VsHudHotkeys : MonoBehaviour
         return img;
     }
 
+    private static Image CreateMouseIcon(Transform parent)
+    {
+        var go = new GameObject("MouseIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var img = go.GetComponent<Image>();
+        img.raycastTarget = false;
+        img.type = Image.Type.Simple;
+        img.preserveAspect = true;
+        return img;
+    }
+
     private static void PlaceKeyGraphic(RectTransform rt, float width, float y)
     {
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -290,15 +481,21 @@ public class VsHudHotkeys : MonoBehaviour
         rt.localScale = Vector3.one;
     }
 
-    /// <summary>
-    /// English key caption taken from the binding path (&lt;Keyboard&gt;/q -&gt; Q), never from
-    /// GetBindingDisplayString, which returns the character of the current Windows keyboard layout.
-    /// </summary>
-    private static string ResolveKey(Entry entry)
+    private static void PlaceCentered(RectTransform rt, float width, float height)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(Mathf.Ceil(width), height);
+        rt.anchoredPosition = Vector2.zero;
+        rt.localScale = Vector3.one;
+    }
+
+    private static KeyVisual ResolveKeyVisual(Entry entry, VsUiTheme t)
     {
         string fallback = string.IsNullOrEmpty(entry.fallbackKey) ? "?" : entry.fallbackKey;
+        var result = new KeyVisual { caption = fallback, mouseIcon = null };
         if (entry.action == null || entry.action.action == null)
-            return fallback;
+            return result;
 
         var bindings = entry.action.action.bindings;
         for (int pass = 0; pass < 2; pass++)
@@ -318,11 +515,35 @@ public class VsHudHotkeys : MonoBehaviour
                 if (pass == 1 && !mouse)
                     continue;
                 string caption = CaptionFromPath(path);
-                if (!string.IsNullOrEmpty(caption))
-                    return caption;
+                if (string.IsNullOrEmpty(caption))
+                    continue;
+                result.caption = caption;
+                if (mouse)
+                    result.mouseIcon = MouseIconForPath(path, t);
+                return result;
             }
         }
-        return fallback;
+        return result;
+    }
+
+    private static Sprite MouseIconForPath(string path, VsUiTheme t)
+    {
+        if (t == null)
+            return null;
+        int slash = path.LastIndexOf('/');
+        if (slash < 0 || slash == path.Length - 1)
+            return null;
+        string control = path.Substring(slash + 1);
+        int usage = control.IndexOf('#');
+        if (usage >= 0)
+            control = control.Substring(0, usage);
+        switch (control.ToLowerInvariant())
+        {
+            case "leftbutton": return t.mouseLeftIcon;
+            case "rightbutton": return t.mouseRightIcon;
+            case "middlebutton": return t.mouseWheelIcon;
+            default: return null;
+        }
     }
 
     private static string CaptionFromPath(string path)
