@@ -5251,6 +5251,92 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5520322146866315588, guid: 1c45de1193e09744daf5947917dcd063, type: 3}
   m_PrefabInstance: {fileID: 271323523}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &271775463
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 271775466}
+  - component: {fileID: 271775465}
+  - component: {fileID: 271775464}
+  m_Layer: 0
+  m_Name: NPC_Passerby
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &271775464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271775463}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d6b50af425396347b527d87d4556b2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NpcDialogueInteractable
+  npcId: street_passerby_npc
+  interactPrompt: "[E] \u041F\u043E\u0433\u043E\u0432\u043E\u0440\u0438\u0442\u044C"
+  conditionalVariants:
+  - condition:
+      phase: 2
+      requiredFlags: []
+      forbiddenFlags: []
+      requiredDialogues: []
+      forbiddenDialogues: []
+    dialogue: {fileID: 11400000, guid: a41038fd6fbb5f64c97ccc9ac17b5655, type: 2}
+  firstMeetingDialogue: {fileID: 11400000, guid: 97518b9659f2c7d4e8d0d5c976338fd3, type: 2}
+  repeatDialogue: {fileID: 11400000, guid: dc0b0a4be77375c4d9d83d67bf2dc232, type: 2}
+  turnToPlayer: 1
+  turnTarget: {fileID: 0}
+  turnSpeedDegreesPerSecond: 360
+  restoreRotationAfterDialogue: 0
+--- !u!136 &271775465
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271775463}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.35
+  m_Height: 1.8
+  m_Direction: 1
+  m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!4 &271775466
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271775463}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071067, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 8, y: 0.13, z: -9.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 601746494}
+  - {fileID: 2100843945}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &272135934
 GameObject:
   m_ObjectHideFlags: 0
@@ -11030,6 +11116,68 @@ Transform:
   - {fileID: 2065805099}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &601746493
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 271775466}
+    m_Modifications:
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2090652470461695912, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+      propertyPath: m_Name
+      value: Visual
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+--- !u!4 &601746494 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1605724533864127762, guid: 5d5d7720890cd178387e255b94029871, type: 3}
+  m_PrefabInstance: {fileID: 601746493}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &603988666
 GameObject:
   m_ObjectHideFlags: 0
@@ -16762,6 +16910,8 @@ MonoBehaviour:
   spawnId: BusStopArrival
   isDefault: 1
   defaultAfterVoting: 0
+  initialSeat: {fileID: 0}
+  initialLookUpDegrees: 9
 --- !u!1 &910000004
 GameObject:
   m_ObjectHideFlags: 0
@@ -16809,6 +16959,8 @@ MonoBehaviour:
   spawnId: FromPollingStation
   isDefault: 0
   defaultAfterVoting: 1
+  initialSeat: {fileID: 0}
+  initialLookUpDegrees: 9
 --- !u!1 &910000007
 GameObject:
   m_ObjectHideFlags: 0
@@ -16858,7 +17010,10 @@ MonoBehaviour:
   targetSceneName: PollingStation
   targetSpawnPointId: 
   allowedPhase: 1
-  cutsceneBeforeLoad: {fileID: 0}
+  cutsceneSceneName: 
+  cutsceneAllowedPhase: 1
+  cutsceneFadeToBlackSeconds: 0.7
+  cutsceneBlackHoldSeconds: 0.15
   scenePromptText: "[E] \u0412\u043E\u0439\u0442\u0438 \u0432 \u0434\u0432\u0435\u0440\u044C"
   openPromptText: "[E] \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
   closePromptText: "[E] \u0417\u0430\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
@@ -16902,7 +17057,10 @@ MonoBehaviour:
   targetSceneName: Home
   targetSpawnPointId: AfterVoting
   allowedPhase: 2
-  cutsceneBeforeLoad: {fileID: 0}
+  cutsceneSceneName: 
+  cutsceneAllowedPhase: 1
+  cutsceneFadeToBlackSeconds: 0.7
+  cutsceneBlackHoldSeconds: 0.15
   scenePromptText: "[E] \u0423\u0435\u0445\u0430\u0442\u044C \u0434\u043E\u043C\u043E\u0439"
   openPromptText: "[E] \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
   closePromptText: "[E] \u0417\u0430\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
@@ -39940,6 +40098,60 @@ Transform:
   m_Children: []
   m_Father: {fileID: 642349433}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2100843943
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2100843945}
+  - component: {fileID: 2100843944}
+  m_Layer: 0
+  m_Name: Bark_Passerby
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2100843944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100843943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 694eae408cad58b4b9df811e6d245375, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueBarkTrigger
+  dialogue: {fileID: 11400000, guid: e8c3c5e628e32d14aafca17cecf7950b, type: 2}
+  barkId: street_passerby
+  phase: 0
+  condition:
+    phase: 0
+    requiredFlags: []
+    forbiddenFlags: []
+    requiredDialogues: []
+    forbiddenDialogues: []
+  size: {x: 8, y: 3, z: 3}
+--- !u!4 &2100843945
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100843943}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+  m_LocalPosition: {x: 0, y: 1.2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 271775466}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2104016311
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -40744,3 +40956,4 @@ SceneRoots:
   - {fileID: 155121543}
   - {fileID: 82806341}
   - {fileID: 438213163}
+  - {fileID: 271775466}

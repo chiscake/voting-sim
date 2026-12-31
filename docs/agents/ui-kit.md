@@ -78,6 +78,14 @@ Wire new UI from these prefabs or add the matching behaviour and call `Configure
 
 Do not invent alternate KeyHint layouts without an explicit design decision.
 
+## HudHotkeys - dynamic list
+
+- Bottom-right `VsHudHotkeys` (created by `VsHudBootstrap`) is context-driven, no per-frame polling: `PlayerController.RefreshHudHotkeys` applies a `PlayerHudHotkeysSnapshot` on explicit events.
+- Three rows: **LMB** (`HandUse`, label from `GetUsePrompt()` or «Закрыть» while inspecting), **Выбросить** (`Drop`), **Освободить руки** (`FreeHands`); unavailable rows are hidden and the layout collapses.
+- Drop / free hands show only for a non-empty selected slot; LMB shows only for an `InspectableHandItem` in hand.
+- `isPaused` or `isDrawingMode` hides the whole list, except an active inspect which shows only the LMB «Закрыть» row. Phone/pause are not listed.
+- Key caps follow Input System bindings; mouse buttons use `IconMouse*` sprites from the theme (`mouseLeftIcon` / `mouseRightIcon` / `mouseWheelIcon`).
+
 ## Migration / authorship rules
 
 1. Match existing stack: **uGUI + TMP**, English code/comments.

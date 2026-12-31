@@ -211,6 +211,55 @@ public class PlayerSitHandler
     }
 
     /// <summary>
+    /// Places the player directly into the seated state without walking or playing the sit-down
+    /// transition. Used when spawning already seated (e.g. on the sofa in Home).
+    /// </summary>
+    public void SitImmediately(SitInteractable seat, float initialLookUpDegrees = 0f)
+    {
+        if (seat == null || owner == null || IsSitting)
+            return;
+
+        // Ensure the character visual exists and captures standing camera rest offset
+        // before seated camera height or seat reparenting changes anything.
+        PlayerCharacterVisual visual = owner.GetComponent<PlayerCharacterVisual>();
+        if (visual != null)
+            visual.EnsureModelInitialized();
+
+        CaptureDefaultCameraHeight();
+        CaptureDefaultFov();
+        ClearTvZoomImmediate();
+
+        currentSeat = seat;
+        transitionKind = TransitionKind.None;
+        currentApproachAnimationSpeed = 0f;
+
+        seat.GetSitPose(out Vector3 sitPos, out Quaternion sitRot);
+        resumePosition = sitPos;
+        resumeRotation = sitRot;
+
+        bool controllerWasEnabled = owner.characterController != null && owner.characterController.enabled;
+        if (controllerWasEnabled)
+            owner.characterController.enabled = false;
+        owner.transform.SetPositionAndRotation(sitPos, sitRot);
+        if (controllerWasEnabled)
+            owner.characterController.enabled = true;
+
+        seatedPose = GetOrCreateSeatedPose();
+        if (seatedPose != null)
+        {
+            seatedPose.SetAnimationPlaybackSpeed(1f);
+            seatedPose.Begin(seat);
+            if (!seatedPose.HasActiveBakedPose)
+                seatedPose.TryPlayAnimation(SittingIdleStateName, out _);
+        }
+
+        FaceSeatedBody();
+        ApplySeatedCameraHeight(immediate: true);
+        AimAtSeatTvIfConfigured(initialLookUpDegrees);
+        owner.RefreshHudHotkeys();
+    }
+
+    /// <summary>
     /// Captured gameplay FOV (before sofa→TV zoom). Used by phone FOV zoom so a
     /// mid-TV-zoom value is never treated as the restore default.
     /// </summary>
@@ -268,13 +317,19 @@ public class PlayerSitHandler
 
         if (owner.interactionPromptText != null)
             owner.interactionPromptText.text = "";
+        owner.RefreshHudHotkeys();
     }
 
     public void Update()
     {
+        // Space that advances a dialogue must be released before it can jump.
+        bool dialogueLocked = PlayerFocusGate.BlocksGameplayLocomotion;
+        if (dialogueLocked)
+            suppressJumpUntilReleased = true;
+
         if (!IsSitting)
         {
-            if (suppressJumpUntilReleased)
+            if (suppressJumpUntilReleased && !dialogueLocked)
                 CanJumpFromInput();
             return;
         }
@@ -282,7 +337,7 @@ public class PlayerSitHandler
         if (transitionKind != TransitionKind.None)
             return;
 
-        if (owner.jumpAction != null && owner.jumpAction.action.WasPressedThisFrame())
+        if (!dialogueLocked && owner.jumpAction != null && owner.jumpAction.action.WasPressedThisFrame())
         {
             StandUp();
             return;
@@ -581,9 +636,7 @@ public class PlayerSitHandler
 
         FaceSeatedBody();
         ApplySeatedCameraHeight();
-
-        if (owner.interactionPromptText != null)
-            owner.interactionPromptText.text = "[Space] Встать";
+        owner.RefreshHudHotkeys();
     }
 
     private void CompleteStandUp()
@@ -611,6 +664,7 @@ public class PlayerSitHandler
 
         if (owner.interactionPromptText != null)
             owner.interactionPromptText.text = "";
+        owner.RefreshHudHotkeys();
     }
 
     /// <summary>
@@ -843,7 +897,7 @@ public class PlayerSitHandler
         owner.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
     }
 
-    private void ApplySeatedCameraHeight()
+    private void ApplySeatedCameraHeight(bool immediate = false)
     {
         if (owner.mainCamera == null)
             return;
@@ -868,23 +922,75 @@ public class PlayerSitHandler
             targetWorldY = owner.transform.position.y + DefaultSeatedCameraLocalY + SeatedCameraHeightOffset;
         }
 
-        // Interpolate in world space so changes of the seated root height do not
-        // produce a camera snap when the pose settles, and ease out any residual
-        // difference between the predicted transition height and the baked eye line.
-        float currentWorldY = owner.mainCamera.transform.position.y;
-        float blend = 1f - Mathf.Exp(-SeatedEyeHeightSmoothSpeed * Time.deltaTime);
-        float worldY = Mathf.Lerp(currentWorldY, targetWorldY, blend);
+        float worldY;
+        if (immediate)
+        {
+            worldY = targetWorldY;
+            seatedCameraLocalX = targetLocalX;
+        }
+        else
+        {
+            // Interpolate in world space so changes of the seated root height do not
+            // produce a camera snap when the pose settles, and ease out any residual
+            // difference between the predicted transition height and the baked eye line.
+            float currentWorldY = owner.mainCamera.transform.position.y;
+            float blend = 1f - Mathf.Exp(-SeatedEyeHeightSmoothSpeed * Time.deltaTime);
+            worldY = Mathf.Lerp(currentWorldY, targetWorldY, blend);
 
-        // Same smoothing for the lateral axis. Start from the offset this handler last wrote,
-        // not from the transform (its X was just reset to 0 by PlayerMovementHandler).
-        float currentLocalX = seatedCameraLateralActive ? seatedCameraLocalX : 0f;
-        seatedCameraLocalX = Mathf.Lerp(currentLocalX, targetLocalX, blend);
+            // Same smoothing for the lateral axis. Start from the offset this handler last wrote,
+            // not from the transform (its X was just reset to 0 by PlayerMovementHandler).
+            float currentLocalX = seatedCameraLateralActive ? seatedCameraLocalX : 0f;
+            seatedCameraLocalX = Mathf.Lerp(currentLocalX, targetLocalX, blend);
+        }
         seatedCameraLateralActive = true;
 
         Vector3 local = owner.mainCamera.transform.localPosition;
         local.y = worldY - owner.transform.position.y;
         local.x = seatedCameraLocalX;
         owner.mainCamera.transform.localPosition = local;
+    }
+
+    private void AimAtSeatTvIfConfigured(float lookUpDegrees)
+    {
+        if (owner == null || owner.mainCamera == null || currentSeat == null)
+            return;
+
+        if (!currentSeat.EnableSofaTvZoom && currentSeat.TvTarget == null)
+        {
+            owner.LookHandler?.ResetPitch();
+            return;
+        }
+
+        if (!TryResolveTvTarget(out TvScreenPresenter presenter, out Transform tvRoot))
+        {
+            owner.LookHandler?.ResetPitch();
+            return;
+        }
+
+        Vector3 aimPoint = ResolveTvAimPoint(presenter, tvRoot);
+        Vector3 toTv = aimPoint - owner.mainCamera.transform.position;
+        Vector3 flatToTv = Flat(toTv);
+        float flatDist = flatToTv.magnitude;
+        if (flatDist < 0.01f)
+        {
+            owner.LookHandler?.ResetPitch();
+            return;
+        }
+
+        float desiredYaw = Quaternion.LookRotation(flatToTv / flatDist, Vector3.up).eulerAngles.y;
+        if (TryGetSeatedLookYaw(out float seatYaw))
+        {
+            float yawLimit = Mathf.Max(0f, owner.seatedLookYawLimit);
+            float yawOffset = Mathf.Clamp(Mathf.DeltaAngle(seatYaw, desiredYaw), -yawLimit, yawLimit);
+            owner.transform.rotation = Quaternion.Euler(0f, seatYaw + yawOffset, 0f);
+        }
+        else
+        {
+            owner.transform.rotation = Quaternion.Euler(0f, desiredYaw, 0f);
+        }
+
+        float pitchDegrees = -Mathf.Atan2(toTv.y, flatDist) * Mathf.Rad2Deg - lookUpDegrees;
+        owner.LookHandler?.SetPitch(pitchDegrees);
     }
 
     private float GetSeatedEyeLocalXOrZero()
@@ -958,29 +1064,7 @@ public class PlayerSitHandler
         if (owner.mainCamera == null)
             return false;
 
-        TvScreenPresenter presenter = null;
-        if (currentSeat.TvTarget != null)
-        {
-            tvRoot = currentSeat.TvTarget;
-            presenter = tvRoot.GetComponent<TvScreenPresenter>()
-                        ?? tvRoot.GetComponentInChildren<TvScreenPresenter>()
-                        ?? tvRoot.GetComponentInParent<TvScreenPresenter>();
-        }
-
-        if (presenter == null)
-            presenter = Object.FindAnyObjectByType<TvScreenPresenter>();
-
-        if (presenter != null)
-            tvRoot = presenter.transform;
-
-        if (tvRoot == null)
-        {
-            GameObject named = GameObject.Find("TV");
-            if (named != null)
-                tvRoot = named.transform;
-        }
-
-        if (tvRoot == null)
+        if (!TryResolveTvTarget(out TvScreenPresenter presenter, out tvRoot))
             return false;
 
         Vector3 aimPoint = ResolveTvAimPoint(presenter, tvRoot);
@@ -1065,6 +1149,34 @@ public class PlayerSitHandler
         }
 
         return looking;
+    }
+
+    private bool TryResolveTvTarget(out TvScreenPresenter presenter, out Transform tvRoot)
+    {
+        presenter = null;
+        tvRoot = null;
+        if (currentSeat != null && currentSeat.TvTarget != null)
+        {
+            tvRoot = currentSeat.TvTarget;
+            presenter = tvRoot.GetComponent<TvScreenPresenter>()
+                        ?? tvRoot.GetComponentInChildren<TvScreenPresenter>()
+                        ?? tvRoot.GetComponentInParent<TvScreenPresenter>();
+        }
+
+        if (presenter == null)
+            presenter = Object.FindAnyObjectByType<TvScreenPresenter>();
+
+        if (presenter != null)
+            tvRoot = presenter.transform;
+
+        if (tvRoot == null)
+        {
+            GameObject named = GameObject.Find("TV");
+            if (named != null)
+                tvRoot = named.transform;
+        }
+
+        return tvRoot != null;
     }
 
     private static bool TryGetDisplayBounds(TvScreenPresenter presenter, Transform tvRoot, out Bounds bounds)

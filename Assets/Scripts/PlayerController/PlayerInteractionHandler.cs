@@ -49,6 +49,13 @@ public class PlayerInteractionHandler
         DisableCurrentOutline();
     }
 
+    /// <summary>Drops the hover highlight and both key hints (blocking dialogue).</summary>
+    public void ClearPrompts()
+    {
+        DisableCurrentOutline();
+        SetPromptText("", "");
+    }
+
     private void HandleInteractions()
     {
         // Основное действие по клавише E (interactAction): взаимодействие с объектом или подбор предмета.

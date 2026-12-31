@@ -12,10 +12,16 @@ public class SceneSpawnPoint : MonoBehaviour
     [SerializeField] private string spawnId;
     [SerializeField] private bool isDefault;
     [SerializeField] private bool defaultAfterVoting;
+    [Tooltip("When set, the player spawns already seated on this seat without playing the sit-down transition.")]
+    [SerializeField] private SitInteractable initialSeat;
+    [Tooltip("Upward pitch offset in degrees added to the initial TV aim when spawning seated (positive looks higher; 0 aims at the TV center).")]
+    [SerializeField] private float initialLookUpDegrees = 9f;
 
     private static readonly List<SceneSpawnPoint> ActivePoints = new List<SceneSpawnPoint>();
 
     public string SpawnId => spawnId;
+    public SitInteractable InitialSeat => initialSeat;
+    public float InitialLookUpDegrees => initialLookUpDegrees;
 
     private void OnEnable()
     {
