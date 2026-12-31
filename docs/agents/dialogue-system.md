@@ -19,7 +19,7 @@ Subtitles / dialogues without pausing the world (`timeScale` stays 1; only playe
 
 - Launch by asset reference: `Play` (yieldable, check `WasCancelled`), `PlayNonBlocking`, `TryPlayBark`.
 - `FullLock` also locks look; `SeatedConversation` leaves look free. Both block movement, stand-up, E/F, inventory.
-- The pause phone opens during dialogue (no advance, timers freeze). The browser feed is blocked while any dialogue is active.
+- The pause phone opens during dialogue (no advance, timers freeze). While the phone is open the dialogue overlay is hidden so the phone stays in front; it returns when the phone closes. The browser feed is blocked while any dialogue is active.
 - Typewriter and blips: blocking, external speech, no `voicedLine`. Without blip clips a generated tone is used.
 - While the typewriter is running, the hint reads "Пропуск"; the first LMB / Space press reveals the rest of the line. After that the hint reads "Далее" and the next press advances.
 - After a timed line is fully shown, a bar under the body counts down the auto-advance: it fades in at full width, shrinks toward the center, and fades out when the line ends. Manual lines have no bar. The countdown and the bar freeze with the pause phone (`Time.deltaTime`).
@@ -38,7 +38,7 @@ Subtitles / dialogues without pausing the world (`timeScale` stays 1; only playe
 ## Manual QA
 
 - Home: news types and auto-advances, thoughts are instant italics without blips; look works, Space does not stand up. After a news line finishes typing, the countdown bar appears under the text and shrinks; thoughts have no bar.
-- P during news: typing and timers freeze, LMB / Space do nothing to the dialogue; B does nothing.
+- P during news: typing and timers freeze, LMB / Space do nothing to the dialogue; B does nothing. The phone is in front; dialogue text is not drawn over it. After closing the phone the same line continues.
 - Closing the last line with Space does not stand up or jump.
 - After thoughts: open feed (B), close it → light thoughts, player can stand up meanwhile.
 - Commission member: E with passport → dialogue → passport taken, items appear on the desk; quest step 4 completes after the talk.

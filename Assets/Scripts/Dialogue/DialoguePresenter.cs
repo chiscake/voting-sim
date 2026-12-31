@@ -29,6 +29,7 @@ public class DialoguePresenter : MonoBehaviour
     private int _lettersSinceBlip;
     private float _voiceLeft;
     private float _targetAlpha;
+    private float _fadeAlpha;
     private bool _wasPaused;
 
     public void Init(DialogueSettings settings)
@@ -60,6 +61,7 @@ public class DialoguePresenter : MonoBehaviour
         if (immediate)
         {
             _view.HideAdvanceTimerImmediate();
+            _fadeAlpha = 0f;
             _view.Group.alpha = 0f;
             _view.Visible = false;
         }
@@ -89,6 +91,7 @@ public class DialoguePresenter : MonoBehaviour
         _targetAlpha = 1f;
         if (!_view.Visible)
         {
+            _fadeAlpha = 0f;
             _view.Group.alpha = 0f;
             _view.Visible = true;
         }
@@ -136,18 +139,21 @@ public class DialoguePresenter : MonoBehaviour
         if (_view == null || !_view.Visible)
             return;
 
+        PlayerController player = PlayerFocusGate.ResolvePlayer();
+        bool paused = player != null && player.isPaused;
+
         float step = Time.deltaTime / FadeSeconds;
-        _view.Group.alpha = Mathf.MoveTowards(_view.Group.alpha, _targetAlpha, step);
+        _fadeAlpha = Mathf.MoveTowards(_fadeAlpha, _targetAlpha, step);
+        // Overlay canvas draws above the in-world phone, so hide it while the pause phone is open.
+        _view.Group.alpha = paused ? 0f : _fadeAlpha;
         _view.TickAdvanceTimer(Time.deltaTime);
         if (_line == null)
         {
-            if (_view.Group.alpha <= 0f)
+            if (_fadeAlpha <= 0f)
                 _view.Visible = false;
             return;
         }
 
-        PlayerController player = PlayerFocusGate.ResolvePlayer();
-        bool paused = player != null && player.isPaused;
         if (paused)
             _voiceSource.Pause();
         else
