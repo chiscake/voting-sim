@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -34,7 +33,6 @@ public class PlayerCharacterVisual : MonoBehaviour
     private Vector3 restCameraLocal;
     private bool restCaptured;
     private PlayerLocomotionAnimationHandler locomotionAnimationHandler;
-    private readonly List<Renderer> headRenderers = new List<Renderer>();
 
     /// <summary>
     /// When true, the model stays at <see cref="bodyLocalOffset"/> on the player root and ignores the
@@ -85,21 +83,6 @@ public class PlayerCharacterVisual : MonoBehaviour
     public void SetShowCharacterModel(bool visible)
     {
         ShowCharacterModel = visible;
-    }
-
-    /// <summary>
-    /// Shows or hides the head/hair/face renderers that are normally kept out of the first-person
-    /// camera. Scripted third-person cameras need them visible so the character is not headless.
-    /// </summary>
-    public void SetHeadVisible(bool visible)
-    {
-        ShadowCastingMode mode = visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
-        for (int i = 0; i < headRenderers.Count; i++)
-        {
-            Renderer headRenderer = headRenderers[i];
-            if (headRenderer != null)
-                headRenderer.shadowCastingMode = mode;
-        }
     }
 
     private void SpawnChosenModel()
@@ -216,10 +199,9 @@ public class PlayerCharacterVisual : MonoBehaviour
         spawnedModel.transform.localRotation = Quaternion.identity;
     }
 
-    private void HideHeadFromGameplayCamera(GameObject model)
+    private static void HideHeadFromGameplayCamera(GameObject model)
     {
         Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
-        headRenderers.Clear();
         int hidden = 0;
         for (int i = 0; i < renderers.Length; i++)
         {
@@ -228,7 +210,6 @@ public class PlayerCharacterVisual : MonoBehaviour
                 continue;
 
             renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
-            headRenderers.Add(renderer);
             hidden++;
         }
 

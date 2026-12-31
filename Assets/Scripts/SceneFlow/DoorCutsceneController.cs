@@ -1,14 +1,12 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Scripted cutscene shown when the player uses the apartment exit door.
-/// Fades gameplay to black, plays three static camera shots (leaving the house, approaching the
-/// bus stop, the bus pulling up and covering the stop), then fades out and loads the target scene.
-/// Cameras, character, bus and route waypoints are placed in the scene by hand; this component
-/// only plays them and moves the player/bus along the authored routes.
+/// Standalone cutscene scene controller for leaving the apartment.
+/// Spawns a lightweight animated copy of the player's chosen character model, plays three static
+/// camera shots (leaving the house, approaching the bus stop, the bus pulling up and covering the
+/// stop), then fades out and loads the target scene with the requested spawn point.
 /// </summary>
 [DisallowMultipleComponent]
 public class DoorCutsceneController : MonoBehaviour
@@ -16,38 +14,52 @@ public class DoorCutsceneController : MonoBehaviour
     [Serializable]
     public class WalkRoute
     {
-        [Tooltip("Мировые точки маршрута. Игрок появляется в первой точке и идёт по остальным.")]
+        [Tooltip("Мировые точки маршрута. Персонаж появляется в первой точке и идёт по остальным.")]
         public Transform[] points = Array.Empty<Transform>();
 
-        [Tooltip("Куда игрок поворачивается лицом после последней точки (градусы вокруг Y). -1 — не поворачивать.")]
+        [Tooltip("Куда персонаж поворачивается лицом после последней точки (градусы вокруг Y). -1 — не поворачивать.")]
         public float endYaw = -1f;
-    }
-
-    private struct CameraState
-    {
-        public Camera camera;
-        public bool wasEnabled;
     }
 
     private const float ArriveRadius = 0.1f;
     private const float StuckTimeout = 0.45f;
     private const float GroundedStickSpeed = 2f;
+    private const string LocomotionControllerResourcePath = "Animations/PlayerLocomotion";
+    private const float IdleThresholdSpeed = 0.1f;
+    private const float BlendChangeSpeed = 5f;
 
-    [Header("Переход в сцену")]
+    // Matches Player.prefab CharacterController dimensions so step climbing behaves identically.
+    private const float ActorControllerRadius = 0.32f;
+    private const float ActorControllerHeight = 1.68f;
+    private static readonly Vector3 ActorControllerCenter = new Vector3(0f, 0.86f, 0f);
+    private const float ActorControllerStepOffset = 0.25f;
+    private const float ActorControllerSlopeLimit = 45f;
+    private const float ActorControllerSkinWidth = 0.02f;
+    private const float ActorControllerMinMoveDistance = 0.001f;
+
+    private static readonly int SpeedParameterHash = Animator.StringToHash("Speed");
+    private static readonly int IsGroundedParameterHash = Animator.StringToHash("IsGrounded");
+
+    [Header("Запуск")]
+    [Tooltip("Автоматически запускать катсцену при старте сцены.")]
+    [SerializeField] private bool playOnStart = true;
+
+    [Header("Переход в сцену (фоллбэк для прямого запуска)")]
     [SerializeField] private string targetSceneName = "Street";
     [Tooltip("ID точки появления игрока (SceneSpawnPoint) в целевой сцене. Пусто — точка по умолчанию.")]
     [SerializeField] private string targetSpawnPointId = "BusStopArrival";
 
-    [Header("Игрок")]
-    [Tooltip("Если пусто — ищется в сцене.")]
-    [SerializeField] private PlayerController player;
+    [Header("Персонаж")]
+    [SerializeField] private PlayerCharacterCatalog characterCatalog;
+    [SerializeField] private GameObject fallbackMalePrefab;
+    [SerializeField] private GameObject fallbackFemalePrefab;
+    [Min(0.1f)] [SerializeField] private float modelScale = 0.93f;
+    [SerializeField] private Vector3 bodyLocalOffset = new Vector3(0f, 0f, -0.08f);
     [Tooltip("Скорость шага. 1.05 совпадает со скоростью анимации ходьбы.")]
     [Min(0.1f)] [SerializeField] private float walkSpeed = 1.05f;
     [Tooltip("Скорость доворота корпуса по маршруту, градусов в секунду.")]
     [Min(30f)] [SerializeField] private float turnSpeedDegrees = 360f;
     [SerializeField] private float gravity = 20f;
-    [Tooltip("UI, скрываемый на время катсцены (HUD, телефон).")]
-    [SerializeField] private GameObject[] hideDuringCutscene = Array.Empty<GameObject>();
 
     [Header("Кадр 1 — выход из дома")]
     [SerializeField] private Camera shot1Camera;
@@ -85,8 +97,6 @@ public class DoorCutsceneController : MonoBehaviour
     [SerializeField] private BusEngineSound busEngine;
 
     [Header("Затемнение")]
-    [Min(0f)] [SerializeField] private float fadeToBlackSeconds = 0.7f;
-    [Min(0f)] [SerializeField] private float blackHoldSeconds = 0.15f;
     [Tooltip("Плавное проявление первого кадра из черноты. 0 — мгновенный показ.")]
     [Min(0f)] [SerializeField] private float revealFirstShotSeconds = 0.3f;
     [Min(0f)] [SerializeField] private float fadeOutSeconds = 0.8f;
@@ -103,15 +113,14 @@ public class DoorCutsceneController : MonoBehaviour
     private bool isPlaying;
     private bool isLoadingScene;
 
-    // Saved state for abort/restore.
-    private readonly List<CameraState> cameraStates = new List<CameraState>();
-    private Camera gameplayCamera;
-    private bool[] hiddenObjectsWereActive = Array.Empty<bool>();
-    private bool visualWasShown;
-    private bool visualStateCaptured;
-
-    // Player walk state.
+    // Spawned cutscene actor state.
+    private GameObject actorRoot;
     private CharacterController characterController;
+    private Animator actorAnimator;
+    private bool hasAnimatorParameters;
+    private float currentAnimBlend;
+
+    // Walk state.
     private Vector3[] walkPoints = Array.Empty<Vector3>();
     private int walkIndex;
     private float walkEndYaw = -1f;
@@ -125,32 +134,42 @@ public class DoorCutsceneController : MonoBehaviour
     private Vector3 busEndPosition;
     private bool busStartCaptured;
 
+    // Resolved destination for this run.
+    private string resolvedTargetSceneName;
+    private string resolvedTargetSpawnPointId;
+
     public bool IsPlaying => isPlaying;
 
-    /// <summary>Starts the cutscene. Returns false if it cannot start (configuration problem).</summary>
-    public bool Play()
+    private void Start()
     {
-        return Play(null);
+        if (playOnStart)
+            Play();
     }
 
-    /// <summary>Starts the cutscene for the player that interacted with the door.</summary>
-    public bool Play(PlayerController interactor)
+    /// <summary>Starts the cutscene. Returns false if configuration is invalid.</summary>
+    public bool Play()
     {
         if (isPlaying)
             return true;
 
-        if (player == null)
-            player = interactor != null ? interactor : FindAnyObjectByType<PlayerController>();
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
 
-        if (player == null)
+        if (SceneTransitionManager.ConsumePendingCutsceneTarget(out string pendingScene, out string pendingSpawn))
         {
-            Debug.LogError("DoorCutsceneController: PlayerController не найден.", this);
-            return false;
+            resolvedTargetSceneName = pendingScene;
+            resolvedTargetSpawnPointId = pendingSpawn;
+        }
+        else
+        {
+            resolvedTargetSceneName = string.IsNullOrWhiteSpace(targetSceneName) ? string.Empty : targetSceneName.Trim();
+            resolvedTargetSpawnPointId = string.IsNullOrWhiteSpace(targetSpawnPointId) ? null : targetSpawnPointId.Trim();
         }
 
         if (shot1Camera == null || shot2Camera == null || shot3Camera == null)
         {
             Debug.LogError("DoorCutsceneController: не назначены все три камеры кадров.", this);
+            FallbackLoadTarget();
             return false;
         }
 
@@ -158,61 +177,27 @@ public class DoorCutsceneController : MonoBehaviour
             !ValidateRoute("Кадр 2", shot2Route) ||
             !ValidateRoute("Кадр 3", shot3Route))
         {
+            FallbackLoadTarget();
             return false;
         }
 
-        string sceneName = string.IsNullOrWhiteSpace(targetSceneName) ? string.Empty : targetSceneName.Trim();
-        if (string.IsNullOrEmpty(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName))
+        if (string.IsNullOrEmpty(resolvedTargetSceneName) || !Application.CanStreamedLevelBeLoaded(resolvedTargetSceneName))
         {
             Debug.LogError(
-                "DoorCutsceneController: сцена '" + targetSceneName +
+                "DoorCutsceneController: сцена '" + resolvedTargetSceneName +
                 "' не может быть загружена. Проверьте имя и список сцен в Build Settings.",
                 this);
             return false;
         }
 
-        characterController = player.characterController != null
-            ? player.characterController
-            : player.GetComponent<CharacterController>();
-
+        SpawnCutsceneActor();
         if (characterController == null)
         {
-            Debug.LogError("DoorCutsceneController: у игрока нет CharacterController.", this);
+            Debug.LogError("DoorCutsceneController: не удалось создать актёра катсцены.", this);
+            FallbackLoadTarget();
             return false;
         }
 
-        gameplayCamera = player.mainCamera != null
-            ? player.mainCamera
-            : player.GetComponentInChildren<Camera>(true);
-
-        RememberCameraStates();
-
-        // The player must have empty hands before the cutscene starts: put the held item away first.
-        player.FreeHands();
-
-        // Lock the player and show the third-person character (with its head) for the shot cameras.
-        player.BeginBodyControlLock();
-        player.SetBodyModelPinnedToRoot(true);
-
-        PlayerCharacterVisual visual = player.GetComponent<PlayerCharacterVisual>();
-        if (visual != null)
-        {
-            visualWasShown = visual.ShowCharacterModel;
-            visualStateCaptured = true;
-            visual.ShowCharacterModel = true;
-            visual.SetHeadVisible(true);
-        }
-
-        hiddenObjectsWereActive = new bool[hideDuringCutscene != null ? hideDuringCutscene.Length : 0];
-        for (int i = 0; i < hiddenObjectsWereActive.Length; i++)
-        {
-            GameObject target = hideDuringCutscene[i];
-            hiddenObjectsWereActive[i] = target != null && target.activeSelf;
-            if (target != null)
-                target.SetActive(false);
-        }
-
-        // Remember the bus start pose before anything moves it.
         busStartCaptured = false;
         if (bus != null)
         {
@@ -234,68 +219,190 @@ public class DoorCutsceneController : MonoBehaviour
             busEngine.StopImmediate();
 
         fade = SceneFadeOverlay.EnsureExists();
-        fade.SetAlpha(0f);
+        if (fade.Alpha < 0.99f)
+            fade.SetAlpha(1f);
 
         busDoorOpened = false;
         isPlaying = true;
         isLoadingScene = false;
-        sequenceCoroutine = StartCoroutine(RunSequence(sceneName));
+        sequenceCoroutine = StartCoroutine(RunSequence());
         return true;
     }
 
-    private IEnumerator RunSequence(string sceneName)
+    private void FallbackLoadTarget()
     {
-        // 1. Gameplay view fades to black.
-        yield return fade.FadeTo(1f, fadeToBlackSeconds);
-        if (blackHoldSeconds > 0f)
-            yield return new WaitForSecondsRealtime(blackHoldSeconds);
+        if (string.IsNullOrEmpty(resolvedTargetSceneName) || !Application.CanStreamedLevelBeLoaded(resolvedTargetSceneName))
+            return;
 
-        // 2. Everything below happens under the black frame.
-        if (gameplayCamera != null)
-            gameplayCamera.enabled = false;
-        shot1Camera.enabled = false;
-        shot2Camera.enabled = false;
-        shot3Camera.enabled = false;
+        if (SceneFadeOverlay.Instance != null)
+            SceneFadeOverlay.Instance.FadeToBlackAndLoadScene(resolvedTargetSceneName, resolvedTargetSpawnPointId, 0f, 0f, revealSceneSeconds);
+        else
+            SceneTransitionManager.LoadScene(resolvedTargetSceneName, resolvedTargetSpawnPointId);
+    }
+
+    private void SpawnCutsceneActor()
+    {
+        if (actorRoot != null)
+            Destroy(actorRoot);
+
+        actorRoot = new GameObject("CutsceneActor");
+        characterController = actorRoot.AddComponent<CharacterController>();
+        characterController.radius = ActorControllerRadius;
+        characterController.height = ActorControllerHeight;
+        characterController.center = ActorControllerCenter;
+        characterController.stepOffset = ActorControllerStepOffset;
+        characterController.slopeLimit = ActorControllerSlopeLimit;
+        characterController.skinWidth = ActorControllerSkinWidth;
+        characterController.minMoveDistance = ActorControllerMinMoveDistance;
+
+        actorAnimator = null;
+        hasAnimatorParameters = false;
+        currentAnimBlend = 0f;
+
+        GameObject prefab = ResolveChosenPrefab();
+        if (prefab == null)
+        {
+            Debug.LogWarning("DoorCutsceneController: не найден префаб персонажа для катсцены.", this);
+            return;
+        }
+
+        GameObject model = Instantiate(prefab, actorRoot.transform);
+        model.name = prefab.name;
+        model.transform.localPosition = bodyLocalOffset;
+        model.transform.localRotation = Quaternion.identity;
+        model.transform.localScale = Vector3.one * Mathf.Max(0.1f, modelScale);
+
+        DisableModelColliders(model);
+        KeepSkinnedBoundsCurrent(model);
+        InitializeActorAnimator(model);
+    }
+
+    private GameObject ResolveChosenPrefab()
+    {
+        string sex = PlayerData.Instance != null ? PlayerData.Instance.sex : "M";
+        bool female = !string.IsNullOrEmpty(sex) && sex.Trim().ToUpperInvariant().StartsWith("F");
+        int modelIndex = PlayerData.Instance != null ? PlayerData.Instance.selectedModelIndex : 0;
+
+        if (characterCatalog != null)
+        {
+            GameObject catalogPrefab = characterCatalog.GetPrefab(!female, modelIndex);
+            if (catalogPrefab != null)
+                return catalogPrefab;
+        }
+
+        return female ? fallbackFemalePrefab : fallbackMalePrefab;
+    }
+
+    private void InitializeActorAnimator(GameObject model)
+    {
+        Animator anim = model.GetComponentInChildren<Animator>(true);
+        if (anim == null || !anim.isHuman)
+            return;
+
+        RuntimeAnimatorController controller = Resources.Load<RuntimeAnimatorController>(LocomotionControllerResourcePath);
+        if (controller == null)
+            return;
+
+        anim.runtimeAnimatorController = controller;
+        anim.applyRootMotion = false;
+        anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        bool hasSpeed = HasAnimatorParameter(anim, SpeedParameterHash, AnimatorControllerParameterType.Float);
+        bool hasGrounded = HasAnimatorParameter(anim, IsGroundedParameterHash, AnimatorControllerParameterType.Bool);
+        hasAnimatorParameters = hasSpeed && hasGrounded;
+        actorAnimator = anim;
+
+        if (hasAnimatorParameters)
+        {
+            actorAnimator.SetFloat(SpeedParameterHash, 0f);
+            actorAnimator.SetBool(IsGroundedParameterHash, true);
+        }
+    }
+
+    private static bool HasAnimatorParameter(Animator anim, int hash, AnimatorControllerParameterType type)
+    {
+        AnimatorControllerParameter[] parameters = anim.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].nameHash == hash && parameters[i].type == type)
+                return true;
+        }
+        return false;
+    }
+
+    private static void DisableModelColliders(GameObject model)
+    {
+        Collider[] colliders = model.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < colliders.Length; i++)
+            colliders[i].enabled = false;
+    }
+
+    private static void KeepSkinnedBoundsCurrent(GameObject model)
+    {
+        SkinnedMeshRenderer[] skinned = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        for (int i = 0; i < skinned.Length; i++)
+            skinned[i].updateWhenOffscreen = true;
+    }
+
+    private static void SetShotCameraActive(Camera cam, bool active)
+    {
+        if (cam == null)
+            return;
+
+        cam.enabled = active;
+        AudioListener listener = cam.GetComponent<AudioListener>();
+        if (listener != null)
+            listener.enabled = active;
+    }
+
+    private IEnumerator RunSequence()
+    {
+        SetShotCameraActive(shot1Camera, false);
+        SetShotCameraActive(shot2Camera, false);
+        SetShotCameraActive(shot3Camera, false);
         ResetBus();
 
-        // Shot 1: player leaves the house and walks to the right.
-        PlacePlayerForShot(shot1Route);
-        shot1Camera.enabled = true;
+        // Shot 1: character leaves the house and walks to the right.
+        PlaceActorForShot(shot1Route);
+        SetShotCameraActive(shot1Camera, true);
         if (revealFirstShotSeconds > 0f)
             revealCoroutine = StartCoroutine(fade.FadeTo(0f, revealFirstShotSeconds));
         else
             fade.SetAlpha(0f);
         yield return WalkShot(shot1Duration);
         revealCoroutine = null;
-        shot1Camera.enabled = false;
+        SetShotCameraActive(shot1Camera, false);
 
-        // Shot 2: player walks up to the bus stop.
-        PlacePlayerForShot(shot2Route);
-        shot2Camera.enabled = true;
+        // Shot 2: character walks up to the bus stop.
+        PlaceActorForShot(shot2Route);
+        SetShotCameraActive(shot2Camera, true);
         yield return WalkShot(shot2Duration);
-        shot2Camera.enabled = false;
+        SetShotCameraActive(shot2Camera, false);
 
-        // Shot 3: player waits inside the stop while the bus pulls up and covers the stop.
-        PlacePlayerForShot(shot3Route);
+        // Shot 3: character waits inside the stop while the bus pulls up and covers the stop.
+        PlaceActorForShot(shot3Route);
         ResetBus();
         if (busEngine != null)
             busEngine.Play(false);
-        shot3Camera.enabled = true;
+        SetShotCameraActive(shot3Camera, true);
         yield return ArrivalShot();
-        // Keep the last shot camera enabled while the screen fades to black: disabling every
-        // camera made the Game view flash the "No cameras rendering" message over the fade.
-        // It is unloaded together with this scene once the next one activates.
+        // Keep the last shot camera enabled while the screen fades to black so Unity does not
+        // flash "No cameras rendering". It is unloaded with this scene once the next one activates.
 
-        // 4. Fade out together with the bus engine and doors sounds; the persistent overlay loads
-        //    the next scene and reveals it there.
+        // Fade out together with the bus engine and doors sounds; the persistent overlay loads
+        // the next scene and reveals it there.
         sequenceCoroutine = null;
         isLoadingScene = true;
         if (busEngine != null)
             busEngine.FadeOut(fadeOutSeconds);
         if (busDoorSource != null && busDoorSource.isPlaying)
             busSoundFadeCoroutine = StartCoroutine(FadeOutBusDoorSound(fadeOutSeconds));
-        string spawnPointId = string.IsNullOrWhiteSpace(targetSpawnPointId) ? null : targetSpawnPointId.Trim();
-        fade.FadeToBlackAndLoadScene(sceneName, spawnPointId, fadeOutSeconds, loadHoldSeconds, revealSceneSeconds);
+        fade.FadeToBlackAndLoadScene(
+            resolvedTargetSceneName,
+            resolvedTargetSpawnPointId,
+            fadeOutSeconds,
+            loadHoldSeconds,
+            revealSceneSeconds);
     }
 
     private IEnumerator FadeOutBusDoorSound(float seconds)
@@ -422,7 +529,7 @@ public class DoorCutsceneController : MonoBehaviour
             bus.SetPositionAndRotation(busStartPosition, busStartRotation);
     }
 
-    private void PlacePlayerForShot(WalkRoute route)
+    private void PlaceActorForShot(WalkRoute route)
     {
         Vector3[] points = GetRoutePoints(route);
         walkPoints = points;
@@ -442,36 +549,36 @@ public class DoorCutsceneController : MonoBehaviour
             }
             else
             {
-                yaw = route.endYaw >= 0f ? route.endYaw : player.transform.eulerAngles.y;
+                yaw = route.endYaw >= 0f ? route.endYaw : actorRoot.transform.eulerAngles.y;
                 walkIndex = 2;
             }
         }
         else
         {
-            // Single point: stand still and only turn to the requested facing.
-            yaw = route.endYaw >= 0f ? route.endYaw : player.transform.eulerAngles.y;
+            yaw = route.endYaw >= 0f ? route.endYaw : actorRoot.transform.eulerAngles.y;
             walkIndex = points.Length;
         }
 
         walkYaw = yaw;
-        TeleportPlayer(start, yaw);
+        TeleportActor(start, yaw);
+        UpdateActorAnimation(0f, 0f);
     }
 
-    private void TeleportPlayer(Vector3 position, float yaw)
+    private void TeleportActor(Vector3 position, float yaw)
     {
         bool wasEnabled = characterController.enabled;
         characterController.enabled = false;
-        player.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+        actorRoot.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
         characterController.enabled = wasEnabled;
         verticalVelocity = -GroundedStickSpeed;
     }
 
     private void StepWalk(float dt)
     {
-        if (dt <= 0f)
+        if (dt <= 0f || actorRoot == null || characterController == null)
             return;
 
-        Vector3 pos = player.transform.position;
+        Vector3 pos = actorRoot.transform.position;
         float yaw = walkYaw;
 
         while (walkIndex < walkPoints.Length && FlatDistance(pos, walkPoints[walkIndex]) <= ArriveRadius)
@@ -508,18 +615,21 @@ public class DoorCutsceneController : MonoBehaviour
             verticalVelocity -= Mathf.Max(0f, gravity) * dt;
 
         characterController.Move(new Vector3(horizontal.x, verticalVelocity * dt, horizontal.z));
-        player.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        actorRoot.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         walkYaw = yaw;
+
+        float movedHorizontal = FlatDistance(pos, actorRoot.transform.position);
+        float horizontalSpeed = movedHorizontal / dt;
+        UpdateActorAnimation(horizontalSpeed, dt);
 
         if (hasTarget)
         {
-            float newDist = FlatDistance(player.transform.position, walkPoints[walkIndex]);
+            float newDist = FlatDistance(actorRoot.transform.position, walkPoints[walkIndex]);
             if (newDist < FlatDistance(pos, walkPoints[walkIndex]) - 0.0005f || newDist <= ArriveRadius)
                 walkStuckTimer = 0f;
             else
                 walkStuckTimer += dt;
 
-            // Blocked by geometry: treat the waypoint as reached so the walk never stalls forever.
             if (walkStuckTimer >= StuckTimeout)
             {
                 walkIndex++;
@@ -528,32 +638,22 @@ public class DoorCutsceneController : MonoBehaviour
         }
     }
 
-    private void RememberCameraStates()
+    private void UpdateActorAnimation(float horizontalSpeed, float dt)
     {
-        cameraStates.Clear();
-        AddCameraState(gameplayCamera);
-        AddCameraState(shot1Camera);
-        AddCameraState(shot2Camera);
-        AddCameraState(shot3Camera);
-    }
-
-    private void AddCameraState(Camera cam)
-    {
-        if (cam == null)
+        if (!hasAnimatorParameters || actorAnimator == null)
             return;
 
-        for (int i = 0; i < cameraStates.Count; i++)
-        {
-            if (cameraStates[i].camera == cam)
-                return;
-        }
+        float targetBlend = horizontalSpeed >= IdleThresholdSpeed ? 1f : 0f;
+        currentAnimBlend = dt > 0f
+            ? Mathf.MoveTowards(currentAnimBlend, targetBlend, BlendChangeSpeed * dt)
+            : targetBlend;
 
-        cameraStates.Add(new CameraState { camera = cam, wasEnabled = cam.enabled });
+        actorAnimator.SetFloat(SpeedParameterHash, currentAnimBlend);
+        actorAnimator.SetBool(IsGroundedParameterHash, characterController == null || characterController.isGrounded);
     }
 
     private void OnDisable()
     {
-        // Do not touch anything while the target scene is being loaded: the whole scene is going away.
         if (!isPlaying || isLoadingScene)
             return;
 
@@ -575,61 +675,33 @@ public class DoorCutsceneController : MonoBehaviour
             busSoundFadeCoroutine = null;
         }
 
-        RestoreAfterAbort();
-    }
-
-    private void RestoreAfterAbort()
-    {
-        isPlaying = false;
-
         if (fade != null)
         {
-            if (Application.isPlaying)
-                Destroy(fade.gameObject);
-            else
-                DestroyImmediate(fade.gameObject);
+            Destroy(fade.gameObject);
             fade = null;
         }
-
-        for (int i = 0; i < cameraStates.Count; i++)
-        {
-            if (cameraStates[i].camera != null)
-                cameraStates[i].camera.enabled = cameraStates[i].wasEnabled;
-        }
-        cameraStates.Clear();
-
-        if (player != null)
-        {
-            PlayerCharacterVisual visual = player.GetComponent<PlayerCharacterVisual>();
-            if (visual != null)
-            {
-                visual.SetHeadVisible(false);
-                if (visualStateCaptured)
-                    visual.ShowCharacterModel = visualWasShown;
-            }
-            visualStateCaptured = false;
-
-            player.SetBodyModelPinnedToRoot(false);
-            player.EndBodyControlLock();
-        }
-
-        for (int i = 0; i < hiddenObjectsWereActive.Length; i++)
-        {
-            if (hideDuringCutscene != null && i < hideDuringCutscene.Length && hideDuringCutscene[i] != null)
-                hideDuringCutscene[i].SetActive(hiddenObjectsWereActive[i]);
-        }
-        hiddenObjectsWereActive = Array.Empty<bool>();
 
         if (busDoorSource != null)
         {
             busDoorSource.Stop();
             busDoorSource.volume = Mathf.Clamp01(busDoorOpenVolume);
         }
+
         if (busEngine != null)
             busEngine.StopImmediate();
-        busDoorOpened = false;
 
+        busDoorOpened = false;
         ResetBus();
+
+        if (actorRoot != null)
+        {
+            Destroy(actorRoot);
+            actorRoot = null;
+            characterController = null;
+            actorAnimator = null;
+        }
+
+        isPlaying = false;
     }
 
     private bool ValidateRoute(string label, WalkRoute route)

@@ -163,16 +163,6 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>
-    /// Puts the selected inventory item away and hides its hand model, leaving the player empty-handed
-    /// (used before scripted cutscenes start).
-    /// </summary>
-    public void FreeHands()
-    {
-        EnsureHandlersInitialized();
-        inventoryHandler?.FreeHands();
-    }
-
-    /// <summary>
     /// Keeps the visible character model fixed on the player root (true) instead of following the
     /// camera's local X/Z offset. Used while a scripted camera leaves the head, so the body does not
     /// slide with the camera.

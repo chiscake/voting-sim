@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Full-screen black fade overlay that survives scene loads (DontDestroyOnLoad).
-/// Scripted transitions use it to fade gameplay to black, keep the screen black while a
-/// cutscene plays, and finally fade to black, load the next scene underneath and reveal it.
+/// Scripted transitions use it to fade gameplay to black, keep the screen black while loading
+/// a cutscene scene underneath, and finally fade to black, load the next scene and reveal it.
 /// </summary>
 [RequireComponent(typeof(Canvas), typeof(CanvasGroup))]
 public class SceneFadeOverlay : MonoBehaviour
@@ -16,6 +16,7 @@ public class SceneFadeOverlay : MonoBehaviour
     private static SceneFadeOverlay active;
 
     private CanvasGroup group;
+    private Coroutine transitionCoroutine;
 
     public static SceneFadeOverlay Instance => active;
 
@@ -88,6 +89,20 @@ public class SceneFadeOverlay : MonoBehaviour
     }
 
     /// <summary>
+    /// Fades to black, loads <paramref name="cutsceneSceneName"/> underneath and leaves the screen
+    /// black (alpha = 1) so the cutscene scene can reveal its first shot smoothly.
+    /// </summary>
+    public void FadeToBlackAndLoadCutscene(
+        string cutsceneSceneName,
+        float fadeSeconds,
+        float holdSeconds)
+    {
+        StopRunningTransition();
+        transitionCoroutine = StartCoroutine(
+            FadeToBlackAndLoadCutsceneRoutine(cutsceneSceneName, fadeSeconds, holdSeconds));
+    }
+
+    /// <summary>
     /// Fades to black, starts loading <paramref name="sceneName"/> underneath, activates it, reveals
     /// the new scene and destroys the overlay. Runs on this persistent object so it survives the unload.
     /// </summary>
@@ -98,7 +113,47 @@ public class SceneFadeOverlay : MonoBehaviour
         float holdSeconds,
         float revealSeconds)
     {
-        StartCoroutine(FadeToBlackAndLoadRoutine(sceneName, spawnPointId, fadeSeconds, holdSeconds, revealSeconds));
+        StopRunningTransition();
+        transitionCoroutine = StartCoroutine(
+            FadeToBlackAndLoadRoutine(sceneName, spawnPointId, fadeSeconds, holdSeconds, revealSeconds));
+    }
+
+    private void StopRunningTransition()
+    {
+        if (transitionCoroutine != null)
+        {
+            StopCoroutine(transitionCoroutine);
+            transitionCoroutine = null;
+        }
+    }
+
+    private IEnumerator FadeToBlackAndLoadCutsceneRoutine(
+        string cutsceneSceneName,
+        float fadeSeconds,
+        float holdSeconds)
+    {
+        yield return FadeTo(1f, fadeSeconds);
+        if (holdSeconds > 0f)
+            yield return new WaitForSecondsRealtime(holdSeconds);
+
+        AsyncOperation load = SceneTransitionManager.LoadSceneAsync(cutsceneSceneName);
+        if (load == null)
+        {
+            Debug.LogError("SceneFadeOverlay: SceneTransitionManager could not start loading cutscene '" + cutsceneSceneName + "'.", this);
+            transitionCoroutine = null;
+            Destroy(gameObject);
+            yield break;
+        }
+
+        load.allowSceneActivation = false;
+        while (load.progress < 0.9f)
+            yield return null;
+
+        load.allowSceneActivation = true;
+        while (!load.isDone)
+            yield return null;
+
+        transitionCoroutine = null;
     }
 
     private IEnumerator FadeToBlackAndLoadRoutine(
@@ -116,6 +171,7 @@ public class SceneFadeOverlay : MonoBehaviour
         if (load == null)
         {
             Debug.LogError("SceneFadeOverlay: SceneTransitionManager could not start loading '" + sceneName + "'.", this);
+            transitionCoroutine = null;
             Destroy(gameObject);
             yield break;
         }
@@ -134,6 +190,7 @@ public class SceneFadeOverlay : MonoBehaviour
         yield return null;
 
         yield return FadeTo(0f, revealSeconds);
+        transitionCoroutine = null;
         Destroy(gameObject);
     }
 
