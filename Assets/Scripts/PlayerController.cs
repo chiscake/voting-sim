@@ -139,6 +139,7 @@ public class PlayerController : MonoBehaviour
     private PlayerInventoryHandler inventoryHandler;
     private PlayerSitHandler sitHandler;
     private PlayerPhoneFovHandler phoneFovHandler;
+    private VsHudHotkeys hudHotkeys;
 
     public PlayerInventoryHandler InventoryHandler => inventoryHandler;
     public PlayerSitHandler SitHandler => sitHandler;
@@ -153,6 +154,7 @@ public class PlayerController : MonoBehaviour
         EnsureHandlersInitialized();
         movementHandler?.StopMotion();
         isDrawingMode = true;
+        RefreshHudHotkeys();
     }
 
     /// <summary>Returns movement/look/interaction to the player after <see cref="BeginBodyControlLock"/>.</summary>
@@ -160,6 +162,7 @@ public class PlayerController : MonoBehaviour
     {
         movementHandler?.StopMotion();
         isDrawingMode = false;
+        RefreshHudHotkeys();
     }
 
     /// <summary>
@@ -203,6 +206,7 @@ public class PlayerController : MonoBehaviour
         if (interactionKeyHint != null) interactionKeyHint.Clear();
 
         ApplySceneSpawnPointIfAny();
+        RefreshHudHotkeys();
     }
 
     /// <summary>Places the player at the SceneSpawnPoint chosen for this scene load, if any.</summary>
@@ -350,6 +354,7 @@ public class PlayerController : MonoBehaviour
         UnlockCursor();
 
         inventoryHandler?.SetHudVisible(false);
+        RefreshHudHotkeys();
 
         // Prefer phone FOV zoom while the modal is open — do not fight sofa→TV FOV.
         sitHandler?.SuppressTvZoomForUi();
@@ -383,6 +388,7 @@ public class PlayerController : MonoBehaviour
         LockCursor();
 
         inventoryHandler?.SetHudVisible(true);
+        RefreshHudHotkeys();
 
         if (phoneUiController != null)
             phoneUiController.Hide(PhoneSlideAnimationEnabled, phoneSlideSpeed);
@@ -450,5 +456,86 @@ public class PlayerController : MonoBehaviour
     {
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    /// <summary>Context state of the bottom-right HUD hotkey list.</summary>
+    public struct PlayerHudHotkeysSnapshot
+    {
+        public bool showPanel;
+        public bool showHandUse;
+        public bool showDrop;
+        public bool showFreeHands;
+        public string handUseLabel;
+    }
+
+    /// <summary>Reads the current HUD hotkey visibility and labels without polling every frame.</summary>
+    public PlayerHudHotkeysSnapshot GetHudHotkeysSnapshot()
+    {
+        var snapshot = new PlayerHudHotkeysSnapshot
+        {
+            handUseLabel = string.Empty
+        };
+
+        bool inspecting = IsHandItemInspecting();
+        snapshot.showPanel = !isPaused && (!isDrawingMode || inspecting);
+
+        if (inspecting)
+        {
+            snapshot.showHandUse = true;
+            snapshot.handUseLabel = "Закрыть";
+            return snapshot;
+        }
+
+        bool occupied = HasSelectedOccupiedSlot();
+        snapshot.showDrop = occupied;
+        snapshot.showFreeHands = occupied;
+
+        InspectableHandItem handItem = GetCurrentInspectableHandItem();
+        snapshot.showHandUse = handItem != null;
+        if (handItem != null)
+            snapshot.handUseLabel = HudPromptLabels.LabelFromPrompt(handItem.GetUsePrompt());
+
+        return snapshot;
+    }
+
+    /// <summary>Re-applies the HUD hotkey snapshot to the player's <see cref="VsHudHotkeys"/>.</summary>
+    public void RefreshHudHotkeys()
+    {
+        if (hudHotkeys == null)
+        {
+            Transform hud = null;
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "PlayerHUD")
+                {
+                    hud = t;
+                    break;
+                }
+            }
+
+            if (hud != null)
+                hudHotkeys = hud.GetComponentInChildren<VsHudHotkeys>(true);
+            if (hudHotkeys == null)
+                hudHotkeys = GetComponentInChildren<VsHudHotkeys>(true);
+        }
+
+        if (hudHotkeys != null)
+            hudHotkeys.ApplySnapshot(GetHudHotkeysSnapshot());
+    }
+
+    public bool HasSelectedOccupiedSlot()
+    {
+        return InventoryHandler != null && InventoryHandler.HasSelectedOccupiedSlot();
+    }
+
+    public InspectableHandItem GetCurrentInspectableHandItem()
+    {
+        return InventoryHandler != null ? InventoryHandler.GetCurrentInspectableHandItem() : null;
+    }
+
+    public bool IsHandItemInspecting()
+    {
+        InspectableHandItem handItem = GetCurrentInspectableHandItem();
+        return handItem != null && handItem.IsInspecting;
     }
 }

@@ -256,6 +256,20 @@ public class PlayerInventoryHandler
         return currentHandItemAction != null ? currentHandItemAction.GetUsePrompt() : "";
     }
 
+    /// <summary>True when a slot is selected and holds an item.</summary>
+    public bool HasSelectedOccupiedSlot()
+    {
+        return selectedSlotIndex >= 0
+            && selectedSlotIndex < inventory.Length
+            && !inventory[selectedSlotIndex].IsEmpty;
+    }
+
+    /// <summary>Inspectable action of the item in the hand, or null when the held item is not inspectable.</summary>
+    public InspectableHandItem GetCurrentInspectableHandItem()
+    {
+        return currentHandItemAction as InspectableHandItem;
+    }
+
     /// <summary>Item currently in the selected (held) slot, or null when the hands are empty.</summary>
     public ItemData GetSelectedItemData()
     {
@@ -310,6 +324,7 @@ public class PlayerInventoryHandler
             UpdateUI();
             UpdateHandItemVisual();
             SaveCarriedInventory();
+            owner.RefreshHudHotkeys();
             return true;
         }
         return false;
@@ -365,6 +380,7 @@ public class PlayerInventoryHandler
         UpdateUI();
         UpdateHandItemVisual();
         SaveCarriedInventory();
+        owner.RefreshHudHotkeys();
     }
 
     /// <summary>
@@ -376,6 +392,7 @@ public class PlayerInventoryHandler
         UpdateUI();
         UpdateHandItemVisual();
         SaveCarriedInventory();
+        owner.RefreshHudHotkeys();
         Debug.Log("Руки освобождены.");
     }
 
@@ -550,6 +567,7 @@ public class PlayerInventoryHandler
             UpdateUI();
             UpdateHandItemVisual(); // Модель из руки пропадет
             SaveCarriedInventory();
+            owner.RefreshHudHotkeys();
         }
     }
 

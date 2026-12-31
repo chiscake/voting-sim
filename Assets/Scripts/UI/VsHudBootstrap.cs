@@ -76,6 +76,7 @@ public static class VsHudBootstrap
 
         var player = hud.GetComponentInParent<PlayerController>(true);
         hotkeys.Configure(null, BuildDefaultEntries(player));
+        player?.RefreshHudHotkeys();
     }
 
     /// <summary>Keeps a single HudHotkeys list under the HUD; extra copies would draw the rows twice.</summary>
@@ -102,10 +103,9 @@ public static class VsHudBootstrap
     {
         return new[]
         {
-            new VsHudHotkeys.Entry("Выбросить предмет", player != null ? player.dropAction : null, "Q"),
-            new VsHudHotkeys.Entry("Освободить руки", player != null ? player.freeHandsAction : null, "X"),
-            new VsHudHotkeys.Entry("Телефон", player != null ? player.OpenBrowserActionReference : null, "B"),
-            new VsHudHotkeys.Entry("Пауза", player != null ? player.PauseActionReference : null, "Esc"),
+            new VsHudHotkeys.Entry(VsHudHotkeys.HudHotkeyRowId.HandUse, "Осмотреть", player != null ? player.useAction : null, "LMB"),
+            new VsHudHotkeys.Entry(VsHudHotkeys.HudHotkeyRowId.Drop, "Выбросить предмет", player != null ? player.dropAction : null, "G"),
+            new VsHudHotkeys.Entry(VsHudHotkeys.HudHotkeyRowId.FreeHands, "Освободить руки", player != null ? player.freeHandsAction : null, "X"),
         };
     }
 }
