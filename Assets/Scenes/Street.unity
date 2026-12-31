@@ -16858,6 +16858,7 @@ MonoBehaviour:
   targetSceneName: PollingStation
   targetSpawnPointId: 
   allowedPhase: 1
+  cutsceneBeforeLoad: {fileID: 0}
   scenePromptText: "[E] \u0412\u043E\u0439\u0442\u0438 \u0432 \u0434\u0432\u0435\u0440\u044C"
   openPromptText: "[E] \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
   closePromptText: "[E] \u0417\u0430\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
@@ -16901,6 +16902,7 @@ MonoBehaviour:
   targetSceneName: Home
   targetSpawnPointId: AfterVoting
   allowedPhase: 2
+  cutsceneBeforeLoad: {fileID: 0}
   scenePromptText: "[E] \u0423\u0435\u0445\u0430\u0442\u044C \u0434\u043E\u043C\u043E\u0439"
   openPromptText: "[E] \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
   closePromptText: "[E] \u0417\u0430\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
@@ -17147,6 +17149,10 @@ MonoBehaviour:
     speed: 9
     stopDuration: 10
     maxActiveBuses: 1
+    startAtStop: 1
+    startAtStopDwell: 2.2
+    startAtStopDoorCloseClip: {fileID: 8300000, guid: dcffb4540340d5840b567f29a8ecfc9d, type: 3}
+    startAtStopDoorVolume: 1
   - routeName: Westbound Bus
     busPrefab: {fileID: 5477705119920050553, guid: 06d2c69d795f24a45b39d5507964ec56, type: 3}
     spawnPointIndex: 3
@@ -17155,6 +17161,10 @@ MonoBehaviour:
     speed: 9
     stopDuration: 10
     maxActiveBuses: 1
+    startAtStop: 0
+    startAtStopDwell: 2.2
+    startAtStopDoorCloseClip: {fileID: 0}
+    startAtStopDoorVolume: 1
   turnRoutes:
   - routeName: Eastbound Inner Turn
     startPoint: {fileID: 155121543}

@@ -31,6 +31,14 @@ public class PlayerInteractionHandler
 
     public void Update()
     {
+        // Scripted locks (voting booth, cutscenes) and the phone modal suspend interactions as well
+        // as movement/look.
+        if (owner.isDrawingMode || owner.isPaused)
+        {
+            ClearOutline();
+            return;
+        }
+
         HandleInteractions();
         CheckLookAtObject();
     }

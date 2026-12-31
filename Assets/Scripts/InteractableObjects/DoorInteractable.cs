@@ -12,6 +12,8 @@ public class DoorInteractable : MonoBehaviour, IInteractable
     [SerializeField] private string targetSpawnPointId;
     [Tooltip("В какой фазе прохождения дверью/переходом можно воспользоваться.")]
     [SerializeField] private ElectionPhase allowedPhase = ElectionPhase.Any;
+    [Tooltip("Если назначено и включён режим загрузки сцены — вместо мгновенной загрузки запускается катсцена, которая сама загрузит целевую сцену.")]
+    [SerializeField] private DoorCutsceneController cutsceneBeforeLoad;
 
     [Header("Prompts")]
     [SerializeField] private string scenePromptText = "[E] Войти в дверь";
@@ -59,6 +61,12 @@ public class DoorInteractable : MonoBehaviour, IInteractable
             if (player.interactionPromptText != null)
             {
                 player.interactionPromptText.text = "";
+            }
+
+            if (cutsceneBeforeLoad != null && cutsceneBeforeLoad.Play(player))
+            {
+                Debug.Log("Запуск катсцены перед загрузкой сцены: " + targetSceneName);
+                return;
             }
 
             Debug.Log($"Загрузка сцены: {targetSceneName}");

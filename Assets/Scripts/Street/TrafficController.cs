@@ -196,6 +196,16 @@ public class TrafficController : MonoBehaviour
         [Tooltip("Maximum number of simultaneously active buses on this route. Keep at 1 for a single bus per direction.")]
         [Min(1)]
         public int maxActiveBuses = 1;
+        [Tooltip("When the scene starts, a bus of this route is already standing at its bus stop and departs after a short dwell (e.g. the bus the player just arrived on).")]
+        public bool startAtStop = false;
+        [Tooltip("How long the bus waits at the bus stop before leaving when it starts there (seconds). Never shorter than the closing doors clip.")]
+        [Min(0f)]
+        public float startAtStopDwell = 2.2f;
+        [Tooltip("Closing doors sound played before the bus that started at the stop drives away. Empty — silent departure.")]
+        public AudioClip startAtStopDoorCloseClip;
+        [Range(0f, 1f)]
+        [Tooltip("Volume of the closing doors sound.")]
+        public float startAtStopDoorVolume = 1f;
     }
 
     [System.Serializable]
@@ -353,6 +363,8 @@ public class TrafficController : MonoBehaviour
                 route.speed = Mathf.Max(1f, route.speed);
                 route.stopDuration = Mathf.Max(0f, route.stopDuration);
                 route.maxActiveBuses = Mathf.Max(1, route.maxActiveBuses);
+                route.startAtStopDwell = Mathf.Max(0f, route.startAtStopDwell);
+                route.startAtStopDoorVolume = Mathf.Clamp01(route.startAtStopDoorVolume);
             }
         }
 
@@ -1013,6 +1025,92 @@ public class TrafficController : MonoBehaviour
                 }
             }
         }
+
+        // Routes configured to start with a bus at the stop (e.g. the bus that just brought the
+        // player to this stop in the previous scene). Spawn before PrefillLanes so regular cars
+        // leave the spot free, play the closing-doors sound and leave after the dwell expires.
+        for (int i = 0; i < busRouteRuntimes.Count; i++)
+        {
+            if (busRouteRuntimes[i].settings.startAtStop)
+                SpawnBusAtStop(i);
+        }
+    }
+
+    private bool SpawnBusAtStop(int routeIndex)
+    {
+        BusRouteRuntime route = busRouteRuntimes[routeIndex];
+        BusRouteSettings settings = route.settings;
+        Lane lane = lanes[route.laneIndex];
+        if (settings.busPrefab == null || lane.spawnPoint == null)
+            return false;
+
+        float stopX = settings.busStopPoint.position.x;
+        Vector3 position = new Vector3(stopX, lane.laneY, lane.laneZ);
+        GameObject instance = Instantiate(settings.busPrefab, position, lane.spawnPoint.rotation);
+        if (instance == null)
+            return false;
+
+        GetCarDimensions(instance, out float carLength, out float carWidth);
+
+        Rigidbody[] bodies = instance.GetComponentsInChildren<Rigidbody>(true);
+        for (int i = 0; i < bodies.Length; i++)
+        {
+            bodies[i].isKinematic = true;
+            bodies[i].useGravity = false;
+        }
+
+        float dwell = Mathf.Max(0f, settings.startAtStopDwell);
+        if (settings.startAtStopDoorCloseClip != null)
+            dwell = Mathf.Max(dwell, settings.startAtStopDoorCloseClip.length);
+
+        Car vehicle = new Car
+        {
+            instance = instance,
+            laneIndex = route.laneIndex,
+            homeLaneIndex = route.laneIndex,
+            x = stopX,
+            y = lane.laneY,
+            z = lane.laneZ,
+            cruiseSpeed = Mathf.Max(1f, settings.speed),
+            speed = 0f,
+            length = carLength,
+            width = carWidth,
+            isBus = true,
+            busRouteIndex = routeIndex,
+            busStopX = stopX,
+            busStopDuration = dwell,
+            busDwellRemaining = dwell,
+            busIsDwelling = dwell > 0f,
+            busStopServed = dwell <= 0f,
+            destroyed = false
+        };
+
+        cars.Add(vehicle);
+        instance.transform.position = position;
+        instance.transform.rotation = lane.spawnPoint.rotation;
+        PlayBusDoorSound(instance, settings.startAtStopDoorCloseClip, settings.startAtStopDoorVolume);
+        return true;
+    }
+
+    private static void PlayBusDoorSound(GameObject busInstance, AudioClip clip, float volume)
+    {
+        if (busInstance == null || clip == null)
+            return;
+
+        AudioSource source = busInstance.GetComponent<AudioSource>();
+        if (source == null)
+            source = busInstance.AddComponent<AudioSource>();
+
+        source.playOnAwake = false;
+        source.loop = false;
+        source.clip = clip;
+        source.volume = Mathf.Clamp01(volume);
+        source.spatialBlend = 1f;
+        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = 4f;
+        source.maxDistance = 45f;
+        source.dopplerLevel = 0f;
+        source.Play();
     }
 
     private int FindLaneIndexBySpawnPointIndex(int spawnPointIndex)
