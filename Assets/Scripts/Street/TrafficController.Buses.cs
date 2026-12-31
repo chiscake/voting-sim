@@ -93,10 +93,10 @@ public partial class TrafficController
 
         AudioClip startCloseClip = settings.startAtStopDoorCloseClip != null
             ? settings.startAtStopDoorCloseClip
-            : busDoorCloseClip;
+            : BusDoorCloseClip;
         float startCloseVolume = settings.startAtStopDoorCloseClip != null
             ? settings.startAtStopDoorVolume
-            : busDoorVolume;
+            : BusDoorVolume;
 
         float dwell = Mathf.Max(0f, settings.startAtStopDwell);
         if (startCloseClip != null)
@@ -129,7 +129,7 @@ public partial class TrafficController
         instance.transform.position = position;
         instance.transform.rotation = lane.spawnPoint.rotation;
         if (startCloseClip != null)
-            PlayBusDoorSound(instance, startCloseClip, startCloseVolume, busDoorMinDistance, busDoorMaxDistance);
+            PlayBusDoorSound(instance, startCloseClip, startCloseVolume, BusDoorMinDistance, BusDoorMaxDistance);
         vehicle.engine = AttachBusEngine(instance);
         return true;
     }
@@ -232,7 +232,7 @@ public partial class TrafficController
     private float GetBusFollowGap(Car car, Lane lane, Car bus)
     {
         float holdMargin = GetObstacleStopMargin(car, lane, BuildBusObstacleSpan(bus));
-        return Mathf.Max(followDistance, holdMargin + BusFollowGapBuffer);
+        return Mathf.Max(FollowDistance, holdMargin + BusFollowGapBuffer);
     }
 
     private static ObstacleSpan BuildBusObstacleSpan(Car bus)
@@ -251,7 +251,7 @@ public partial class TrafficController
     /// True while a car steering around a dwelling bus may ignore that bus in its leader check.
     /// Lateral progress advances at least at the time-based rate, so the remaining S-curve reaches
     /// full lateral clearance within <c>remainingProgress * duration</c> seconds. If even full
-    /// acceleration during that time cannot carry the front bumper to the bus, the car can safely
+    /// Acceleration during that time cannot carry the front bumper to the bus, the car can safely
     /// accelerate past it. Otherwise the bus keeps acting as the leader and the car waits behind it
     /// until it has steered far enough sideways.
     /// </summary>
@@ -284,7 +284,7 @@ public partial class TrafficController
 
         float clearanceTime = remainingProgress * Mathf.Max(0.5f, car.laneChangeDuration);
         float maxTravel = car.speed * clearanceTime
-            + 0.5f * acceleration * clearanceTime * clearanceTime;
+            + 0.5f * Acceleration * clearanceTime * clearanceTime;
         return distance - maxTravel >= LaneChangeObstacleClearance - LaneChangeClearanceTolerance;
     }
 }

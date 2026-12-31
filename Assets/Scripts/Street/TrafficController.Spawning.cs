@@ -45,7 +45,7 @@ public partial class TrafficController
 
         if (TrySpawnCar(laneIndex))
         {
-            lane.nextSpawnTime = Random.Range(spawnIntervalMin, spawnIntervalMax);
+            lane.nextSpawnTime = Random.Range(SpawnIntervalMin, SpawnIntervalMax);
         }
         else
         {
@@ -130,7 +130,7 @@ public partial class TrafficController
             bodies[i].useGravity = false;
         }
 
-        float cruiseSpeed = isBus ? Mathf.Max(1f, configuredSpeed) : Random.Range(speedMin, speedMax);
+        float cruiseSpeed = isBus ? Mathf.Max(1f, configuredSpeed) : Random.Range(SpeedMin, SpeedMax);
         Car vehicle = new Car
         {
             instance = instance,
@@ -151,7 +151,7 @@ public partial class TrafficController
             busIsDwelling = false,
             busStopServed = false,
             engine = isBus ? AttachBusEngine(instance) : null,
-            carEngine = isBus ? null : AttachCarEngine(instance, prefill && cruiseSpeed > carEngineMovingThreshold),
+            carEngine = isBus ? null : AttachCarEngine(instance, prefill && cruiseSpeed > CarEngineMovingThreshold),
             destroyed = false
         };
 
@@ -175,8 +175,8 @@ public partial class TrafficController
         if (crosswalk == null)
             return false;
 
-        float minX = GetCrosswalkNearEdge(-1f) - stopMargin - 1f;
-        float maxX = GetCrosswalkNearEdge(1f) + stopMargin + 1f;
+        float minX = GetCrosswalkNearEdge(-1f) - StopMargin - 1f;
+        float maxX = GetCrosswalkNearEdge(1f) + StopMargin + 1f;
         return x + halfLength >= minX && x - halfLength <= maxX;
     }
 
@@ -200,7 +200,7 @@ public partial class TrafficController
             if (!checkBehind && offset < 0f)
                 continue;
 
-            float required = (newCarLength + other.length) * 0.5f + followDistance + 1f;
+            float required = (newCarLength + other.length) * 0.5f + FollowDistance + 1f;
             if (Mathf.Abs(offset) < required)
                 return false;
         }

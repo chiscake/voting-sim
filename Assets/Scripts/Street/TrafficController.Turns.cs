@@ -30,7 +30,7 @@ public partial class TrafficController
 
             Vector3 startForward = GetHorizontalForward(settings.startPoint.forward);
             Vector3 endForward = GetHorizontalForward(settings.endPoint.forward);
-            float handleFactor = Mathf.Clamp(turnCurveHandleFactor, 0.2f, 0.8f);
+            float handleFactor = Mathf.Clamp(TurnCurveHandleFactor, 0.2f, 0.8f);
             float handleLength = Mathf.Max(1f, chordLength * handleFactor);
 
             TurnRouteRuntime runtime = new TurnRouteRuntime
@@ -179,7 +179,7 @@ public partial class TrafficController
                     continue;
                 }
 
-                car.speed = Mathf.MoveTowards(car.speed, car.cruiseSpeed, acceleration * deltaTime);
+                car.speed = Mathf.MoveTowards(car.speed, car.cruiseSpeed, Acceleration * deltaTime);
                 float remaining = Mathf.Max(0f, route.length - car.turnDistance);
                 float step = Mathf.Min(car.speed * deltaTime, remaining);
 
@@ -192,7 +192,7 @@ public partial class TrafficController
                         Vector3 endPosition = route.settings.endPoint.position;
                         Vector3 endForward = GetHorizontalForward(route.settings.endPoint.forward);
                         float exitGap = GetTurnExitGap(car, endPosition, endForward);
-                        if (exitGap < followDistance)
+                        if (exitGap < FollowDistance)
                         {
                             car.speed = 0f;
                             ApplyTurnPose(car, route, car.turnDistance);
@@ -217,15 +217,15 @@ public partial class TrafficController
                 float availableDistance = Mathf.Max(0f, car.turnExitRemaining);
                 float exitGap = GetTurnExitGap(car, new Vector3(car.x, car.y, car.z), exitDirection);
                 if (!float.IsPositiveInfinity(exitGap))
-                    availableDistance = Mathf.Min(availableDistance, Mathf.Max(0f, exitGap - followDistance));
+                    availableDistance = Mathf.Min(availableDistance, Mathf.Max(0f, exitGap - FollowDistance));
 
                 float allowedSpeed = availableDistance > StopSpeedEpsilon
-                    ? Mathf.Min(car.cruiseSpeed, Mathf.Sqrt(2f * braking * StopPlanningFactor * availableDistance))
+                    ? Mathf.Min(car.cruiseSpeed, Mathf.Sqrt(2f * Braking * StopPlanningFactor * availableDistance))
                     : 0f;
                 if (car.speed > allowedSpeed)
-                    car.speed = Mathf.MoveTowards(car.speed, allowedSpeed, braking * deltaTime);
+                    car.speed = Mathf.MoveTowards(car.speed, allowedSpeed, Braking * deltaTime);
                 else
-                    car.speed = Mathf.MoveTowards(car.speed, allowedSpeed, acceleration * deltaTime);
+                    car.speed = Mathf.MoveTowards(car.speed, allowedSpeed, Acceleration * deltaTime);
 
                 float step = Mathf.Min(car.speed * deltaTime, availableDistance);
                 if (step > 0f)
@@ -274,7 +274,7 @@ public partial class TrafficController
         car.turnRouteIndex = -1;
         car.isTurnExiting = true;
         car.turnExitDirection = GetHorizontalForward(route.settings.endPoint.forward);
-        car.turnExitRemaining = turnExitDistance;
+        car.turnExitRemaining = TurnExitDistance;
         car.turnWaitingForLane = false;
         if (car.turnExitDirection.sqrMagnitude > 0.0001f)
             car.instance.transform.rotation = Quaternion.LookRotation(car.turnExitDirection, Vector3.up);
@@ -334,7 +334,7 @@ public partial class TrafficController
     /// </summary>
     private bool IsTurnPathClear(Car car, TurnRouteRuntime route)
     {
-        float margin = Mathf.Max(TurnMinimumSafetyMargin, turnSafetyMargin);
+        float margin = Mathf.Max(TurnMinimumSafetyMargin, TurnSafetyMargin);
         float halfLength = car.length * 0.5f + margin;
         float halfWidth = car.width * 0.5f + margin;
         float startDirection = lanes[car.laneIndex].direction;
@@ -358,7 +358,7 @@ public partial class TrafficController
         {
             Vector3 endPos = route.settings.endPoint.position;
             Vector3 endFwd = GetHorizontalForward(route.settings.endPoint.forward);
-            float exitDistance = Mathf.Max(0f, turnExitDistance);
+            float exitDistance = Mathf.Max(0f, TurnExitDistance);
             float stepSize = 1f;
             int steps = Mathf.CeilToInt(exitDistance / stepSize);
             float exitingCheckLimit = TurnExitDecisionClearance + car.length;
@@ -468,7 +468,7 @@ public partial class TrafficController
         float direction = lanes[other.laneIndex].direction;
         float stopDistance = 0f;
         if (other.speed > 0f)
-            stopDistance = other.speed * other.speed / (2f * Mathf.Max(0.1f, braking)) + TurnApproachBuffer;
+            stopDistance = other.speed * other.speed / (2f * Mathf.Max(0.1f, Braking)) + TurnApproachBuffer;
 
         float centerX = other.x + direction * stopDistance * 0.5f;
         float centerZ = other.z;
@@ -511,7 +511,7 @@ public partial class TrafficController
         {
             Vector3 endPos = route.settings.endPoint.position;
             Vector3 endFwd = GetHorizontalForward(route.settings.endPoint.forward);
-            float exitLimit = Mathf.Min(turnExitDistance, TurnExitDecisionClearance + other.length);
+            float exitLimit = Mathf.Min(TurnExitDistance, TurnExitDecisionClearance + other.length);
             int steps = Mathf.CeilToInt(exitLimit);
             for (int i = 1; i <= steps; i++)
             {
@@ -650,7 +650,7 @@ public partial class TrafficController
         minX = float.PositiveInfinity;
         maxX = float.NegativeInfinity;
 
-        float margin = Mathf.Max(TurnMinimumSafetyMargin, turnSafetyMargin);
+        float margin = Mathf.Max(TurnMinimumSafetyMargin, TurnSafetyMargin);
         float laneZ = lane.laneZ;
         float lateralCheck = straightCar.width * 0.5f + margin;
         float halfLength = turningCar.length * 0.5f;
@@ -677,7 +677,7 @@ public partial class TrafficController
                 Vector3 endPos = route.settings.endPoint.position;
                 Vector3 endFwd = GetHorizontalForward(route.settings.endPoint.forward);
                 AddTurnExitConflictSamples(
-                    endPos.x, endPos.z, endFwd.x, endFwd.z, turnExitDistance, 1f,
+                    endPos.x, endPos.z, endFwd.x, endFwd.z, TurnExitDistance, 1f,
                     halfLength, halfWidth, laneZ, lateralCheck, ref minX, ref maxX);
             }
         }

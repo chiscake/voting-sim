@@ -397,10 +397,10 @@ public partial class TrafficController : MonoBehaviour
                 laneY = spawnTransform.position.y,
                 laneZ = spawnTransform.position.z,
                 direction = direction,
-                maxCars = Random.Range(carsPerLaneMin, carsPerLaneMax + 1),
+                maxCars = Random.Range(CarsPerLaneMin, CarsPerLaneMax + 1),
                 spawnX = spawnTransform.position.x,
                 exitX = direction > 0f ? roadEndX + exitDistance : roadStartX - exitDistance,
-                nextSpawnTime = Random.Range(0.5f, spawnIntervalMax)
+                nextSpawnTime = Random.Range(0.5f, SpawnIntervalMax)
             };
 
             lanes.Add(lane);
@@ -443,7 +443,7 @@ public partial class TrafficController : MonoBehaviour
         float deltaTime = Time.deltaTime;
 
         // 1. Spawn buses on their configured lanes. Buses share the traffic list so every
-        //    vehicle uses the same spacing, braking and collision-avoidance calculations.
+        //    vehicle uses the same spacing, Braking and collision-avoidance calculations.
         UpdateBusSpawning(deltaTime);
         UpdateDynamicBusObstacles();
         // 2. Decide lane changes from the current positions (including buses currently dwelling at stops).

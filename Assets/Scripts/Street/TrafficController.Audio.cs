@@ -5,7 +5,7 @@ public partial class TrafficController
 {
     private BusEngineSound AttachBusEngine(GameObject busInstance)
     {
-        if (busInstance == null || busEngineClip == null)
+        if (busInstance == null || BusEngineClip == null)
             return null;
 
         // Engine lives on its own child source so it loops independently of the bus door sounds.
@@ -15,13 +15,13 @@ public partial class TrafficController
         BusEngineSound engine = busInstance.AddComponent<BusEngineSound>();
         engine.Configure(
             source,
-            busEngineClip,
-            busEngineMovingVolume,
-            busEngineStoppedVolume,
-            busEngineTransitionSeconds,
+            BusEngineClip,
+            BusEngineMovingVolume,
+            BusEngineStoppedVolume,
+            BusEngineTransitionSeconds,
             1f,
-            busEngineMinDistance,
-            busEngineMaxDistance);
+            BusEngineMinDistance,
+            BusEngineMaxDistance);
         engine.Play(false);
         return engine;
     }
@@ -49,7 +49,7 @@ public partial class TrafficController
 
     private CarEngineSound AttachCarEngine(GameObject carInstance, bool startMoving)
     {
-        if (carInstance == null || carEngineMoveClip == null)
+        if (carInstance == null || CarEngineMoveClip == null)
             return null;
 
         AudioClip idleClip = PickRandomIdleClip();
@@ -65,29 +65,29 @@ public partial class TrafficController
         engine.Configure(
             moveSource,
             idleSource,
-            carEngineMoveClip,
+            CarEngineMoveClip,
             idleClip,
-            carEngineMoveVolume,
-            carEngineIdleVolume,
-            carEngineFadeSeconds,
-            carEngineMoveMinDistance,
-            carEngineMoveMaxDistance,
-            carEngineIdleMinDistance,
-            carEngineIdleMaxDistance);
+            CarEngineMoveVolume,
+            CarEngineIdleVolume,
+            CarEngineFadeSeconds,
+            CarEngineMoveMinDistance,
+            CarEngineMoveMaxDistance,
+            CarEngineIdleMinDistance,
+            CarEngineIdleMaxDistance);
         engine.Play(startMoving);
         return engine;
     }
 
     private AudioClip PickRandomIdleClip()
     {
-        if (carEngineIdleClips == null || carEngineIdleClips.Length == 0)
+        if (CarEngineIdleClips == null || CarEngineIdleClips.Length == 0)
             return null;
 
-        int count = carEngineIdleClips.Length;
+        int count = CarEngineIdleClips.Length;
         int startIndex = Random.Range(0, count);
         for (int i = 0; i < count; i++)
         {
-            AudioClip clip = carEngineIdleClips[(startIndex + i) % count];
+            AudioClip clip = CarEngineIdleClips[(startIndex + i) % count];
             if (clip != null)
                 return clip;
         }
@@ -109,7 +109,7 @@ public partial class TrafficController
             if (car == null || car.carEngine == null || car.destroyed || car.instance == null)
                 continue;
 
-            car.carEngine.SetMoving(car.speed > carEngineMovingThreshold);
+            car.carEngine.SetMoving(car.speed > CarEngineMovingThreshold);
         }
     }
 }

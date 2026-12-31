@@ -44,7 +44,7 @@ public partial class TrafficController
 
         if (playerInCrossingZone && crosswalk != null)
         {
-            float stopX = GetCrosswalkNearEdge(direction) - direction * (stopMargin + halfLength);
+            float stopX = GetCrosswalkNearEdge(direction) - direction * (StopMargin + halfLength);
             if ((stopX - car.x) * direction >= -0.1f)
                 return false;
         }
@@ -53,7 +53,7 @@ public partial class TrafficController
         if (ahead != null)
         {
             float centerDistance = (ahead.x - car.x) * direction;
-            float required = (car.length + ahead.length) * 0.5f + followDistance + 0.5f;
+            float required = (car.length + ahead.length) * 0.5f + FollowDistance + 0.5f;
             if (centerDistance <= required)
                 return false;
         }
@@ -72,14 +72,14 @@ public partial class TrafficController
             return -1;
 
         float halfLength = car.length * 0.5f;
-        bool mustLeave = IsLaneObstructedFor(currentLane, car.x, halfLength, mergeLookahead, 0f);
+        bool mustLeave = IsLaneObstructedFor(currentLane, car.x, halfLength, MergeLookahead, 0f);
 
         int targetLane;
         if (mustLeave)
         {
             targetLane = currentLane.neighborLane;
             // Only start the manoeuvre when the S-curve clears the obstacle before the front bumper
-            // reaches it. Otherwise the car keeps braking towards the obstacle and pulls out later
+            // reaches it. Otherwise the car keeps Braking towards the obstacle and pulls out later
             // once the neighbouring lane has a gap.
             if (targetLane >= 0
                 && lanes[targetLane].direction == currentLane.direction
@@ -92,7 +92,7 @@ public partial class TrafficController
         {
             // Returning home: wait until the bypassed obstacle is well behind and no next obstacle is close.
             Lane homeLane = lanes[car.homeLaneIndex];
-            if (IsLaneObstructedFor(homeLane, car.x, halfLength, mergeLookahead + returnDelay, returnDelay))
+            if (IsLaneObstructedFor(homeLane, car.x, halfLength, MergeLookahead + ReturnDelay, ReturnDelay))
                 return -1;
 
             targetLane = car.homeLaneIndex;
@@ -126,7 +126,7 @@ public partial class TrafficController
     private float GetLaneChangeDuration(float lateralDistance)
     {
         return Mathf.Clamp(
-            lateralDistance / Mathf.Max(0.5f, lateralSpeed),
+            lateralDistance / Mathf.Max(0.5f, LateralSpeed),
             LaneChangeDurationMin,
             LaneChangeDurationMax);
     }
@@ -283,7 +283,7 @@ public partial class TrafficController
                 continue;
 
             float offset = (other.x - car.x) * direction;
-            float required = (car.length + other.length) * 0.5f + mergeGap;
+            float required = (car.length + other.length) * 0.5f + MergeGap;
 
             if (offset >= 0f)
             {
@@ -368,7 +368,7 @@ public partial class TrafficController
     /// <summary>
     /// Smooth S-curve lateral movement for cars with an active manoeuvre. Z follows a smootherstep
     /// over the distance travelled along the road, so the world X/Z path is an S-curve regardless
-    /// of acceleration or braking. The body yaw follows the path tangent and straightens on the
+    /// of Acceleration or Braking. The body yaw follows the path tangent and straightens on the
     /// destination lane. If the destination gap becomes occupied mid-manoeuvre the car aborts and
     /// steers back to the lane it came from (or holds its lateral position until a gap opens).
     /// </summary>
@@ -539,11 +539,11 @@ public partial class TrafficController
             // Near the end of the dwell its doors close so the bus pulls away right after the sound.
             if (car.isBus && car.busIsDwelling)
             {
-                float doorCloseLead = busDoorCloseClip != null ? busDoorCloseClip.length : 0f;
+                float doorCloseLead = BusDoorCloseClip != null ? BusDoorCloseClip.length : 0f;
                 if (!car.busDoorClosing && doorCloseLead > 0f && car.busDwellRemaining <= doorCloseLead + 0.0001f)
                 {
                     car.busDoorClosing = true;
-                    PlayBusDoorSound(car.instance, busDoorCloseClip, busDoorVolume, busDoorMinDistance, busDoorMaxDistance);
+                    PlayBusDoorSound(car.instance, BusDoorCloseClip, BusDoorVolume, BusDoorMinDistance, BusDoorMaxDistance);
                 }
 
                 car.busDwellRemaining -= deltaTime;
@@ -571,7 +571,7 @@ public partial class TrafficController
             if (ahead != null)
             {
                 float centerDistance = Mathf.Max(0f, (ahead.x - car.x) * direction);
-                float gap = followDistance;
+                float gap = FollowDistance;
                 if (ahead.isBus && !car.isBus)
                     gap = Mathf.Max(gap, GetBusFollowGap(car, lane, ahead));
                 float requiredCenterDistance = halfLength + ahead.length * 0.5f + gap;
@@ -582,7 +582,7 @@ public partial class TrafficController
             if (playerInCrossingZone && crosswalk != null)
             {
                 float crosswalkNearEdge = GetCrosswalkNearEdge(direction);
-                float stopX = crosswalkNearEdge - direction * (stopMargin + halfLength);
+                float stopX = crosswalkNearEdge - direction * (StopMargin + halfLength);
                 float distanceToStopLine = (stopX - car.x) * direction;
 
                 // Do not reverse a car that has already passed the stop line.
@@ -636,7 +636,7 @@ public partial class TrafficController
                     float playerAhead = (playerPosition.x - car.x) * direction;
                     if (playerAhead > 0f)
                     {
-                        float playerStopX = playerPosition.x - direction * (PlayerRadius + stopMargin + halfLength);
+                        float playerStopX = playerPosition.x - direction * (PlayerRadius + StopMargin + halfLength);
                         float distanceToPlayer = (playerStopX - car.x) * direction;
                         availableDistance = distanceToPlayer >= 0f
                             ? Mathf.Min(availableDistance, distanceToPlayer)
@@ -658,13 +658,13 @@ public partial class TrafficController
 
             // Speed allowed by the remaining distance so that the car can always stop in time.
             float allowedSpeed = availableDistance > StopSpeedEpsilon
-                ? Mathf.Min(car.cruiseSpeed, Mathf.Sqrt(2f * braking * StopPlanningFactor * availableDistance))
+                ? Mathf.Min(car.cruiseSpeed, Mathf.Sqrt(2f * Braking * StopPlanningFactor * availableDistance))
                 : 0f;
 
             if (car.speed > allowedSpeed)
-                car.speed = Mathf.MoveTowards(car.speed, allowedSpeed, braking * deltaTime);
+                car.speed = Mathf.MoveTowards(car.speed, allowedSpeed, Braking * deltaTime);
             else
-                car.speed = Mathf.MoveTowards(car.speed, allowedSpeed, acceleration * deltaTime);
+                car.speed = Mathf.MoveTowards(car.speed, allowedSpeed, Acceleration * deltaTime);
 
             float step = Mathf.Min(car.speed * deltaTime, availableDistance);
             if (step > 0f)
@@ -707,14 +707,14 @@ public partial class TrafficController
 
                 if (car.busStopDuration > 0f)
                 {
-                    float doorOpenLength = busDoorOpenClip != null ? busDoorOpenClip.length : 0f;
-                    float doorCloseLength = busDoorCloseClip != null ? busDoorCloseClip.length : 0f;
+                    float doorOpenLength = BusDoorOpenClip != null ? BusDoorOpenClip.length : 0f;
+                    float doorCloseLength = BusDoorCloseClip != null ? BusDoorCloseClip.length : 0f;
                     float dwell = Mathf.Max(car.busStopDuration, doorOpenLength + doorCloseLength);
                     car.busIsDwelling = true;
                     car.busDwellRemaining = dwell;
                     car.busDoorClosing = false;
-                    if (busDoorOpenClip != null)
-                        PlayBusDoorSound(car.instance, busDoorOpenClip, busDoorVolume, busDoorMinDistance, busDoorMaxDistance);
+                    if (BusDoorOpenClip != null)
+                        PlayBusDoorSound(car.instance, BusDoorOpenClip, BusDoorVolume, BusDoorMinDistance, BusDoorMaxDistance);
                 }
                 else
                 {
@@ -730,7 +730,7 @@ public partial class TrafficController
 
             // Engine is always audible; it gets louder while driving and slightly quieter at rest.
             if (car.engine != null)
-                car.engine.SetMoving(!car.busIsDwelling && car.speed > busEngineMovingThreshold);
+                car.engine.SetMoving(!car.busIsDwelling && car.speed > BusEngineMovingThreshold);
 
             // Destroy the car once its centre has reached the configured road exit. The small tolerance
             // avoids a car stopping a few millimetres short of exitX due to float rounding and blocking the lane.
