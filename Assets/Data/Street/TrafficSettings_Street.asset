@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2675675a7de1014408df3cc035948140, type: 3}
   m_Name: TrafficSettings_Street
   m_EditorClassIdentifier: Assembly-CSharp::TrafficSettings
-  speedMin: 9
-  speedMax: 95
-  acceleration: 4.5
-  braking: 14
+  speedMin: 7.5
+  speedMax: 11
+  acceleration: 3.5
+  braking: 10
   carsPerLaneMin: 3
   carsPerLaneMax: 5
   spawnIntervalMin: 1.8
