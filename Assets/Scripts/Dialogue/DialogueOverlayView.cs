@@ -16,6 +16,7 @@ public class DialogueOverlayView
     private const float KeyLipPx = 4f;
     private const float KeyPadding = 10f;
     private const float HintFontSize = 24f;
+    private const float MouseIconHeight = KeyFaceSize + KeyLipPx;
     // Sprite border 8px — same multiplier as VsHudHotkeys / VsKeyHint.
     private const float KeySlicePpuMultiplier = 1f;
 
@@ -125,12 +126,44 @@ public class DialogueOverlayView
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         CreateText(hint.transform, "Label", settings.bodyFont, settings.bodyMaterial, HintFontSize, Color.white).text = "Далее";
-        BuildKey(hint.transform, "ЛКМ", settings);
+        BuildMouseIcon(hint.transform, settings);
         var slash = CreateText(hint.transform, "Slash", settings.bodyFont, settings.bodyMaterial, HintFontSize,
             new Color(1f, 1f, 1f, 0.85f));
         slash.text = "/";
-        BuildKey(hint.transform, "Пробел", settings);
+        BuildKey(hint.transform, "Space", settings);
         return hint;
+    }
+
+    /// <summary>LMB uses the same mouse sprite as <see cref="VsHudHotkeys"/>; falls back to a key cap.</summary>
+    private static void BuildMouseIcon(Transform parent, DialogueSettings settings)
+    {
+        VsUiTheme theme = VsUiTheme.Resolve(settings.uiTheme);
+        Sprite icon = theme != null ? theme.mouseLeftIcon : null;
+        if (icon == null)
+        {
+            BuildKey(parent, "ЛКМ", settings);
+            return;
+        }
+
+        var container = new GameObject("MouseLeft", typeof(RectTransform), typeof(LayoutElement));
+        container.transform.SetParent(parent, false);
+
+        var image = CreateImage(container.transform, "MouseIcon", icon, Color.white);
+        image.type = Image.Type.Simple;
+        image.preserveAspect = true;
+
+        float width = MouseIconHeight;
+        if (icon.rect.height > 0f)
+            width = MouseIconHeight * (icon.rect.width / icon.rect.height);
+
+        var element = container.GetComponent<LayoutElement>();
+        element.minWidth = element.preferredWidth = Mathf.Ceil(width);
+        element.minHeight = element.preferredHeight = MouseIconHeight;
+
+        var rect = image.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(Mathf.Ceil(width), MouseIconHeight);
+        rect.anchoredPosition = Vector2.zero;
     }
 
     private static void BuildKey(Transform parent, string caption, DialogueSettings settings)
@@ -192,7 +225,7 @@ public class DialogueOverlayView
         go.transform.SetParent(parent, false);
         var image = go.GetComponent<Image>();
         image.sprite = sprite;
-        if (sprite != null)
+        if (sprite != null && sprite.border.sqrMagnitude > 0f)
         {
             image.type = Image.Type.Sliced;
             image.pixelsPerUnitMultiplier = KeySlicePpuMultiplier;
