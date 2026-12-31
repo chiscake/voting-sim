@@ -17381,6 +17381,7 @@ MonoBehaviour:
   mergeGap: 6
   lateralSpeed: 1.5
   returnDelay: 6
+  settings: {fileID: 11400000, guid: 66ddf66d0c7bedd4d89febe73f61e55d, type: 2}
 --- !u!4 &920873269
 Transform:
   m_ObjectHideFlags: 0
