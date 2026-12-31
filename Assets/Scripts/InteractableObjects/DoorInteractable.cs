@@ -13,6 +13,14 @@ public class DoorInteractable : MonoBehaviour, IInteractable
     [Tooltip("В какой фазе прохождения дверью/переходом можно воспользоваться.")]
     [SerializeField] private ElectionPhase allowedPhase = ElectionPhase.Any;
 
+    [Header("Cutscene Transition (Optional)")]
+    [Tooltip("Если указано имя сцены катсцены — дверь загружает её с затемнением, а катсцена затем грузит целевую сцену.")]
+    [SerializeField] private string cutsceneSceneName;
+    [Tooltip("В какой фазе прохождения проигрывается катсцена. В остальных фазах дверь грузит целевую сцену напрямую.")]
+    [SerializeField] private ElectionPhase cutsceneAllowedPhase = ElectionPhase.OnlyBeforeVoting;
+    [Min(0f)] [SerializeField] private float cutsceneFadeToBlackSeconds = 0.7f;
+    [Min(0f)] [SerializeField] private float cutsceneBlackHoldSeconds = 0.15f;
+
     [Header("Prompts")]
     [SerializeField] private string scenePromptText = "[E] Войти в дверь";
     [SerializeField] private string openPromptText = "[E] Открыть дверь";
@@ -56,9 +64,24 @@ public class DoorInteractable : MonoBehaviour, IInteractable
                 doorAnimator.SetTrigger(openTriggerName);
             }
 
-            if (player.interactionPromptText != null)
+            if (player != null && player.interactionPromptText != null)
             {
                 player.interactionPromptText.text = "";
+            }
+
+            if (!string.IsNullOrWhiteSpace(cutsceneSceneName) &&
+                ElectionPhaseUtility.IsSatisfied(cutsceneAllowedPhase) &&
+                SceneTransitionManager.StartCutscene(
+                    cutsceneSceneName,
+                    targetSceneName,
+                    targetSpawnPointId,
+                    cutsceneFadeToBlackSeconds,
+                    cutsceneBlackHoldSeconds))
+            {
+                if (player != null)
+                    player.BeginBodyControlLock();
+                Debug.Log("Запуск сцены катсцены '" + cutsceneSceneName + "' перед загрузкой: " + targetSceneName);
+                return;
             }
 
             Debug.Log($"Загрузка сцены: {targetSceneName}");
@@ -79,11 +102,7 @@ public class DoorInteractable : MonoBehaviour, IInteractable
                 transform.Rotate(0, isOpen ? 90f : -90f, 0);
             }
 
-            // Обновляем текст подсказки на экране под новое состояние
-            if (player.interactionPromptText != null)
-            {
-                player.interactionPromptText.text = GetInteractPrompt();
-            }
+            Debug.Log(isOpen ? "Дверь открыта" : "Дверь закрыта");
         }
     }
 }

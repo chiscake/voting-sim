@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2675675a7de1014408df3cc035948140, type: 3}
+  m_Name: TrafficSettings_Street
+  m_EditorClassIdentifier: Assembly-CSharp::TrafficSettings
+  speedMin: 7.5
+  speedMax: 11
+  acceleration: 3.5
+  braking: 10
+  carsPerLaneMin: 3
+  carsPerLaneMax: 5
+  spawnIntervalMin: 1.8
+  spawnIntervalMax: 4.5
+  followDistance: 4.5
+  stopMargin: 2.5
+  mergeLookahead: 36
+  mergeGap: 6
+  lateralSpeed: 1.5
+  returnDelay: 6
+  turnExitDistance: 40
+  turnCurveHandleFactor: 0.55
+  turnSafetyMargin: 0.4
+  busEngineClip: {fileID: 8300000, guid: fb59823d2885ed54a9369063db3a7fea, type: 3}
+  busEngineMovingVolume: 0.7
+  busEngineStoppedVolume: 0.5
+  busEngineTransitionSeconds: 0.45
+  busEngineMovingThreshold: 0.25
+  busEngineMinDistance: 4
+  busEngineMaxDistance: 55
+  busDoorOpenClip: {fileID: 8300000, guid: e68e959477b1c5044b37889356e7a5d9, type: 3}
+  busDoorCloseClip: {fileID: 8300000, guid: dcffb4540340d5840b567f29a8ecfc9d, type: 3}
+  busDoorVolume: 1
+  busDoorMinDistance: 4
+  busDoorMaxDistance: 45
+  carEngineMoveClip: {fileID: 8300000, guid: 70984a0d493c794409d8af4f34c75163, type: 3}
+  carEngineIdleClips:
+  - {fileID: 8300000, guid: 681545b3ed3b70f4b8bbe45cd7bc15b2, type: 3}
+  - {fileID: 8300000, guid: a350813ee8c2a35439fd4fa8a6b9062c, type: 3}
+  carEngineMoveVolume: 0.2
+  carEngineIdleVolume: 0.18
+  carEngineFadeSeconds: 0.45
+  carEngineMovingThreshold: 0.25
+  carEngineMoveMinDistance: 2
+  carEngineMoveMaxDistance: 18
+  carEngineIdleMinDistance: 2
+  carEngineIdleMaxDistance: 18
