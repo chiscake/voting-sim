@@ -54,9 +54,20 @@ public class PlayerCharacterVisual : MonoBehaviour
 
     private void Start()
     {
+        EnsureModelInitialized();
+    }
+
+    /// <summary>
+    /// Spawns the chosen character model and initializes locomotion animations if not done yet.
+    /// Safe to call early (e.g. from <see cref="PlayerController.Start"/> before this script's
+    /// DefaultExecutionOrder(100) Start runs) when spawning already seated.
+    /// </summary>
+    public void EnsureModelInitialized()
+    {
         CacheCamera();
         SpawnChosenModel();
-        InitializeLocomotionAnimations();
+        if (locomotionAnimationHandler == null)
+            InitializeLocomotionAnimations();
         ApplyVisibility();
     }
 

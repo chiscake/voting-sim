@@ -139,8 +139,11 @@ public class PlayerController : MonoBehaviour
     private PlayerInventoryHandler inventoryHandler;
     private PlayerSitHandler sitHandler;
     private PlayerPhoneFovHandler phoneFovHandler;
+    private VsHudHotkeys hudHotkeys;
+    private bool dialogueFocusActive;
 
     public PlayerInventoryHandler InventoryHandler => inventoryHandler;
+    public PlayerLookHandler LookHandler => lookHandler;
     public PlayerSitHandler SitHandler => sitHandler;
     public PlayerInteractionHandler InteractionHandler => interactionHandler;
 
@@ -153,6 +156,7 @@ public class PlayerController : MonoBehaviour
         EnsureHandlersInitialized();
         movementHandler?.StopMotion();
         isDrawingMode = true;
+        RefreshHudHotkeys();
     }
 
     /// <summary>Returns movement/look/interaction to the player after <see cref="BeginBodyControlLock"/>.</summary>
@@ -160,6 +164,7 @@ public class PlayerController : MonoBehaviour
     {
         movementHandler?.StopMotion();
         isDrawingMode = false;
+        RefreshHudHotkeys();
     }
 
     /// <summary>
@@ -174,6 +179,46 @@ public class PlayerController : MonoBehaviour
             visual.PinModelToRoot = pinned;
     }
 
+    private void Awake()
+    {
+        PlayerFocusGate.SetPlayer(this);
+    }
+
+    private void OnDestroy()
+    {
+        PlayerFocusGate.ClearPlayer(this);
+        if (phoneUiController != null)
+            phoneUiController.VisibilityChanged -= HandlePhoneVisibilityChanged;
+    }
+
+    /// <summary>Space or LMB pressed this frame; advances blocking dialogues.</summary>
+    public bool IsDialogueAdvancePressedThisFrame()
+    {
+        return (jumpAction != null && jumpAction.action.WasPressedThisFrame()) ||
+               (useAction != null && useAction.action.WasPressedThisFrame());
+    }
+
+    private void SyncDialogueFocus()
+    {
+        bool blocking = PlayerFocusGate.IsBlockingDialogue;
+        if (blocking == dialogueFocusActive)
+            return;
+
+        dialogueFocusActive = blocking;
+        if (blocking)
+            interactionHandler?.ClearPrompts();
+        inventoryHandler?.SetHudVisible(!blocking);
+        SetCrosshairVisible(!blocking);
+        RefreshHudHotkeys();
+    }
+
+    // The phone restores the crosshair after its slide-out finishes.
+    private void HandlePhoneVisibilityChanged(bool visible)
+    {
+        if (!visible && dialogueFocusActive)
+            SetCrosshairVisible(false);
+    }
+
     private void Start()
     {
         mainCamera = GetComponentInChildren<Camera>();
@@ -181,6 +226,8 @@ public class PlayerController : MonoBehaviour
 
         if (phoneUiController == null)
             phoneUiController = GetComponent<PhoneUIController>();
+        if (phoneUiController != null)
+            phoneUiController.VisibilityChanged += HandlePhoneVisibilityChanged;
 
         // Editor can keep timeScale=0 after exiting Play while the phone pause was open.
         isPaused = false;
@@ -203,6 +250,7 @@ public class PlayerController : MonoBehaviour
         if (interactionKeyHint != null) interactionKeyHint.Clear();
 
         ApplySceneSpawnPointIfAny();
+        RefreshHudHotkeys();
     }
 
     /// <summary>Places the player at the SceneSpawnPoint chosen for this scene load, if any.</summary>
@@ -211,6 +259,12 @@ public class PlayerController : MonoBehaviour
         SceneSpawnPoint spawn = SceneSpawnPoint.ResolveForCurrentScene();
         if (spawn == null)
             return;
+
+        if (spawn.InitialSeat != null && sitHandler != null)
+        {
+            sitHandler.SitImmediately(spawn.InitialSeat, spawn.InitialLookUpDegrees);
+            return;
+        }
 
         bool controllerWasEnabled = characterController != null && characterController.enabled;
         if (characterController != null)
@@ -295,8 +349,11 @@ public class PlayerController : MonoBehaviour
 
         if (isPaused || isDrawingMode) return;
 
+        SyncDialogueFocus();
         sitHandler.Update();
         movementHandler.Update();
+        if (PlayerFocusGate.BlocksInteractAndInventory) return;
+
         interactionHandler.Update();
         inventoryHandler.Update();
     }
@@ -306,7 +363,10 @@ public class PlayerController : MonoBehaviour
         EnsureHandlersInitialized();
         if (isPaused || isDrawingMode) return;
 
-        lookHandler.LateUpdate();
+        // Catches a dialogue started by E earlier in this frame.
+        SyncDialogueFocus();
+        if (!PlayerFocusGate.BlocksLook)
+            lookHandler.LateUpdate();
         movementHandler.LateUpdate();
         sitHandler?.LateUpdate();
         // After look + head-bob (and sit camera) have placed the eye, clamp against world geometry.
@@ -344,12 +404,16 @@ public class PlayerController : MonoBehaviour
 
     public void OpenPhoneModal(PhoneScreenId screenId)
     {
+        if (screenId == PhoneScreenId.BrowserFeed && PlayerFocusGate.BlocksPhoneBrowser)
+            return;
+
         EnsureHandlersInitialized();
         isPaused = true;
         Time.timeScale = 0f;
         UnlockCursor();
 
         inventoryHandler?.SetHudVisible(false);
+        RefreshHudHotkeys();
 
         // Prefer phone FOV zoom while the modal is open — do not fight sofa→TV FOV.
         sitHandler?.SuppressTvZoomForUi();
@@ -382,7 +446,8 @@ public class PlayerController : MonoBehaviour
         Time.timeScale = 1f;
         LockCursor();
 
-        inventoryHandler?.SetHudVisible(true);
+        inventoryHandler?.SetHudVisible(!dialogueFocusActive);
+        RefreshHudHotkeys();
 
         if (phoneUiController != null)
             phoneUiController.Hide(PhoneSlideAnimationEnabled, phoneSlideSpeed);
@@ -392,7 +457,7 @@ public class PlayerController : MonoBehaviour
             if (worldDimPanel != null) worldDimPanel.SetActive(false);
         }
 
-        SetCrosshairVisible(true);
+        SetCrosshairVisible(!dialogueFocusActive);
     }
 
     public void SetCrosshairVisible(bool visible)
@@ -450,5 +515,89 @@ public class PlayerController : MonoBehaviour
     {
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    /// <summary>Context state of the bottom-right HUD hotkey list.</summary>
+    public struct PlayerHudHotkeysSnapshot
+    {
+        public bool showPanel;
+        public bool showStandUp;
+        public bool showHandUse;
+        public bool showDrop;
+        public bool showFreeHands;
+        public string handUseLabel;
+    }
+
+    /// <summary>Reads the current HUD hotkey visibility and labels without polling every frame.</summary>
+    public PlayerHudHotkeysSnapshot GetHudHotkeysSnapshot()
+    {
+        var snapshot = new PlayerHudHotkeysSnapshot
+        {
+            handUseLabel = string.Empty
+        };
+
+        bool inspecting = IsHandItemInspecting();
+        snapshot.showPanel = !isPaused && (!isDrawingMode || inspecting) && !PlayerFocusGate.IsBlockingDialogue;
+
+        if (inspecting)
+        {
+            snapshot.showHandUse = true;
+            snapshot.handUseLabel = "Закрыть";
+            return snapshot;
+        }
+
+        snapshot.showStandUp = sitHandler != null && sitHandler.IsSitting && !sitHandler.IsTransitioning;
+
+        bool occupied = HasSelectedOccupiedSlot();
+        snapshot.showDrop = occupied;
+        snapshot.showFreeHands = occupied;
+
+        InspectableHandItem handItem = GetCurrentInspectableHandItem();
+        snapshot.showHandUse = handItem != null;
+        if (handItem != null)
+            snapshot.handUseLabel = HudPromptLabels.LabelFromPrompt(handItem.GetUsePrompt());
+
+        return snapshot;
+    }
+
+    /// <summary>Re-applies the HUD hotkey snapshot to the player's <see cref="VsHudHotkeys"/>.</summary>
+    public void RefreshHudHotkeys()
+    {
+        if (hudHotkeys == null)
+        {
+            Transform hud = null;
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "PlayerHUD")
+                {
+                    hud = t;
+                    break;
+                }
+            }
+
+            if (hud != null)
+                hudHotkeys = hud.GetComponentInChildren<VsHudHotkeys>(true);
+            if (hudHotkeys == null)
+                hudHotkeys = GetComponentInChildren<VsHudHotkeys>(true);
+        }
+
+        if (hudHotkeys != null)
+            hudHotkeys.ApplySnapshot(GetHudHotkeysSnapshot());
+    }
+
+    public bool HasSelectedOccupiedSlot()
+    {
+        return InventoryHandler != null && InventoryHandler.HasSelectedOccupiedSlot();
+    }
+
+    public InspectableHandItem GetCurrentInspectableHandItem()
+    {
+        return InventoryHandler != null ? InventoryHandler.GetCurrentInspectableHandItem() : null;
+    }
+
+    public bool IsHandItemInspecting()
+    {
+        InspectableHandItem handItem = GetCurrentInspectableHandItem();
+        return handItem != null && handItem.IsInspecting;
     }
 }

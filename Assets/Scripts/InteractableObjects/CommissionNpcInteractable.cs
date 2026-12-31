@@ -9,7 +9,7 @@ using UnityEngine;
 /// Place on the NPC root with a collider reachable by the interaction raycast.
 /// </summary>
 [DisallowMultipleComponent]
-public class CommissionNpcInteractable : MonoBehaviour, IInteractable
+public class CommissionNpcInteractable : MonoBehaviour, IInteractable, IQuestInteractionGate
 {
     [Header("Items")]
     [SerializeField] private ItemData passportItem;
@@ -22,6 +22,10 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
     [SerializeField] private Transform ballotSpawnPoint;
     [Tooltip("Delay in seconds between taking the passport and placing the items on the desk.")]
     [SerializeField] private float handoverDelay = 1.5f;
+
+    [Header("Dialogue")]
+    [Tooltip("Blocking dialogue played before the passport is taken. Empty = hand over at once.")]
+    [SerializeField] private DialogueDefinition registrationDialogue;
 
     [Header("Prompts")]
     [SerializeField] private string givePassportPromptText = "[E] Отдать паспорт";
@@ -37,6 +41,8 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
     private PlayerController _player;
     private bool _handoverStarted;
     private bool _handoverFinished;
+    private bool _talking;
+    private bool _dialogueDone;
 
     private PlayerController ResolvePlayer()
     {
@@ -47,9 +53,13 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
 
     private static bool PlayerHasVoted => PlayerData.Instance != null && PlayerData.Instance.HasVotedOnBallot;
 
+    // The "hand over passport" quest step must not complete while the member is still talking.
+    public bool CanCompleteQuestInteraction(QuestInteractionTrigger trigger) =>
+        registrationDialogue == null || _dialogueDone;
+
     public string GetInteractPrompt()
     {
-        if (_handoverStarted || _handoverFinished || PlayerHasVoted)
+        if (_talking || _handoverStarted || _handoverFinished || PlayerHasVoted)
             return string.Empty;
 
         PlayerController player = ResolvePlayer();
@@ -66,7 +76,7 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
 
     public void Interact(PlayerController player)
     {
-        if (player == null || _handoverStarted || _handoverFinished || PlayerHasVoted)
+        if (player == null || _talking || _handoverStarted || _handoverFinished || PlayerHasVoted)
             return;
 
         PlayerInventoryHandler inventory = player.InventoryHandler;
@@ -75,6 +85,12 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
 
         if (inventory.GetSelectedItemData() != passportItem)
             return;
+
+        if (registrationDialogue != null && !_dialogueDone)
+        {
+            StartCoroutine(TalkThenHandOver(player));
+            return;
+        }
 
         // The player gives the passport away; the member returns it and issues the ballot after a short delay.
         if (!inventory.TryRemoveItem(passportItem))
@@ -87,6 +103,31 @@ public class CommissionNpcInteractable : MonoBehaviour, IInteractable
         player.InteractionKeyHint?.Clear();
 
         StartCoroutine(HandoverRoutine(player));
+    }
+
+    private IEnumerator TalkThenHandOver(PlayerController player)
+    {
+        _talking = true;
+        DialoguePlayHandle handle = DialogueService.Ensure().Play(registrationDialogue);
+        yield return handle;
+        _talking = false;
+
+        // Cancelled (e.g. paused or scene change): the next E starts the dialogue again.
+        if (handle.WasCancelled)
+            yield break;
+
+        _dialogueDone = true;
+
+        QuestTarget questTarget = GetComponentInParent<QuestTarget>();
+        if (questTarget != null && questTarget.ShouldCompleteOn(QuestInteractionTrigger.Primary))
+            QuestGuideManager.NotifyTargetInteraction(questTarget.QuestId);
+
+        Interact(player);
+    }
+
+    private void OnDisable()
+    {
+        _talking = false;
     }
 
     private IEnumerator HandoverRoutine(PlayerController player)

@@ -28,6 +28,7 @@ public static class NunitoTmpFontBuilder
 
     static readonly WeightDef[] Weights =
     {
+        new WeightDef { TtfName = "Nunito-Black.ttf", AssetName = "Nunito SDF Black" },
         new WeightDef { TtfName = "Nunito-ExtraBold.ttf", AssetName = "Nunito SDF ExtraBold" },
         new WeightDef { TtfName = "Nunito-Bold.ttf", AssetName = "Nunito SDF Bold" },
         new WeightDef { TtfName = "Nunito-SemiBold.ttf", AssetName = "Nunito SDF SemiBold" },
@@ -61,54 +62,96 @@ public static class NunitoTmpFontBuilder
 
         foreach (var w in Weights)
         {
-            string ttfPath = FontsDir + "/" + w.TtfName;
-            var source = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
-            if (source == null)
-                return "ERR: Missing font " + ttfPath;
-
-            string outPath = OutDir + "/" + w.AssetName + ".asset";
-            var fontAsset = TMP_FontAsset.CreateFontAsset(
-                source,
-                SamplingPointSize,
-                AtlasPadding,
-                GlyphRenderMode.SDFAA,
-                AtlasWidth,
-                AtlasHeight,
-                AtlasPopulationMode.Dynamic,
-                enableMultiAtlasSupport: true);
-
-            if (fontAsset == null)
-                return "ERR: CreateFontAsset failed for " + w.TtfName;
-
-            fontAsset.name = w.AssetName;
-            bool allAdded = fontAsset.TryAddCharacters(unicodes, out uint[] missing, includeFontFeatures: true);
-            if (!allAdded && missing != null && missing.Length > 0)
-            {
-                Debug.LogWarning(
-                    $"[NunitoTmpFontBuilder] {missing.Length} glyphs missing from {w.TtfName} " +
-                    $"(first U+{missing[0]:X4}).");
-            }
-
-            fontAsset.atlasPopulationMode = AtlasPopulationMode.Static;
-
-            if (AssetDatabase.LoadAssetAtPath<Object>(outPath) != null)
-                AssetDatabase.DeleteAsset(outPath);
-
-            AssetDatabase.CreateAsset(fontAsset, outPath);
-            AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
-            foreach (Texture2D atlas in fontAsset.atlasTextures)
-            {
-                if (atlas != null)
-                    AssetDatabase.AddObjectToAsset(atlas, fontAsset);
-            }
-
-            EditorUtility.SetDirty(fontAsset);
-            built.Add(outPath);
+            string error = BuildWeight(w, unicodes, overwrite: true, built);
+            if (error != null)
+                return error;
         }
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         return "OK: Nunito TMP fonts → " + string.Join(", ", built);
+    }
+
+    /// <summary>
+    /// Builds only font assets that are missing on disk. Existing .asset files (and their GUIDs)
+    /// are left alone so prefab references stay intact when a new weight is added.
+    /// </summary>
+    public static string BuildMissing()
+    {
+        if (TMP_Settings.instance == null)
+            return "ERR: TMP Settings missing.";
+
+        Directory.CreateDirectory(OutDir);
+        AssetDatabase.Refresh();
+
+        uint[] unicodes = BuildUnicodes();
+        var built = new List<string>();
+
+        foreach (var w in Weights)
+        {
+            string outPath = OutDir + "/" + w.AssetName + ".asset";
+            if (AssetDatabase.LoadAssetAtPath<Object>(outPath) != null)
+                continue;
+            string error = BuildWeight(w, unicodes, overwrite: false, built);
+            if (error != null)
+                return error;
+        }
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        return "OK: Nunito TMP missing fonts → " + string.Join(", ", built);
+    }
+
+    static string BuildWeight(WeightDef w, uint[] unicodes, bool overwrite, List<string> built)
+    {
+        string ttfPath = FontsDir + "/" + w.TtfName;
+        var source = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+        if (source == null)
+            return "ERR: Missing font " + ttfPath;
+
+        string outPath = OutDir + "/" + w.AssetName + ".asset";
+        var fontAsset = TMP_FontAsset.CreateFontAsset(
+            source,
+            SamplingPointSize,
+            AtlasPadding,
+            GlyphRenderMode.SDFAA,
+            AtlasWidth,
+            AtlasHeight,
+            AtlasPopulationMode.Dynamic,
+            enableMultiAtlasSupport: true);
+
+        if (fontAsset == null)
+            return "ERR: CreateFontAsset failed for " + w.TtfName;
+
+        fontAsset.name = w.AssetName;
+        bool allAdded = fontAsset.TryAddCharacters(unicodes, out uint[] missing, includeFontFeatures: true);
+        if (!allAdded && missing != null && missing.Length > 0)
+        {
+            Debug.LogWarning(
+                $"[NunitoTmpFontBuilder] {missing.Length} glyphs missing from {w.TtfName} " +
+                $"(first U+{missing[0]:X4}).");
+        }
+
+        fontAsset.atlasPopulationMode = AtlasPopulationMode.Static;
+
+        if (AssetDatabase.LoadAssetAtPath<Object>(outPath) != null)
+        {
+            if (!overwrite)
+                return "ERR: Font asset already exists: " + outPath;
+            AssetDatabase.DeleteAsset(outPath);
+        }
+
+        AssetDatabase.CreateAsset(fontAsset, outPath);
+        AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+        foreach (Texture2D atlas in fontAsset.atlasTextures)
+        {
+            if (atlas != null)
+                AssetDatabase.AddObjectToAsset(atlas, fontAsset);
+        }
+
+        EditorUtility.SetDirty(fontAsset);
+        built.Add(outPath);
+        return null;
     }
 
     public static TMP_FontAsset Load(string assetName)
