@@ -36,7 +36,8 @@ public class DialoguePlayHandle : CustomYieldInstruction
 
 /// <summary>
 /// Root DontDestroyOnLoad owner of dialogue state: active blocking / non-blocking channel,
-/// line index, timed advance, one-shot bark keys and presenter coordination.
+/// line index, timed advance, one-shot bark keys, runtime story flags, completed dialogues,
+/// talked NPC keys, line cues and presenter coordination.
 /// Does not pause time (<c>Time.timeScale</c> stays 1) and never moves the player.
 /// </summary>
 [DisallowMultipleComponent]
@@ -58,8 +59,14 @@ public class DialogueService : MonoBehaviour
 
     public static DialogueService Instance { get; private set; }
 
+    /// <summary>Static cue broadcast so scene <see cref="DialogueCueListener"/>s can subscribe without initialization-order races.</summary>
+    public static event Action<DialogueCue, DialogueDefinition, int, DialogueLine> AnyCueTriggered;
+
     private DialogueSettings _settings;
     private readonly HashSet<string> _playedBarkIds = new HashSet<string>();
+    private readonly HashSet<StoryFlag> _activeFlags = new HashSet<StoryFlag>();
+    private readonly HashSet<DialogueDefinition> _completedDialogues = new HashSet<DialogueDefinition>();
+    private readonly HashSet<string> _talkedNpcKeys = new HashSet<string>();
     private readonly Queue<PendingBlocking> _pendingBlocking = new Queue<PendingBlocking>();
 
     private DialogueDefinition _activeDefinition;
@@ -89,9 +96,13 @@ public class DialogueService : MonoBehaviour
         IsBlocking ? DialogueBlockMode.Blocking : DialogueBlockMode.NonBlocking;
 
     public IReadOnlyCollection<string> PlayedBarkIds => _playedBarkIds;
+    public IReadOnlyCollection<StoryFlag> ActiveFlags => _activeFlags;
+    public IReadOnlyCollection<DialogueDefinition> CompletedDialogues => _completedDialogues;
 
     public event Action<DialogueDefinition> DialogueStarted;
     public event Action<DialogueDefinition, int, DialogueLine> LineShown;
+    public event Action<DialogueCue, DialogueDefinition, int, DialogueLine> CueTriggered;
+    public event Action<StoryFlag, bool> FlagChanged;
     public event Action<DialogueDefinition> DialogueCompleted;
     public event Action<DialogueDefinition> DialogueCancelled;
 
@@ -108,6 +119,24 @@ public class DialogueService : MonoBehaviour
         var go = new GameObject("DialogueService");
         DontDestroyOnLoad(go);
         return go.AddComponent<DialogueService>();
+    }
+
+    /// <summary>Passive flag check safe when the service has not been created yet.</summary>
+    public static bool IsFlagSet(StoryFlag flag)
+    {
+        return flag != null && Instance != null && Instance.HasFlag(flag);
+    }
+
+    /// <summary>Passive dialogue completion check safe when the service has not been created yet.</summary>
+    public static bool IsDialogueCompleted(DialogueDefinition definition)
+    {
+        return definition != null && Instance != null && Instance.HasCompletedDialogue(definition);
+    }
+
+    /// <summary>Passive talked-NPC check safe when the service has not been created yet.</summary>
+    public static bool HasTalkedToNpcStatic(string npcKey)
+    {
+        return !string.IsNullOrEmpty(npcKey) && Instance != null && Instance.HasTalkedToNpc(npcKey);
     }
 
     private void Awake()
@@ -204,6 +233,57 @@ public class DialogueService : MonoBehaviour
     }
 
     // ---------------------------------------------------------------------
+    // Story flags, completed dialogues & NPC tracking
+    // ---------------------------------------------------------------------
+
+    public bool HasFlag(StoryFlag flag)
+    {
+        return flag != null && _activeFlags.Contains(flag);
+    }
+
+    public void SetFlag(StoryFlag flag)
+    {
+        SetFlag(flag, true);
+    }
+
+    public void ClearFlag(StoryFlag flag)
+    {
+        SetFlag(flag, false);
+    }
+
+    public void SetFlag(StoryFlag flag, bool value)
+    {
+        if (flag == null)
+            return;
+
+        bool changed = value ? _activeFlags.Add(flag) : _activeFlags.Remove(flag);
+        if (changed)
+            FlagChanged?.Invoke(flag, value);
+    }
+
+    public bool HasCompletedDialogue(DialogueDefinition definition)
+    {
+        return definition != null && _completedDialogues.Contains(definition);
+    }
+
+    public void MarkDialogueCompleted(DialogueDefinition definition)
+    {
+        if (definition != null)
+            _completedDialogues.Add(definition);
+    }
+
+    public bool HasTalkedToNpc(string npcKey)
+    {
+        return !string.IsNullOrEmpty(npcKey) && _talkedNpcKeys.Contains(npcKey);
+    }
+
+    public void MarkTalkedToNpc(string npcKey)
+    {
+        if (!string.IsNullOrEmpty(npcKey))
+            _talkedNpcKeys.Add(npcKey);
+    }
+
+    // ---------------------------------------------------------------------
     // Public API
     // ---------------------------------------------------------------------
 
@@ -275,6 +355,8 @@ public class DialogueService : MonoBehaviour
             return false;
         if (!CanStartNonBlockingNow())
             return false;
+        if (FindNextMatchingLineIndex(definition, 0) < 0)
+            return false;
 
         _playedBarkIds.Add(key);
         StartNonBlocking(definition);
@@ -293,10 +375,14 @@ public class DialogueService : MonoBehaviour
             _playedBarkIds.Add(barkId);
     }
 
-    /// <summary>Clears one-shot bark state on <see cref="ElectionSession.NewGameStarted"/>.</summary>
+    /// <summary>Clears playthrough dialogue state on <see cref="ElectionSession.NewGameStarted"/>.</summary>
     public void ResetSessionState()
     {
         _playedBarkIds.Clear();
+        _activeFlags.Clear();
+        _completedDialogues.Clear();
+        _talkedNpcKeys.Clear();
+        DialogueTextFormatter.ResetUnknownTokenWarnings();
     }
 
     /// <summary>Cancels the active dialogue, queued blocking requests and the overlay UI (scene loads).</summary>
@@ -478,6 +564,24 @@ public class DialogueService : MonoBehaviour
         return player != null && player.IsDialogueAdvancePressedThisFrame();
     }
 
+    private static int FindNextMatchingLineIndex(DialogueDefinition definition, int startIndex)
+    {
+        if (definition == null || definition.lines == null)
+            return -1;
+
+        for (int i = Mathf.Max(0, startIndex); i < definition.lines.Count; i++)
+        {
+            DialogueLine candidate = definition.lines[i];
+            if (candidate == null)
+                continue;
+            if (candidate.condition != null && !candidate.condition.IsSatisfied())
+                continue;
+            return i;
+        }
+
+        return -1;
+    }
+
     // ---------------------------------------------------------------------
     // Blocking channel
     // ---------------------------------------------------------------------
@@ -503,12 +607,24 @@ public class DialogueService : MonoBehaviour
             }
 
             StartBlocking(pending.Definition, pending.Handle);
-            return;
+            if (IsBlocking)
+                return;
         }
     }
 
     private void StartBlocking(DialogueDefinition definition, DialoguePlayHandle handle)
     {
+        int firstIndex = FindNextMatchingLineIndex(definition, 0);
+        if (firstIndex < 0)
+        {
+            _completedDialogues.Add(definition);
+            handle?.MarkCompleted();
+            _inCompletion = true;
+            DialogueCompleted?.Invoke(definition);
+            _inCompletion = false;
+            return;
+        }
+
         CancelNonBlockingForReplacement();
 
         _activeDefinition = definition;
@@ -521,7 +637,7 @@ public class DialogueService : MonoBehaviour
         _nonBlockingLineDuration = 0f;
 
         DialogueStarted?.Invoke(definition);
-        ShowLine(0, true);
+        ShowLine(firstIndex, true);
     }
 
     private void HandlePresenterLineFullyShown()
@@ -550,8 +666,8 @@ public class DialogueService : MonoBehaviour
         if (!_lineFullyShown)
             return;
 
-        int next = _lineIndex + 1;
-        if (_activeDefinition.lines != null && next < _activeDefinition.lines.Count)
+        int next = FindNextMatchingLineIndex(_activeDefinition, _lineIndex + 1);
+        if (next >= 0)
         {
             ShowLine(next, true);
             return;
@@ -574,6 +690,9 @@ public class DialogueService : MonoBehaviour
         _lineFullyShown = false;
         _lineTimer = 0f;
 
+        if (def != null)
+            _completedDialogues.Add(def);
+
         if (_presenter != null)
             _presenter.Hide(false);
 
@@ -592,6 +711,13 @@ public class DialogueService : MonoBehaviour
 
     private void StartNonBlocking(DialogueDefinition definition)
     {
+        int firstIndex = FindNextMatchingLineIndex(definition, 0);
+        if (firstIndex < 0)
+        {
+            _completedDialogues.Add(definition);
+            return;
+        }
+
         _activeDefinition = definition;
         _activeIsBlocking = false;
         _activeInputPreset = DialogueInputPreset.None;
@@ -601,7 +727,7 @@ public class DialogueService : MonoBehaviour
         _lineTimer = 0f;
 
         DialogueStarted?.Invoke(definition);
-        ShowLine(0, false);
+        ShowLine(firstIndex, false);
     }
 
     private void CancelNonBlockingForReplacement()
@@ -627,8 +753,8 @@ public class DialogueService : MonoBehaviour
         if (_activeDefinition == null || _activeIsBlocking)
             return;
 
-        int next = _lineIndex + 1;
-        if (_activeDefinition.lines != null && next < _activeDefinition.lines.Count)
+        int next = FindNextMatchingLineIndex(_activeDefinition, _lineIndex + 1);
+        if (next >= 0)
         {
             ShowLine(next, false);
             return;
@@ -646,6 +772,9 @@ public class DialogueService : MonoBehaviour
         _lineFullyShown = false;
         _lineTimer = 0f;
         _nonBlockingLineDuration = 0f;
+
+        if (def != null)
+            _completedDialogues.Add(def);
 
         if (_presenter != null)
             _presenter.Hide(false);
@@ -665,6 +794,8 @@ public class DialogueService : MonoBehaviour
         _lineIndex = index;
         _lineTimer = 0f;
 
+        ApplyLineFlags(line);
+
         if (blocking)
         {
             _lineFullyShown = false;
@@ -682,6 +813,42 @@ public class DialogueService : MonoBehaviour
         }
 
         LineShown?.Invoke(_activeDefinition, index, line);
+        EmitLineCues(index, line);
+    }
+
+    private void ApplyLineFlags(DialogueLine line)
+    {
+        if (line == null)
+            return;
+
+        if (line.setFlagsOnShow != null)
+        {
+            for (int i = 0; i < line.setFlagsOnShow.Count; i++)
+                SetFlag(line.setFlagsOnShow[i], true);
+        }
+
+        if (line.clearFlagsOnShow != null)
+        {
+            for (int i = 0; i < line.clearFlagsOnShow.Count; i++)
+                SetFlag(line.clearFlagsOnShow[i], false);
+        }
+    }
+
+    private void EmitLineCues(int index, DialogueLine line)
+    {
+        if (line == null || line.cuesOnShow == null || line.cuesOnShow.Count == 0)
+            return;
+
+        DialogueDefinition def = _activeDefinition;
+        for (int i = 0; i < line.cuesOnShow.Count; i++)
+        {
+            DialogueCue cue = line.cuesOnShow[i];
+            if (cue == null)
+                continue;
+
+            CueTriggered?.Invoke(cue, def, index, line);
+            AnyCueTriggered?.Invoke(cue, def, index, line);
+        }
     }
 
     private static string ResolveBarkKey(DialogueDefinition definition, string barkId)

@@ -17,6 +17,7 @@ public static class DialogueContentBuilder
     private const string DataDir = "Assets/Data/Dialogue";
     private const string ThemePath = "Assets/UI/Theme/VsUiThemeLight.asset";
     private const string ShaderPath = "Assets/Art/Shared/Shaders/DialogueArcDim.shader";
+    private const string PasserbyModelPrefabPath = "Assets/Prefabs/Characters/PlayerVariant_M_Casual_01.prefab";
 
     [MenuItem("Voting Sim/Dialogue/Build MVP Content")]
     private static void BuildFromMenu()
@@ -48,12 +49,25 @@ public static class DialogueContentBuilder
             Thought("Пора взять <kw>паспорт</kw> и идти на участок."));
         Definition("Commission_Registration", DialogueBlockMode.Blocking,
             DialogueInputPreset.FullLock,
-            Commission("Здравствуйте! Давайте ваш <kw>паспорт</kw>."),
+            Commission("Здравствуйте, {firstName}! Давайте ваш <kw>паспорт</kw>."),
             Commission("Сейчас найду вас в списке избирателей."),
             Commission("Получите <kw>бюллетень</kw>. Заполнить его нужно в <kw>кабинке</kw>."));
         Definition("Street_Passerby", DialogueBlockMode.NonBlocking, DialogueInputPreset.None,
             Line(DialogueLineKind.ExternalSpeech, "Прохожий",
                 "Тоже на выборы? А я уже проголосовал!", DialogueAdvanceMode.Timed, 4f));
+        Definition("Street_Passerby_First", DialogueBlockMode.Blocking, DialogueInputPreset.FullLock,
+            Line(DialogueLineKind.ExternalSpeech, "Прохожий",
+                "Привет, {firstName}! Тоже идёшь на <kw>избирательный участок</kw>?"),
+            Line(DialogueLineKind.ExternalSpeech, "Прохожий",
+                "В списке сегодня {candidateCount} кандидатов, например <kw>{candidate:1}</kw>. Участок прямо по улице."));
+        Definition("Street_Passerby_Repeat", DialogueBlockMode.Blocking, DialogueInputPreset.FullLock,
+            Line(DialogueLineKind.ExternalSpeech, "Прохожий",
+                "Удачи на участке, {firstName}! Не забудь <kw>паспорт</kw>."));
+        Definition("Street_Passerby_AfterVoting", DialogueBlockMode.Blocking, DialogueInputPreset.FullLock,
+            Line(DialogueLineKind.ExternalSpeech, "Прохожий",
+                "Уже проголосовал, {firstName}? Молодец, важный день!"));
+
+        EnsureCommissionGreetingHasFirstName();
         AssetDatabase.SaveAssets();
 
         var report = new List<string> { fonts };
@@ -64,6 +78,20 @@ public static class DialogueContentBuilder
         if (!string.IsNullOrEmpty(previousScene))
             EditorSceneManager.OpenScene(previousScene);
         return string.Join("\n", report);
+    }
+
+    private static void EnsureCommissionGreetingHasFirstName()
+    {
+        DialogueDefinition reg = Load("Commission_Registration");
+        if (reg == null || reg.lines == null || reg.lines.Count == 0)
+            return;
+
+        DialogueLine first = reg.lines[0];
+        if (first != null && first.body == "Здравствуйте! Давайте ваш <kw>паспорт</kw>.")
+        {
+            first.body = "Здравствуйте, {firstName}! Давайте ваш <kw>паспорт</kw>.";
+            EditorUtility.SetDirty(reg);
+        }
     }
 
     private static Material BuildMaterial(string fontName)
@@ -187,11 +215,12 @@ public static class DialogueContentBuilder
     private static string WireStreet()
     {
         var scene = EditorSceneManager.OpenScene("Assets/Scenes/Street.unity");
+        SceneSpawnPoint spawn = Object.FindObjectsByType<SceneSpawnPoint>(FindObjectsInactive.Include)
+            .FirstOrDefault(point => new SerializedObject(point).FindProperty("spawnId")?.stringValue == "BusStopArrival");
+
         var trigger = Object.FindAnyObjectByType<DialogueBarkTrigger>(FindObjectsInactive.Include);
         if (trigger == null)
         {
-            SceneSpawnPoint spawn = Object.FindObjectsByType<SceneSpawnPoint>(FindObjectsInactive.Include)
-                .FirstOrDefault(point => new SerializedObject(point).FindProperty("spawnId")?.stringValue == "BusStopArrival");
             if (spawn == null)
                 return "Street: ERR spawn BusStopArrival not found, bark not placed";
 
@@ -207,9 +236,58 @@ public static class DialogueContentBuilder
         }
 
         Assign(trigger, ("dialogue", Load("Street_Passerby")));
+
+        NpcDialogueInteractable passerbyNpc = Object.FindObjectsByType<NpcDialogueInteractable>(FindObjectsInactive.Include)
+            .FirstOrDefault(n => n.gameObject.name == "NPC_Passerby");
+        if (passerbyNpc == null && spawn != null)
+        {
+            var root = new GameObject("NPC_Passerby");
+            Vector3 npcPos = spawn.transform.position + spawn.transform.forward * 4.5f + spawn.transform.right * 1.8f;
+            root.transform.SetPositionAndRotation(
+                npcPos,
+                Quaternion.LookRotation(-spawn.transform.forward, Vector3.up));
+
+            GameObject modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PasserbyModelPrefabPath);
+            if (modelPrefab != null)
+            {
+                var visual = (GameObject)PrefabUtility.InstantiatePrefab(modelPrefab, root.transform);
+                visual.name = "Visual";
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.identity;
+            }
+
+            var collider = root.AddComponent<CapsuleCollider>();
+            collider.center = new Vector3(0f, 0.9f, 0f);
+            collider.radius = 0.35f;
+            collider.height = 1.8f;
+
+            passerbyNpc = root.AddComponent<NpcDialogueInteractable>();
+        }
+
+        if (passerbyNpc != null)
+        {
+            var so = new SerializedObject(passerbyNpc);
+            so.FindProperty("npcId").stringValue = "street_passerby_npc";
+            so.FindProperty("interactPrompt").stringValue = "[E] Поговорить";
+            so.FindProperty("firstMeetingDialogue").objectReferenceValue = Load("Street_Passerby_First");
+            so.FindProperty("repeatDialogue").objectReferenceValue = Load("Street_Passerby_Repeat");
+            so.FindProperty("turnToPlayer").boolValue = true;
+
+            SerializedProperty variants = so.FindProperty("conditionalVariants");
+            if (variants.arraySize == 0)
+            {
+                variants.InsertArrayElementAtIndex(0);
+                SerializedProperty entry = variants.GetArrayElementAtIndex(0);
+                entry.FindPropertyRelative("condition.phase").enumValueIndex = (int)ElectionPhase.OnlyAfterVoting;
+                entry.FindPropertyRelative("dialogue").objectReferenceValue = Load("Street_Passerby_AfterVoting");
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        return "Street: bark wired at " + trigger.transform.position;
+        return "Street: bark + NPC_Passerby wired at " + (passerbyNpc != null ? passerbyNpc.transform.position.ToString() : "none");
     }
 
     private static void Assign(Object target, params (string property, Object value)[] references)

@@ -3,8 +3,8 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Shows dialogue lines: fade, typewriter, gibberish blips / recorded voice and advance input.
-/// All timers use scaled time, so they freeze while the pause phone is open.
+/// Shows dialogue lines: fade, typewriter, gibberish blips / recorded voice, one-shot line SFX
+/// and advance input. All timers use scaled time, so they freeze while the pause phone is open.
 /// </summary>
 public class DialoguePresenter : MonoBehaviour
 {
@@ -17,6 +17,7 @@ public class DialoguePresenter : MonoBehaviour
     private DialogueOverlayView _view;
     private AudioSource _blipSource;
     private AudioSource _voiceSource;
+    private AudioSource _sfxSource;
     private AudioClip _placeholderBlip;
 
     private DialogueLine _line;
@@ -38,6 +39,7 @@ public class DialoguePresenter : MonoBehaviour
         _view = new DialogueOverlayView(transform, settings);
         _blipSource = CreateSource();
         _voiceSource = CreateSource();
+        _sfxSource = CreateSource();
     }
 
     public void ShowBlockingLine(DialogueDefinition definition, int index, DialogueLine line)
@@ -101,15 +103,19 @@ public class DialoguePresenter : MonoBehaviour
         _voiceSource.Stop();
 
         bool external = line.kind == DialogueLineKind.ExternalSpeech;
-        bool hasSpeaker = external && !string.IsNullOrWhiteSpace(line.speakerDisplayName);
+        string resolvedSpeaker = external ? DialogueTextFormatter.FormatSpeaker(line.speakerDisplayName) : string.Empty;
+        bool hasSpeaker = external && !string.IsNullOrWhiteSpace(resolvedSpeaker);
         _view.Speaker.gameObject.SetActive(hasSpeaker);
         if (hasSpeaker)
-            _view.Speaker.text = line.speakerDisplayName;
+            _view.Speaker.text = resolvedSpeaker;
 
         TextMeshProUGUI body = _view.Body;
         body.fontStyle = external ? FontStyles.Normal : FontStyles.Italic;
-        body.text = DialogueKeywordFormatter.Format(line.body);
+        body.text = DialogueTextFormatter.FormatBody(line.body);
         body.maxVisibleCharacters = int.MaxValue;
+
+        if (line.sfxClipOnShow != null && _sfxSource != null)
+            _sfxSource.PlayOneShot(line.sfxClipOnShow);
 
         bool voiced = line.voicedLine != null;
         _voiceLeft = voiced ? line.voicedLine.length : 0f;

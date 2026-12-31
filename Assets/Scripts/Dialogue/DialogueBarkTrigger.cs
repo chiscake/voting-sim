@@ -14,6 +14,8 @@ public class DialogueBarkTrigger : MonoBehaviour
     [Tooltip("Playthrough-unique key; empty = dialogue id.")]
     [SerializeField] private string barkId;
     [SerializeField] private ElectionPhase phase = ElectionPhase.Any;
+    [Tooltip("Optional story condition (phase, flags, completed dialogues) in addition to the phase field above.")]
+    [SerializeField] private DialogueCondition condition = new DialogueCondition();
     [SerializeField] private Vector3 size = new Vector3(4f, 3f, 4f);
 
     private float _armTime;
@@ -40,8 +42,12 @@ public class DialogueBarkTrigger : MonoBehaviour
         _armed = true;
         _wasInside = inside;
 
-        if (entered && ElectionPhaseUtility.IsSatisfied(phase))
+        if (entered &&
+            ElectionPhaseUtility.IsSatisfied(phase) &&
+            (condition == null || condition.IsSatisfied()))
+        {
             DialogueService.Ensure().TryPlayBark(dialogue, barkId);
+        }
     }
 
     private bool Contains(Vector3 worldPosition)
