@@ -2704,6 +2704,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1006655952}
+  - component: {fileID: 1006655953}
   m_Layer: 0
   m_Name: BusStop_Departure
   m_TagString: Untagged
@@ -2729,6 +2730,20 @@ Transform:
   - {fileID: 1078724210}
   m_Father: {fileID: 1356011474}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1006655953
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1006655951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc23ec0c9710e334e9ebb9e33b0ab521, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BusStopSign
+  language: 0
+  stopName: 1
 --- !u!1 &1017094399
 GameObject:
   m_ObjectHideFlags: 0
@@ -4182,9 +4197,25 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4314138546299674949, guid: b49d8a66f53e1994793b228ffb491502, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3074447747410715199, guid: b49d8a66f53e1994793b228ffb491502, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: b49d8a66f53e1994793b228ffb491502, type: 3}
       propertyPath: m_Name
       value: BusStop_Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 4215401917067114434, guid: b49d8a66f53e1994793b228ffb491502, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7389291779923382129, guid: b49d8a66f53e1994793b228ffb491502, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
