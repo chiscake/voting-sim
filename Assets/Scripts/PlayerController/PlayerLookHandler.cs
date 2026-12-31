@@ -18,6 +18,17 @@ public class PlayerLookHandler
             owner.mainCamera.transform.localRotation = Quaternion.identity;
     }
 
+    /// <summary>Sets the camera pitch in degrees (positive looks down), clamped to current look limits.</summary>
+    public void SetPitch(float pitchDegrees)
+    {
+        bool sitting = owner.SitHandler != null && owner.SitHandler.IsSitting && owner.SitHandler.CurrentSeat != null;
+        float upLimit = sitting ? Mathf.Max(0f, owner.seatedLookUpLimit) : owner.maxLookAngle;
+        float downLimit = sitting ? Mathf.Max(0f, owner.seatedLookDownLimit) : owner.maxLookAngle;
+        verticalRotation = Mathf.Clamp(pitchDegrees, -upLimit, downLimit);
+        if (owner.mainCamera != null)
+            owner.mainCamera.transform.localRotation = Quaternion.Euler(verticalRotation, 0f, 0f);
+    }
+
     public void LateUpdate()
     {
         if (owner.lookAction == null || owner.mainCamera == null) return;

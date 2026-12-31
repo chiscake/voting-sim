@@ -142,6 +142,7 @@ public class PlayerController : MonoBehaviour
     private VsHudHotkeys hudHotkeys;
 
     public PlayerInventoryHandler InventoryHandler => inventoryHandler;
+    public PlayerLookHandler LookHandler => lookHandler;
     public PlayerSitHandler SitHandler => sitHandler;
     public PlayerInteractionHandler InteractionHandler => interactionHandler;
 
@@ -215,6 +216,12 @@ public class PlayerController : MonoBehaviour
         SceneSpawnPoint spawn = SceneSpawnPoint.ResolveForCurrentScene();
         if (spawn == null)
             return;
+
+        if (spawn.InitialSeat != null && sitHandler != null)
+        {
+            sitHandler.SitImmediately(spawn.InitialSeat, spawn.InitialLookUpDegrees);
+            return;
+        }
 
         bool controllerWasEnabled = characterController != null && characterController.enabled;
         if (characterController != null)
@@ -462,6 +469,7 @@ public class PlayerController : MonoBehaviour
     public struct PlayerHudHotkeysSnapshot
     {
         public bool showPanel;
+        public bool showStandUp;
         public bool showHandUse;
         public bool showDrop;
         public bool showFreeHands;
@@ -485,6 +493,8 @@ public class PlayerController : MonoBehaviour
             snapshot.handUseLabel = "Закрыть";
             return snapshot;
         }
+
+        snapshot.showStandUp = sitHandler != null && sitHandler.IsSitting && !sitHandler.IsTransitioning;
 
         bool occupied = HasSelectedOccupiedSlot();
         snapshot.showDrop = occupied;

@@ -18,6 +18,7 @@ public class VsHudHotkeys : MonoBehaviour
 {
     public enum HudHotkeyRowId
     {
+        StandUp,
         HandUse,
         Drop,
         FreeHands
@@ -200,6 +201,7 @@ public class VsHudHotkeys : MonoBehaviour
     {
         switch (id)
         {
+            case HudHotkeyRowId.StandUp: return snap.showStandUp;
             case HudHotkeyRowId.HandUse: return snap.showHandUse;
             case HudHotkeyRowId.Drop: return snap.showDrop;
             case HudHotkeyRowId.FreeHands: return snap.showFreeHands;

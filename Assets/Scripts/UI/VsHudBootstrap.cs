@@ -103,6 +103,7 @@ public static class VsHudBootstrap
     {
         return new[]
         {
+            new VsHudHotkeys.Entry(VsHudHotkeys.HudHotkeyRowId.StandUp, "Встать", player != null ? player.jumpAction : null, "Space"),
             new VsHudHotkeys.Entry(VsHudHotkeys.HudHotkeyRowId.HandUse, "Осмотреть", player != null ? player.useAction : null, "LMB"),
             new VsHudHotkeys.Entry(VsHudHotkeys.HudHotkeyRowId.Drop, "Выбросить предмет", player != null ? player.dropAction : null, "G"),
             new VsHudHotkeys.Entry(VsHudHotkeys.HudHotkeyRowId.FreeHands, "Освободить руки", player != null ? player.freeHandsAction : null, "X"),
