@@ -187,6 +187,9 @@ public class DoorCutsceneController : MonoBehaviour
 
         RememberCameraStates();
 
+        // The player must have empty hands before the cutscene starts: put the held item away first.
+        player.FreeHands();
+
         // Lock the player and show the third-person character (with its head) for the shot cameras.
         player.BeginBodyControlLock();
         player.SetBodyModelPinnedToRoot(true);
