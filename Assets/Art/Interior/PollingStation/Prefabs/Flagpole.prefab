@@ -48,6 +48,26 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7905150212132207772, guid: 608659b1df92d5f4a9626a00281c7fe1, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
+    - target: {fileID: -3133498875991405556, guid: 608659b1df92d5f4a9626a00281c7fe1, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
+    - target: {fileID: -1018664272722485354, guid: 608659b1df92d5f4a9626a00281c7fe1, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
+    - target: {fileID: -914332758332951627, guid: 608659b1df92d5f4a9626a00281c7fe1, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
+    - target: {fileID: -772946353862798214, guid: 608659b1df92d5f4a9626a00281c7fe1, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 608659b1df92d5f4a9626a00281c7fe1, type: 3}
       propertyPath: m_Name
       value: Flagpole

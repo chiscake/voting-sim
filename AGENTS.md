@@ -56,6 +56,7 @@
 | `docs/agents/pose-system.md`                              | Sit pose authoring, PoseTest bake, player/NPC playback                |
 | `docs/agents/player-locomotion.md`                        | Generated UAL1 locomotion / jump / sit Animator controller            |
 | `docs/agents/dialogue-system.md`                          | Subtitles / dialogues / barks runbook and manual QA                   |
+| `docs/agents/lighting.md`                                 | PollingStation baked lighting setup, rebake checklist, pitfalls       |
 | `.cursor/rules/`                                          | Cursor agent rules (skills routing, conventions); `ui-kit.mdc`        |
 | `.gitignore` / `.gitattributes`                           | Unity ignore + YAML merge + Git LFS                                   |
 

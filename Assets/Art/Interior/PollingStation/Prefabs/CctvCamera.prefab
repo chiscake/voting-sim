@@ -48,9 +48,29 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5971776563711911995, guid: de4627b016e293a4ca1566f09aed1084, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
+    - target: {fileID: -3269314957605914531, guid: de4627b016e293a4ca1566f09aed1084, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
+    - target: {fileID: -1208743153702035261, guid: de4627b016e293a4ca1566f09aed1084, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: de4627b016e293a4ca1566f09aed1084, type: 3}
       propertyPath: m_Name
       value: CctvCamera
+      objectReference: {fileID: 0}
+    - target: {fileID: 1698604400536680867, guid: de4627b016e293a4ca1566f09aed1084, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
+      objectReference: {fileID: 0}
+    - target: {fileID: 6799599576232301893, guid: de4627b016e293a4ca1566f09aed1084, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 67
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
