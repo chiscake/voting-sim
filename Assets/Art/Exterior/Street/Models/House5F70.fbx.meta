@@ -7,6 +7,26 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_MetalBlack
+    second: {fileID: 2100000, guid: 0a9cc4d42ccff304daafe9cfdd63bfc4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_MetalLightGrayPaint
+    second: {fileID: 2100000, guid: f02de3f0e3cbecb4fb7fd57cb04ec49e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_MetalSteel
+    second: {fileID: 2100000, guid: a0e267aed5a2fff439f4a93986322626, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_PlasticDiffuserWhite
+    second: {fileID: 2100000, guid: 940ce6510fe652f4c8bbe27f96ae59c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Street_BuildingGlass
     second: {fileID: 2100000, guid: 50d44c3357dc5834db0657f186fe244e, type: 2}
   materials:
