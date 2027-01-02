@@ -40,8 +40,9 @@ public class PlayerLookHandler
 
         Vector2 lookInput = owner.lookAction.action.ReadValue<Vector2>();
 
-        float mouseX = lookInput.x * owner.lookSensitivity;
-        float mouseY = lookInput.y * owner.lookSensitivity;
+        float sensitivity = owner.lookSensitivity * SettingsManager.GetMouseSensitivityMultiplier();
+        float mouseX = lookInput.x * sensitivity;
+        float mouseY = lookInput.y * sensitivity;
 
         bool sitting = owner.SitHandler != null && owner.SitHandler.IsSitting && owner.SitHandler.CurrentSeat != null;
         if (sitting)

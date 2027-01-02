@@ -186,6 +186,7 @@ public class PlayerController : MonoBehaviour
 
     private void OnDestroy()
     {
+        SettingsManager.ViewSettingsChanged -= HandleViewSettingsChanged;
         PlayerFocusGate.ClearPlayer(this);
         if (phoneUiController != null)
             phoneUiController.VisibilityChanged -= HandlePhoneVisibilityChanged;
@@ -237,6 +238,9 @@ public class PlayerController : MonoBehaviour
         HideFirstPersonBodyVisuals();
 
         EnsureHandlersInitialized();
+        InitializeBaseFieldOfView();
+        SettingsManager.ViewSettingsChanged -= HandleViewSettingsChanged;
+        SettingsManager.ViewSettingsChanged += HandleViewSettingsChanged;
 
         if (worldDimPanel != null) worldDimPanel.SetActive(false);
         if (phoneView != null)
@@ -251,6 +255,56 @@ public class PlayerController : MonoBehaviour
 
         ApplySceneSpawnPointIfAny();
         RefreshHudHotkeys();
+    }
+
+    // --- Base FOV and zoom coordination -------------------------------------
+    // The FOV setting defines only the base (normal view) FOV. Zoom targets (phone, TV, inspected items)
+    // keep their authored absolute FOV, so e.g. the phone fills the screen at any FOV setting.
+
+    private float authoredFieldOfView = SettingsManager.DefaultFieldOfView;
+    private float baseFieldOfView = SettingsManager.DefaultFieldOfView;
+    private bool baseFieldOfViewInitialized;
+
+    /// <summary>Base (not zoomed) FOV of the gameplay camera: the FOV setting or the authored camera FOV.</summary>
+    public float BaseFieldOfView
+    {
+        get
+        {
+            if (!baseFieldOfViewInitialized)
+                InitializeBaseFieldOfView();
+            return baseFieldOfView;
+        }
+    }
+
+    private void InitializeBaseFieldOfView()
+    {
+        if (baseFieldOfViewInitialized)
+            return;
+        if (mainCamera == null)
+            mainCamera = GetComponentInChildren<Camera>();
+        if (mainCamera != null)
+            authoredFieldOfView = mainCamera.fieldOfView;
+        baseFieldOfViewInitialized = true;
+        baseFieldOfView = SettingsManager.GetFieldOfView(authoredFieldOfView);
+        if (mainCamera != null)
+            mainCamera.fieldOfView = baseFieldOfView;
+    }
+
+    private void HandleViewSettingsChanged()
+    {
+        if (!baseFieldOfViewInitialized)
+            return;
+
+        baseFieldOfView = SettingsManager.GetFieldOfView(authoredFieldOfView);
+        sitHandler?.OnBaseFieldOfViewChanged();
+        phoneFovHandler?.OnBaseFieldOfViewChanged();
+
+        // While the phone / inspect zoom or the sofa TV zoom owns the camera, only the stored
+        // base changes; the zoom returns to the new base when it ends.
+        bool phoneZoom = phoneFovHandler != null && phoneFovHandler.IsActive;
+        bool tvZoom = sitHandler != null && sitHandler.IsTvZoomActive;
+        if (!phoneZoom && !tvZoom && mainCamera != null)
+            mainCamera.fieldOfView = baseFieldOfView;
     }
 
     /// <summary>Places the player at the SceneSpawnPoint chosen for this scene load, if any.</summary>

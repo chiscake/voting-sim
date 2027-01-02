@@ -5,7 +5,9 @@ using UnityEngine.UI;
 public enum PhoneSetting
 {
     Volume,
-    Brightness
+    Brightness,
+    MouseSensitivity,
+    FieldOfView
 }
 
 /// <summary>
@@ -23,7 +25,8 @@ public class PhoneSettingSlider : MonoBehaviour
         SettingsManager settings = SettingsManager.Instance;
         // Scenes played directly in the editor have no SettingsManager.
         slider.interactable = settings != null;
-        slider.SetValueWithoutNotify(settings != null ? Read(settings) : 1f);
+        ConfigureRange();
+        slider.SetValueWithoutNotify(settings != null ? Read(settings) : DefaultValue());
         ShowValue(slider.value);
         slider.onValueChanged.AddListener(HandleValueChanged);
     }
@@ -40,22 +43,81 @@ public class PhoneSettingSlider : MonoBehaviour
         ShowValue(value);
     }
 
+    private void ConfigureRange()
+    {
+        switch (setting)
+        {
+            case PhoneSetting.MouseSensitivity:
+                slider.minValue = SettingsManager.MinMouseSensitivity;
+                slider.maxValue = SettingsManager.MaxMouseSensitivity;
+                slider.wholeNumbers = false;
+                break;
+            case PhoneSetting.FieldOfView:
+                slider.minValue = SettingsManager.MinFieldOfView;
+                slider.maxValue = SettingsManager.MaxFieldOfView;
+                slider.wholeNumbers = true;
+                break;
+            default:
+                slider.minValue = 0f;
+                slider.maxValue = 1f;
+                slider.wholeNumbers = false;
+                break;
+        }
+    }
+
+    private float DefaultValue()
+    {
+        switch (setting)
+        {
+            case PhoneSetting.MouseSensitivity:
+                return SettingsManager.DefaultMouseSensitivity;
+            case PhoneSetting.FieldOfView:
+                return SettingsManager.DefaultFieldOfView;
+            default:
+                return 1f;
+        }
+    }
+
     private float Read(SettingsManager settings)
     {
-        return setting == PhoneSetting.Volume ? settings.GetVolume() : settings.GetBrightness();
+        switch (setting)
+        {
+            case PhoneSetting.MouseSensitivity:
+                return settings.GetMouseSensitivity();
+            case PhoneSetting.FieldOfView:
+                return settings.GetFieldOfViewSetting();
+            default:
+                return setting == PhoneSetting.Volume ? settings.GetVolume() : settings.GetBrightness();
+        }
     }
 
     private void Write(SettingsManager settings, float value)
     {
-        if (setting == PhoneSetting.Volume)
-            settings.SetVolume(value);
-        else
-            settings.SetBrightness(value);
+        switch (setting)
+        {
+            case PhoneSetting.MouseSensitivity:
+                settings.SetMouseSensitivity(value);
+                break;
+            case PhoneSetting.FieldOfView:
+                settings.SetFieldOfView(value);
+                break;
+            case PhoneSetting.Brightness:
+                settings.SetBrightness(value);
+                break;
+            default:
+                settings.SetVolume(value);
+                break;
+        }
     }
 
     private void ShowValue(float value)
     {
-        if (valueLabel != null)
+        if (valueLabel == null)
+            return;
+
+        if (setting == PhoneSetting.FieldOfView)
+            valueLabel.text = Mathf.RoundToInt(value) + "°";
+        else
             valueLabel.text = Mathf.RoundToInt(value * 100f) + "%";
     }
 }

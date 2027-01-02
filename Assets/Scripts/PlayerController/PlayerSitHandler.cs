@@ -15,6 +15,7 @@ public class PlayerSitHandler
     private Quaternion resumeRotation;
     private float defaultFov = 60f;
     private bool fovCaptured;
+    private bool tvZoomReturning;
     private bool tvZoomApplied;
     private float defaultCameraLocalY = 1.55f;
     private bool cameraHeightCaptured;
@@ -267,6 +268,16 @@ public class PlayerSitHandler
     {
         fov = defaultFov;
         return fovCaptured;
+    }
+
+    /// <summary>True while the sofa TV zoom holds the camera or is still returning to the base FOV.</summary>
+    public bool IsTvZoomActive => tvZoomApplied || tvZoomReturning;
+
+    /// <summary>Re-reads the base FOV after the FOV setting changes; the camera itself is not touched here.</summary>
+    public void OnBaseFieldOfViewChanged()
+    {
+        if (fovCaptured && owner != null)
+            defaultFov = owner.BaseFieldOfView;
     }
 
     /// <summary>
@@ -1047,6 +1058,7 @@ public class PlayerSitHandler
             Time.deltaTime * FovLerpSpeed);
 
         tvZoomApplied = lookingAtTv;
+        tvZoomReturning = false;
     }
 
     private bool IsLookingAtTv(out Transform tvRoot)
@@ -1273,7 +1285,7 @@ public class PlayerSitHandler
         if (fovCaptured || owner.mainCamera == null)
             return;
 
-        defaultFov = owner.mainCamera.fieldOfView;
+        defaultFov = owner.BaseFieldOfView;
         fovCaptured = true;
     }
 
@@ -1282,6 +1294,7 @@ public class PlayerSitHandler
         if (owner.mainCamera != null && fovCaptured)
             owner.mainCamera.fieldOfView = defaultFov;
         tvZoomApplied = false;
+        tvZoomReturning = false;
     }
 
     private void ClearTvZoomLerp()
@@ -1290,7 +1303,12 @@ public class PlayerSitHandler
             return;
 
         if (!tvZoomApplied && Mathf.Abs(owner.mainCamera.fieldOfView - defaultFov) < 0.05f)
+        {
+            tvZoomReturning = false;
             return;
+        }
+
+        tvZoomReturning = true;
 
         owner.mainCamera.fieldOfView = Mathf.Lerp(
             owner.mainCamera.fieldOfView,
@@ -1301,6 +1319,7 @@ public class PlayerSitHandler
         {
             owner.mainCamera.fieldOfView = defaultFov;
             tvZoomApplied = false;
+            tvZoomReturning = false;
         }
     }
 }
