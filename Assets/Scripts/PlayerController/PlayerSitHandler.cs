@@ -1051,7 +1051,7 @@ public class PlayerSitHandler
         CaptureDefaultFov();
 
         bool lookingAtTv = IsLookingAtTv(out _);
-        float targetFov = lookingAtTv ? owner.ScaleZoomedFov(ZoomedFov) : defaultFov;
+        float targetFov = lookingAtTv ? ZoomedFov : defaultFov;
         owner.mainCamera.fieldOfView = Mathf.Lerp(
             owner.mainCamera.fieldOfView,
             targetFov,

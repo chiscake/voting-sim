@@ -32,7 +32,7 @@ public class PlayerPhoneFovHandler
             defaultFov = owner.BaseFieldOfView;
     }
 
-    private float ZoomedFov => owner != null ? owner.ScaleZoomedFov(owner.PhoneZoomedFov) : 32f;
+    private float ZoomedFov => owner != null ? owner.PhoneZoomedFov : 32f;
     private float FovLerpSpeed => owner != null ? owner.PhoneFovLerpSpeed : 10f;
 
     /// <summary>
@@ -63,10 +63,10 @@ public class PlayerPhoneFovHandler
         active = true;
         returning = false;
         if (lerpSpeed <= 0.0001f && owner.mainCamera != null)
-            owner.mainCamera.fieldOfView = hasCustomZoom ? owner.ScaleZoomedFov(targetFov) : targetFov;
+            owner.mainCamera.fieldOfView = targetFov;
     }
 
-    private float CurrentTargetFov => hasCustomZoom ? owner.ScaleZoomedFov(activeTargetFov) : ZoomedFov;
+    private float CurrentTargetFov => hasCustomZoom ? activeTargetFov : ZoomedFov;
     private float CurrentLerpSpeed => hasCustomZoom ? activeLerpSpeed : FovLerpSpeed;
 
     /// <summary>

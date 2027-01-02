@@ -258,8 +258,8 @@ public class PlayerController : MonoBehaviour
     }
 
     // --- Base FOV and zoom coordination -------------------------------------
-    // The FOV setting defines the base FOV. Zoom targets (phone, TV, inspected items) are authored
-    // for the default base FOV and scaled proportionally, so zoom keeps the same magnification.
+    // The FOV setting defines only the base (normal view) FOV. Zoom targets (phone, TV, inspected items)
+    // keep their authored absolute FOV, so e.g. the phone fills the screen at any FOV setting.
 
     private float authoredFieldOfView = SettingsManager.DefaultFieldOfView;
     private float baseFieldOfView = SettingsManager.DefaultFieldOfView;
@@ -274,12 +274,6 @@ public class PlayerController : MonoBehaviour
                 InitializeBaseFieldOfView();
             return baseFieldOfView;
         }
-    }
-
-    /// <summary>Scales a zoom FOV authored for the default base FOV to the current base FOV.</summary>
-    public float ScaleZoomedFov(float authoredZoomedFov)
-    {
-        return authoredZoomedFov * BaseFieldOfView / SettingsManager.DefaultFieldOfView;
     }
 
     private void InitializeBaseFieldOfView()
