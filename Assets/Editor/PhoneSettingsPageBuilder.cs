@@ -20,7 +20,8 @@ public static class PhoneSettingsPageBuilder
     const float DropdownOptionHeight = 68f;
     const float DropdownOptionSpacing = 4f;
     const float DropdownPanelPadding = 10f;
-    const float DropdownPanelTopY = -301f;
+    // The anti-aliasing row sits near the bottom of the taller card, so its list opens upward.
+    const float DropdownPanelBottomY = -555f;
 
     [MenuItem("Voting Sim/Build Phone Settings Page")]
     public static void Build()
@@ -46,11 +47,15 @@ public static class PhoneSettingsPageBuilder
 
         BuildCard(root.transform, theme);
 
-        Slider volume = BuildRow(root.transform, theme, "Volume", "Громкость", PhoneSetting.Volume, 300f);
-        BuildRow(root.transform, theme, "Brightness", "Яркость", PhoneSetting.Brightness, 40f);
+        Slider volume = BuildRow(root.transform, theme, "Volume", "Громкость", PhoneSetting.Volume, 320f);
+        BuildRow(root.transform, theme, "Brightness", "Яркость", PhoneSetting.Brightness, 100f);
+        BuildRow(root.transform, theme, "MouseSensitivity", "Чувствительность мыши", PhoneSetting.MouseSensitivity, -120f);
+        Slider fov = BuildRow(root.transform, theme, "FieldOfView", "Поле зрения (FOV)", PhoneSetting.FieldOfView, -340f);
+        fov.transform.parent.Find("Value").GetComponent<TMPro.TMP_Text>().text =
+            Mathf.RoundToInt(SettingsManager.DefaultFieldOfView) + "°";
 
         var page = root.GetComponent<PhoneSettingsPageUI>();
-        Button back = BuildKitButton(root.transform, theme, "BackButton", "Назад", new Vector2(0f, -420f));
+        Button back = BuildKitButton(root.transform, theme, "BackButton", "Назад", new Vector2(0f, -770f));
         UnityEventTools.AddPersistentListener(back.onClick, page.Back);
 
         // Built after BackButton and before the popup layer so the list draws and raycasts on top.
@@ -64,7 +69,7 @@ public static class PhoneSettingsPageBuilder
     // White rounded card behind the rows and the Back button; the title stays above it on the wallpaper.
     static void BuildCard(Transform parent, VsUiTheme theme)
     {
-        RectTransform card = MainMenuUiBuild.Rect("Card", parent, new Vector2(0f, -37.5f), new Vector2(780f, 955f));
+        RectTransform card = MainMenuUiBuild.Rect("Card", parent, new Vector2(0f, -215f), new Vector2(780f, 1310f));
         var image = card.gameObject.AddComponent<Image>();
         image.color = theme.bgSurface;
         image.raycastTarget = false;
@@ -74,7 +79,7 @@ public static class PhoneSettingsPageBuilder
 
     static void BuildAntiAliasingRow(Transform parent, VsUiTheme theme)
     {
-        RectTransform row = MainMenuUiBuild.Rect("AntiAliasingRow", parent, new Vector2(0f, -220f), new Vector2(700f, 200f));
+        RectTransform row = MainMenuUiBuild.Rect("AntiAliasingRow", parent, new Vector2(0f, -560f), new Vector2(700f, 200f));
 
         TextMeshProUGUI label = MainMenuUiBuild.Text("Label", row, "Сглаживание", theme.fontH2, 22f,
             new Vector2(-100f, 50f), new Vector2(500f, 70f), theme.textPrimary, TextAlignmentOptions.Left);
@@ -110,8 +115,8 @@ public static class PhoneSettingsPageBuilder
         blockerButton.transition = Selectable.Transition.None;
 
         RectTransform panel = MainMenuUiBuild.Rect("Panel", layer, Vector2.zero, new Vector2(700f, DropdownPanelHeight));
-        panel.pivot = new Vector2(0.5f, 1f);
-        panel.anchoredPosition = new Vector2(0f, DropdownPanelTopY);
+        panel.pivot = new Vector2(0.5f, 0f);
+        panel.anchoredPosition = new Vector2(0f, DropdownPanelBottomY);
         Image panelBackground = panel.gameObject.AddComponent<Image>();
         panelBackground.color = theme.bgSurface;
         panelBackground.raycastTarget = true;

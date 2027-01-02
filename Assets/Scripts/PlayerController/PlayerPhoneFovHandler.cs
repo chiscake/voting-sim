@@ -25,7 +25,14 @@ public class PlayerPhoneFovHandler
 
     public bool IsActive => active;
 
-    private float ZoomedFov => owner != null ? owner.PhoneZoomedFov : 32f;
+    /// <summary>Re-reads the base FOV after the FOV setting changes; the camera itself is not touched here.</summary>
+    public void OnBaseFieldOfViewChanged()
+    {
+        if (fovCaptured && owner != null)
+            defaultFov = owner.BaseFieldOfView;
+    }
+
+    private float ZoomedFov => owner != null ? owner.ScaleZoomedFov(owner.PhoneZoomedFov) : 32f;
     private float FovLerpSpeed => owner != null ? owner.PhoneFovLerpSpeed : 10f;
 
     /// <summary>
@@ -56,10 +63,10 @@ public class PlayerPhoneFovHandler
         active = true;
         returning = false;
         if (lerpSpeed <= 0.0001f && owner.mainCamera != null)
-            owner.mainCamera.fieldOfView = targetFov;
+            owner.mainCamera.fieldOfView = hasCustomZoom ? owner.ScaleZoomedFov(targetFov) : targetFov;
     }
 
-    private float CurrentTargetFov => hasCustomZoom ? activeTargetFov : ZoomedFov;
+    private float CurrentTargetFov => hasCustomZoom ? owner.ScaleZoomedFov(activeTargetFov) : ZoomedFov;
     private float CurrentLerpSpeed => hasCustomZoom ? activeLerpSpeed : FovLerpSpeed;
 
     /// <summary>
@@ -133,17 +140,9 @@ public class PlayerPhoneFovHandler
         if (fovCaptured || owner.mainCamera == null)
             return;
 
-        // Prefer sit handler's captured standing/seated default so a mid-TV-zoom
-        // FOV is never stored as the restore target.
-        PlayerSitHandler sit = owner.SitHandler;
-        if (sit != null && sit.TryGetDefaultFov(out float sitDefault))
-        {
-            defaultFov = sitDefault;
-            fovCaptured = true;
-            return;
-        }
-
-        defaultFov = owner.mainCamera.fieldOfView;
+        // The restore target is the base FOV (FOV setting or authored camera FOV),
+        // never a mid-zoom camera FOV.
+        defaultFov = owner.BaseFieldOfView;
         fovCaptured = true;
     }
 }
