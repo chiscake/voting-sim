@@ -16,7 +16,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 67
   m_IsActive: 1
 --- !u!4 &2061215500865578172
 Transform:
@@ -106,7 +106,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 67
   m_IsActive: 1
 --- !u!4 &7924124443965479620
 Transform:
@@ -197,7 +197,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 67
   m_IsActive: 1
 --- !u!4 &3989209991705650265
 Transform:
@@ -297,10 +297,27 @@ MonoBehaviour:
   cameraBackOffset: 0.09
   cameraLookOffsetZ: 0
   cameraTransitionDuration: 0.35
+  standClearance: 0.12
+  fallbackTableFrontLocalZ: -0.05
+  fallbackPlayerRadius: 0.32
+  boothPen: {fileID: 0}
+  boothPenStand: {fileID: 0}
+  allowEscapeToFinish: 1
+  showEscapeHintOnButton: 1
+  escapeHintSuffix: ' (Esc)'
+  finishButtonMaterial: {fileID: 0}
+  finishButtonSize: {x: 0.064, y: 0.002, z: 0.02}
+  finishButtonGap: 0.011
+  fallbackStandHalfDepth: 0.025
+  fallbackStandHeight: 0.0384
+  finishButtonTextColor: {r: 0.08, g: 0.1, b: 0.18, a: 1}
+  finishOutlineColor: {r: 1, g: 1, b: 1, a: 1}
+  finishOutlineWidth: 10
   finishButtonLabel: "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C"
   uiFont: {fileID: 12800000, guid: 04fca8dde5ba465db7c5ba9be3a53e86, type: 3}
   placePromptText: "[E] \u041F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044C \u043D\u0430 \u0441\u0442\u043E\u043B"
   takeInHandPromptText: "\u0412\u043E\u0437\u044C\u043C\u0438\u0442\u0435 \u0431\u044E\u043B\u043B\u0435\u0442\u0435\u043D\u044C \u0432 \u0440\u0443\u043A\u0443"
+  finishVotingQuestId: 8
 --- !u!1 &5752651826768959642
 GameObject:
   m_ObjectHideFlags: 0
@@ -318,7 +335,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 67
   m_IsActive: 1
 --- !u!4 &5454917223041792508
 Transform:
@@ -431,7 +448,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 67
   m_IsActive: 1
 --- !u!4 &2496803284107086207
 Transform:
